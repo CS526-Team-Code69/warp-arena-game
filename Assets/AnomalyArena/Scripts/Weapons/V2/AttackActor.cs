@@ -39,7 +39,7 @@ namespace AnomalyArena
         public bool PlantedRecall { get; private set; }
         public bool LobInFlight => mode == AttackMode.Lob || mode == AttackMode.Recall && !PlantedRecall;
         /// <summary>A black hole swallows every projectile, lobs still in the air included (rockets stuck to a body too); ground fields are not swallowed.</summary>
-        public bool AffectedByHoles => mode is not (AttackMode.Field or AttackMode.Pull or AttackMode.Blast);
+        public bool AffectedByHoles => !IsRocketStrikeFlight && mode is not (AttackMode.Field or AttackMode.Pull or AttackMode.Blast);
         public bool KnifeReturning => mode == AttackMode.Knife && returning;
         /// <summary>A Chain Blade hook pulling the enemy it caught (and its thrower toward it, RunWeapons.ReelPlayer).</summary>
         public bool HookReeling => mode == AttackMode.Hook && carrier;
@@ -94,6 +94,14 @@ namespace AnomalyArena
         public Combatant HomeTarget => homeTarget;
         public bool Escorting => escortLeft > 0f;
         float arcElapsed, arcDuration, arcHeight, landedDuration;
+        bool IsRocketStrikeFlight => mode == AttackMode.Lob && weapon?.form == WeaponForm.RocketLauncher && weapon.variant == 0;
+        RpgRocketVisual rpgRocketVisual;
+
+        void Awake()
+        {
+            rpgRocketVisual=GetComponent<RpgRocketVisual>();
+            if(!rpgRocketVisual)rpgRocketVisual=gameObject.AddComponent<RpgRocketVisual>();
+        }
 
         public void Configure(AttackMode type, Combatant from, RunWeapon w, Vector3 at, Vector3 dir,
             float hit, float push, float reach, float velocity, float area = 0, float lifetime = 3)
@@ -123,6 +131,9 @@ namespace AnomalyArena
             bool field = type is AttackMode.Field or AttackMode.Pull or AttackMode.Blast;
             transform.localScale = field ? new Vector3(area * 2, .035f, area * 2) : Vector3.one * .22f;
             if (visual) visual.sharedMaterial = GameManager.Instance.Mat(ElementCombat.ColorFor(element));
+            bool militaryRocket=type==AttackMode.Lob&&w?.form==WeaponForm.RocketLauncher&&w.variant==0;
+            if(visual)visual.enabled=!militaryRocket;
+            rpgRocketVisual?.SetVisible(militaryRocket);
         }
 
         public void StartArc(Vector3 destination, float height, float durationAfterLanding)
@@ -149,6 +160,8 @@ namespace AnomalyArena
 
         public void Release()
         {
+            rpgRocketVisual?.SetVisible(false);
+            if(visual)visual.enabled=true;
             // Lance Twist: a slug that stops leaves its real path as the trail the next slug can cross (a black hole ends it at its edge).
             if (mode == AttackMode.Bolt && IsLanceTwist && gameObject.activeSelf) Shooter?.LanceTrail(weapon, launchPoint, transform.position);
             // Lance rail beam: the beam ends exactly where the slug stops.
@@ -202,7 +215,8 @@ namespace AnomalyArena
             float dt = gm.WorldFixedDeltaTime;
             if (mode is AttackMode.Lob or AttackMode.Recall)
             {
-                if (!owner || !owner.IsAlive) { Release(); return; }
+                // A launched strike still lands if its shooter dies during the short flight, matching the old delayed blast.
+                if (!owner || !owner.IsAlive && !IsRocketStrikeFlight) { Release(); return; }
                 if (!PlantedRecall) TickArc(dt);
                 else if (weapon.Has(UpgradeAxis.Tame)) { remaining -= dt; if (remaining <= 0) Release(); }
                 return;
@@ -519,7 +533,8 @@ namespace AnomalyArena
             Vector3 end = new Vector3(point.x, .12f, point.z);
             Vector3 next = Vector3.Lerp(arcStart, end, t) + Vector3.up * (4f * arcHeight * t * (1f - t));
             Vector3 delta = next - transform.position;
-            if (delta.sqrMagnitude > .000001f && Physics.SphereCast(transform.position, .16f, delta.normalized,
+            // Strike is the Rocket Launcher's over-wall attack. Its new visible flight must not change that mechanic.
+            if (!IsRocketStrikeFlight && delta.sqrMagnitude > .000001f && Physics.SphereCast(transform.position, .16f, delta.normalized,
                     out var wall, delta.magnitude, GameManager.WallMask, QueryTriggerInteraction.Ignore))
             {
                 point = Query.Flat(wall.point + wall.normal * .25f);
@@ -533,6 +548,16 @@ namespace AnomalyArena
 
         void Land()
         {
+            if (IsRocketStrikeFlight)
+            {
+                // Convert the cosmetic flight back into the original strike at the exact selected point.
+                transform.position = new Vector3(point.x, .12f, point.z);
+                mode = AttackMode.Blast;
+                transform.localScale = new Vector3(radius * 2f, .035f, radius * 2f);
+                Explode();
+                Release();
+                return;
+            }
             if (!RunWeapons.ValidTeleportPoint(point, .2f)) { Release(); return; }
             transform.position = new Vector3(point.x, .12f, point.z);
             PlaySound(mode==AttackMode.Lob?WeaponAudioPhase.Fire:WeaponAudioPhase.Impact);

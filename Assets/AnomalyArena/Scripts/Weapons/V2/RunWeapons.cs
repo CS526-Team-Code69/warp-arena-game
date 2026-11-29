@@ -57,6 +57,8 @@ namespace AnomalyArena
         public float LobSpeed { get; set; } = 12f;
         [field: SerializeField, Tooltip("Candidate fireball/spore pod arc height; hard walls still block the real swept trajectory.")]
         public float LobArcHeight { get; set; } = 3f;
+        [field: SerializeField, Min(0f), Tooltip("Extra distance in front of the normal muzzle where the continuous flamethrower cone begins.")]
+        public float FlamethrowerForwardOffset { get; set; } = 1.0f;
         public RunWeapon[] Hand={null,null};
         public const int AutoSlotCount=2;
         public RunWeapon[] Auto={null,null};
@@ -140,7 +142,7 @@ namespace AnomalyArena
             for(int i=0;auto!=null&&i<auto.Length&&i<Auto.Length;i++)Auto[i]=Refilled(auto[i]);
             ActiveIndex=activeIndex is 0 or 1&&Hand[activeIndex]!=null?activeIndex:Hand[0]==null&&Hand[1]!=null?1:0;
         }
-        RunWeapon Refilled(RunWeapon w){if(w==null)return null;w.upgradeOf=null;w.rounds=ClipSize(w.form,w.variant);return w;}
+        RunWeapon Refilled(RunWeapon w){if(w==null)return null;if(w.form==WeaponForm.Flamethrower)w.variant=0;w.upgradeOf=null;w.rounds=ClipSize(w.form,w.variant);return w;}
         public void GiveStarting(WeaponForm form)
         {
             float chance=form switch{WeaponForm.Rifle=>startingRifleVariantAChance,WeaponForm.Knife=>startingKnifeVariantAChance,WeaponForm.RocketLauncher=>startingRocketVariantAChance,_=>.5f};
@@ -185,6 +187,8 @@ namespace AnomalyArena
         RunWeapon CreateWeapon(WeaponForm form,int v,int wave)
         {
             if(form==WeaponForm.ShieldRing&&!DrainOfferable)v=0;
+            // The flamethrower is always the held continuous Flame Stream. Wildfire's click-fired projectile is retired and a different variant should be designed.
+            if(form==WeaponForm.Flamethrower)v=0;
             // The Pistol (since 2026-11-06) has one plain attack and nothing to learn: always variant 0 and known from the start, so its name
             // never shows "?" and taking it raises no reveal toast.
             bool plain=!RunWeapon.IsAnomalousForm(form);if(plain)v=0;
@@ -551,6 +555,8 @@ namespace AnomalyArena
         }
         void Fire(RunWeapon w,bool charged)
         {
+            // Normalize weapons already present in an older save/current run before reading their damage and cooldown.
+            if(w.form==WeaponForm.Flamethrower)w.variant=0;
             Reveal(w);
             // A Capacitor click with almost no charge does nothing and costs no cooldown.
             if(w.form==WeaponForm.ArcCoil&&w.variant==1&&w.charge<upgrades.capacitorMinCharge){V5WeaponAudio.Instance?.Play(V5Sfx.DryClick);return;}
@@ -583,7 +589,11 @@ namespace AnomalyArena
                 if(a){a.mode=AttackMode.Knife;a.targetsLeft=(w.Has(UpgradeAxis.Reach)?6:4)+(w.knifeCaught?Mathf.Max(0,upgrades.knifeCatchTargets):0);a.remaining=float.PositiveInfinity;a.ownerDamage=d.damageA;w.inFlight=true;w.knifeCaught=false;}
             }
             else if(w.form==WeaponForm.Knife){var a=AttackPool.Instance.Acquire();if(a){a.Configure(AttackMode.Hook,player,w,SpawnPoint(aim,player.radius+.2f),aim,Mathf.Max(1f,DamageScale(w)),0,range,hookExtendSpeed/StartingFormCycleFactor(w.form),0,float.PositiveInfinity);w.hookBusy=true;w.hookChainUsed=false;WeaponSound(w,WeaponAudioPhase.Launch);}}
-            else if(w.form==WeaponForm.RocketLauncher&&w.variant==0){float cycle=StartingFormCycleFactor(w.form);var strike=Field(w,AttackMode.Blast,point,damage,5,3*w.Reach,1.1f*cycle,cycle,!w.Has(UpgradeAxis.Tame));if(strike)strike.ownerDamage=d.damageA;}
+            else if(w.form==WeaponForm.RocketLauncher&&w.variant==0)
+            {
+                float cycle=StartingFormCycleFactor(w.form);
+                RocketStrike(w,point,damage,5,3*w.Reach,cycle,d.damageA,!w.Has(UpgradeAxis.Tame));
+            }
             else if(w.form==WeaponForm.RocketLauncher){dashLeft=dashRange=range;dashDirection=aim;dashWeapon=w;dashContactDamage=Mathf.Max(1f,d.damageB*DamageScale(w));dashHits.Clear();player.SetState(CharacterState.Dashing);WeaponSound(w,WeaponAudioPhase.Launch);}
             else if(w.form==WeaponForm.ScatterCannon&&w.variant==0)ScatterBlast(w,range,damage);
             else if(w.form==WeaponForm.ScatterCannon)Focus(w,aim,damage);
@@ -608,9 +618,7 @@ namespace AnomalyArena
                 }
             }
             else if(w.form==WeaponForm.PlasmaLauncher){var a=Bolt(w,aim,damage,5,range,9);if(a){a.mode=w.variant==0?AttackMode.Sticky:AttackMode.Bouncy;a.radius=3;a.ricochets=w.variant==0?0:3;a.hurtOwner=true;a.ownerDamage=w.variant==0?d.damageA:d.damageB;if(w.variant==0)w.stickyActor=a;else a.remaining=3;}}
-            else if(w.form==WeaponForm.Flamethrower&&w.variant==0)Stream(w,range,damage);
-            // Wildfire backfire: your own patches burn you (Tame: they do not).
-            else if(w.form==WeaponForm.Flamethrower){var a=LaunchArc(w,AttackMode.Lob,point,damage,0,2.5f*w.Reach,4,LobSpeed,LobArcHeight,!w.Has(UpgradeAxis.Tame));if(a)a.ownerDamage=d.damageB*upgrades.wildfireSelfShare;else LandingBlocked(w);}
+            else if(w.form==WeaponForm.Flamethrower)Stream(w,range,damage);
             else if(w.form==WeaponForm.CryoCannon&&w.variant==0)ShatterFan(w,aim,range,damage);
             else if(w.form==WeaponForm.CryoCannon)BlizzardSpray(w,range,damage);
             else if(w.form==WeaponForm.ArcCoil&&w.variant==0){Chain(w,range,damage,w.Has(UpgradeAxis.Reach)?7:5);}
@@ -690,6 +698,39 @@ namespace AnomalyArena
         }
         /// <summary>Muzzle point at cast height, where shot lines start.</summary>
         Vector3 Muzzle(Vector3 dir)=>Query.AtCastHeight(player.Position)+Query.Flat(dir).normalized*(player.radius+.45f);
+
+        /// <summary>Flamethrower-only origin, pushed beyond the shared weapon muzzle without allowing it to start inside a wall.</summary>
+        Vector3 FlamethrowerMuzzle(Vector3 dir)
+        {
+            dir=Query.Flat(dir).normalized;
+            Vector3 muzzle=Muzzle(dir);
+            float offset=Mathf.Max(0f,FlamethrowerForwardOffset);
+            if(offset>0f&&Physics.Raycast(muzzle,dir,out var wall,offset,GameManager.WallMask,QueryTriggerInteraction.Ignore))
+                offset=Mathf.Max(0f,wall.distance-upgrades.spawnWallBackoff);
+            return muzzle+dir*offset;
+        }
+
+        /// <summary>
+        /// Rocket Launcher Strike: the pooled attack actor now visibly leaves the weapon muzzle and reaches the marked
+        /// impact point during the strike's original delay. AttackActor converts it back to a Blast on arrival, preserving
+        /// the strike's area damage, self damage, upgrades and ability to hit over walls.
+        /// </summary>
+        AttackActor RocketStrike(RunWeapon w,Vector3 destination,float hit,float push,float radius,float flightSeconds,float selfDamage,bool self)
+        {
+            var actor=AttackPool.Instance.Acquire();if(!actor)return null;
+            Vector3 aim=Query.Flat(player.AimDirection);if(aim.sqrMagnitude<.0001f)aim=Vector3.forward;aim.Normalize();
+            Vector3 origin=Muzzle(aim);
+            float distance=Query.Flat(destination-origin).magnitude;
+            float speed=distance/Mathf.Max(.2f,flightSeconds);
+            actor.Configure(AttackMode.Lob,player,w,origin,aim,hit,push*KnockScale,0,Mathf.Max(1f,speed),radius,float.PositiveInfinity);
+            actor.hurtOwner=self;
+            actor.ownerDamage=selfDamage;
+            actor.StartArc(destination,0f,0f);
+            // Keep the original ground warning while the visible rocket travels toward it.
+            Fx.Ring(destination,radius,new Color(1f,.55f,.25f,.8f),Mathf.Max(.05f,flightSeconds));
+            WeaponSound(w,WeaponAudioPhase.Launch);
+            return actor;
+        }
         /// <summary>Where the hook holds a caught enemy: in front of the aim, short of any wall there.</summary>
         public Vector3 HookHoldPoint(Combatant held)
         {

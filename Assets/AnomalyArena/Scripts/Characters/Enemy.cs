@@ -13,6 +13,10 @@ namespace AnomalyArena
     {
         [Header("Attack")] public float attackDamage = 5f;
 
+        [Header("Base Raid")]
+        [Min(0f), Tooltip("Damage multiplier used only when this enemy's raid strike hits the campaign base. Player damage is unchanged.")]
+        public float baseRaidDamageMultiplier = 1.5f;
+
         [Tooltip(
             "Authored walk speed at or above which this enemy follows the player into a gravity zone. Compared before the global movement multiplier, so slowing everyone down does not switch the rule off.")]
         public float gravityFollowSpeed = 5f; // 2026-10-27 (P35): 5, so the 4.5 kinds (Stomper, Warden, Chanter) wait at the edge
@@ -678,7 +682,8 @@ namespace AnomalyArena
                     AttackSequence++;
                     V5WeaponAudio.Swing(definition ? definition.kind : EnemyKind.Grunt, Position);
                     Fx.Telegraph(Position, facing, radius + attackRange, attackArc, new Color(1f, .3f, .2f, .55f));
-                    RaidStrike?.Invoke(this, attackDamage * OutgoingDamageFactor);
+                    float baseDamage=18f;
+                    RaidStrike?.Invoke(this,baseDamage);
                     CancelWindup();
                     cooldown = attackInterval;
                 }

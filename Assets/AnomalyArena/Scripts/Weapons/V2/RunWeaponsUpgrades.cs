@@ -730,7 +730,10 @@ namespace AnomalyArena
         {
             WeaponSound(w);
             upgradeHits.Clear();
-            Vector3 origin=player.Position,dir=player.AimDirection;
+            Vector3 dir=Query.Flat(player.AimDirection);if(dir.sqrMagnitude<.0001f)return;dir.Normalize();
+            // Begin the flame at the held weapon's muzzle instead of the player's centre, so the visual and damage cone
+            // stay on the flamethrower as the player aims.
+            Vector3 origin=FlamethrowerMuzzle(dir);
             bool wall=Physics.Raycast(Query.AtCastHeight(origin),dir,out var impact,range,GameManager.WallMask,QueryTriggerInteraction.Ignore);
             float first=wall?impact.distance:range;
             StreamSegment(w,origin,dir,first,hit);
