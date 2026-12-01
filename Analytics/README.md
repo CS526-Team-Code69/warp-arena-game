@@ -376,3 +376,26 @@ python -m unittest discover -s Analytics/tests -v
 ```
 
 The Node tests load `Code.gs` with mocked Apps Script services and send no network requests; they cover the story-mode events and the "Dashboard" and "calc" tabs too. The mock works out the formulas of calc (COUNTIFS, SUMIFS, MINIFS, the sums and shares over them, the ranked weapon table) and the sentences of the Dashboard against posted rows. The two FILTER formulas are checked as text, and the charts by their kind, place, size, colours and ranges: nothing here draws a chart. The Python tests use the CSV files in `tests/fixtures/` (`story_v2_*.csv` for the story charts), render charts to a temporary folder (needs `matplotlib`) and also send no network requests.
+
+## Gold: the four issues from the Beta playtest
+
+`plot_gold_issues.py` charts the evidence for the four issues of the GDD's "Hypothesized Issues from Feedback (Gold)" section,
+from the Beta playtest (rows whose `build` ends in `-beta`, the `/beta/` page). Download the five tabs as CSV
+(**File > Download > Comma-separated values** on each of "runs", "damage", "v2_days", "v2_purchases" and "v2_events"), then:
+
+```
+python Analytics/plot_gold_issues.py --runs runs.csv --damage damage.csv --days v2_days.csv \
+    --purchases v2_purchases.csv --events v2_events.csv --out-dir Analytics/gold-issues
+```
+
+| Output | Issue |
+|---|---|
+| `issue1-day1-difficulty.png` | Day 1 was a difficulty wall: players who reached each day's dawn, and the day each defeated player fell on |
+| `issue2-self-damage.png` | The player's own weapon and wall slams: damage by source, how runs ended, the survey's "what ended your best run" |
+| `issue3-black-hole.png` | The black hole: the survey's question on it, and the story runs that opened it |
+| `issue4-base-complexity.png` | The base's rooms: each fresh run's first purchase by room, and Days 0 to 2 spending by room |
+| `gold-issues-summary.md` | The numbers behind the charts, as a Markdown table |
+| `beta/` | The GDD's four metric charts (`plot_story_metrics.py`) from the real Beta playtest data |
+
+The survey numbers are typed into `BETA_SURVEY` from the Beta survey's summary page. `--builds beta,gold` draws the Gold build
+beside the Beta one, to check a fix once Gold has been played.
