@@ -47,6 +47,14 @@ namespace AnomalyArena
         public float BaseMaxShield => 0f;
         public int MaxShieldLevel => 0;
         readonly float[] sideFlash = new float[4];
+        // The damage numbers over the base: the hits on one side within BaseNumberWindow seconds show as one number, their sum, where
+        // the first of them landed (DamageBase, TickBaseNumbers). Only the number waits: the HP, the event, the flash and the pop do not.
+        const float BaseNumberWindow = .3f;
+        readonly float[] sideNumberSum = new float[4], sideNumberLeft = new float[4];
+        readonly Vector3[] sideNumberAt = new Vector3[4];
+        /// <summary>For checks: how many damage numbers the base has shown, and the last one's amount (before the HUD rounds it).</summary>
+        public int DebugBaseNumbersShown { get; private set; }
+        public float DebugLastBaseNumber { get; private set; }
         // The ship's three parts, each bought once (armorFixed is the hull, which the old pages call the armor), and its fuel: dark matter
         // poured in, 0 to FuelTop.
         bool engineFixed, armorFixed, fuelTankFitted;
@@ -128,6 +136,8 @@ namespace AnomalyArena
             newWeaponsBought = 0;
             System.Array.Clear(upgradesBought, 0, upgradesBought.Length);
             raidSpots.Clear();
+            System.Array.Clear(sideNumberSum, 0, sideNumberSum.Length); // a number held from the last run is never shown in this one
+            System.Array.Clear(sideNumberLeft, 0, sideNumberLeft.Length);
             ResetRooms(); // the ship's effects, the shared weapon Mk and the workshop's purchases (V2Campaign.Rooms.cs)
         }
 
@@ -726,6 +736,7 @@ namespace AnomalyArena
         void TickBaseVisuals(float dt)
         {
             TickRooms(); // the rooms' passive effects, every frame of a run (V2Campaign.Rooms.cs)
+            TickBaseNumbers(dt);
             for (int side = 0; side < 4; side++)
             {
                 sideFlash[side] = Mathf.Max(0f, sideFlash[side] - dt * 3f);
@@ -778,21 +789,50 @@ namespace AnomalyArena
         }
 
         /// <summary>A hit on one side of the base: all of it comes off the HP (the base has no shield, and no room breaks). HP at zero loses
-        /// the run.</summary>
+        /// the run. Its number joins the side's within BaseNumberWindow (one number for many raiders, not one each).</summary>
         public void DamageBase(int side, float amount, Vector3 at)
         {
             if (!Running || BaseDestroyed || amount <= 0f) return;
             BaseHp -= amount;
             CampaignEvents.RaiseBaseDamaged(amount, amount, SideRoom[side]);
             sideFlash[side] = 1f;
-            gm.hud?.DamageNumber(at, amount, new Color(1f, .55f, .2f), false);
+            if (sideNumberSum[side] <= 0f)
+            {
+                sideNumberAt[side] = at;
+                sideNumberLeft[side] = BaseNumberWindow;
+            }
+            sideNumberSum[side] += amount;
             Fx.Pop(at, new Color(1f, .5f, .2f), .9f);
             if (BaseHp <= 0f)
             {
+                for (int s = 0; s < 4; s++) ShowBaseNumber(s); // the last blow's number shows now, not after the base has fallen
                 BaseHp = 0f; BaseDestroyed = true;
                 CampaignAudio.PlayAt(CampaignSfx.ShipCrash, BaseCentre); // metal tearing and debris settling: the base's own fall, not a boss's death
                 gm.Shake(.6f);
             }
+        }
+
+        /// <summary>Counts down each side's window of hits and shows its number when the window is over (TickBaseVisuals).</summary>
+        void TickBaseNumbers(float dt)
+        {
+            for (int side = 0; side < 4; side++)
+            {
+                if (sideNumberSum[side] <= 0f) continue;
+                sideNumberLeft[side] -= dt;
+                if (sideNumberLeft[side] <= 0f) ShowBaseNumber(side);
+            }
+        }
+
+        /// <summary>The side's hits so far as one number (the HUD shows at least 1), and the side starts a new window with its next hit.</summary>
+        void ShowBaseNumber(int side)
+        {
+            float sum = sideNumberSum[side];
+            if (sum <= 0f) return;
+            sideNumberSum[side] = 0f;
+            sideNumberLeft[side] = 0f;
+            gm.hud?.DamageNumber(sideNumberAt[side], sum, new Color(1f, .55f, .2f), false);
+            DebugBaseNumbersShown++;
+            DebugLastBaseNumber = sum;
         }
 
         /// <summary>As each afternoon begins (BeginDusk): the base mends rules.nightSelfRepair of its max HP by itself, never past the max.</summary>

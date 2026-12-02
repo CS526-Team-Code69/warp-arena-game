@@ -135,6 +135,74 @@ namespace AnomalyArena
             Assert.That(Vector3.Distance(game.player.Position, shipSide), Is.LessThan(1.5f), "out again where the visit began, beside the ship, not at the door");
         }
 
+        /// <summary>The rocket page's refuel button while nothing can go in: grey, yet a press says what is missing (the fuel tank first,
+        /// then dark matter) and pours nothing; once both are there it pours the dark matter in.</summary>
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(150000)]
+        public async Task TheGreyRefuelButton_SaysWhatIsMissing_AndPoursOnceItCan()
+        {
+            var game = await ReadyScene();
+            var campaign = await StartStory(game);
+            BeginDay1(game, campaign);
+            await FinishTheMorning(game, campaign);
+            campaign.RequestBaseScreen(V2Campaign.BaseScreen.Rocket);
+            var ui = campaign.Ui;
+            await Seconds(.4f);
+            Assume.That((campaign.FuelTankFitted, campaign.Dark, campaign.Fuel), Is.EqualTo((false, 0, 0)), "no fuel tank and no dark matter on day 1's afternoon");
+            Assert.That(ui.DebugBaseParts(), Does.Contain("c.refuel"), "the refuel button stands while the fuel is not full");
+
+            Assert.That(ui.DebugPressBase("c.refuel"), Is.True, "the grey button still takes a press");
+            Assert.That(ui.DebugFlashText(), Is.EqualTo(ArenaText.Pair("先在左边装上燃料舱，才能往里加暗物质", "Fit the fuel tank on the left first to pour dark matter in")),
+                "without the fuel tank it says to fit it");
+            Assert.That(campaign.Fuel, Is.EqualTo(0), "nothing goes in");
+
+            campaign.DebugGrant(300, 0, 0);
+            Assume.That(campaign.TryBuyShipPart(V2Campaign.ShipPartKind.Tank), Is.True, "the fuel tank fitted");
+            await Seconds(.4f);
+            Assert.That(ui.DebugPressBase("c.refuel"), Is.True, "the grey button takes a press again");
+            Assert.That(ui.DebugFlashText(), Is.EqualTo(ArenaText.Pair("还没有暗物质：夜里放下矿灯，在灯光里采集", "No dark matter yet: set down a mining lamp at night and gather in its light")),
+                "without dark matter it says where to find some");
+            Assert.That(campaign.Fuel, Is.EqualTo(0), "still nothing goes in");
+
+            campaign.DebugGrant(0, 0, 30);
+            await Seconds(.4f);
+            Assert.That(ui.DebugPressBase("c.refuel"), Is.True, "the live button presses");
+            Assert.That((campaign.Fuel, campaign.Dark), Is.EqualTo((30, 0)), "the dark matter held goes in");
+        }
+
+        /// <summary>Hits on one side of the base within 0.3 s show one damage number, their sum, while the HP drops at each hit; each side
+        /// keeps its own; the blow that brings the base down shows its number at once.</summary>
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(150000)]
+        public async Task HitsOnTheBase_ShowOneNumberPerSideAndWindow_WhileTheHpDropsAtEachHit()
+        {
+            var game = await ReadyScene();
+            var campaign = await StartStory(game);
+            BeginDay1(game, campaign);
+            await FinishTheMorning(game, campaign);
+            await Seconds(.5f);
+
+            int shown = campaign.DebugBaseNumbersShown;
+            float hp = campaign.BaseHp;
+            for (int i = 0; i < 5; i++) campaign.DamageBase(0, .4f, V2Campaign.BaseCentre);
+            Assert.That(campaign.BaseHp, Is.EqualTo(hp - 2f).Within(.001f), "the HP drops at each hit");
+            Assert.That(campaign.DebugBaseNumbersShown, Is.EqualTo(shown), "no number yet within the window");
+            await Seconds(.5f);
+            Assert.That(campaign.DebugBaseNumbersShown, Is.EqualTo(shown + 1), "one number for the five hits");
+            Assert.That(campaign.DebugLastBaseNumber, Is.EqualTo(2f).Within(.001f), "their sum");
+
+            shown = campaign.DebugBaseNumbersShown;
+            campaign.DamageBase(1, 1f, V2Campaign.BaseCentre);
+            campaign.DamageBase(2, 1f, V2Campaign.BaseCentre);
+            campaign.DamageBase(1, 1f, V2Campaign.BaseCentre);
+            await Seconds(.5f);
+            Assert.That(campaign.DebugBaseNumbersShown, Is.EqualTo(shown + 2), "one number for each side hit");
+
+            shown = campaign.DebugBaseNumbersShown;
+            campaign.DamageBase(3, 1f, V2Campaign.BaseCentre);
+            campaign.DamageBase(3, campaign.BaseHp + 10f, V2Campaign.BaseCentre);
+            Assert.That(campaign.BaseDestroyed, Is.True, "the base is down");
+            Assert.That(campaign.DebugBaseNumbersShown, Is.EqualTo(shown + 1), "the last blow's number shows at once");
+        }
+
         // ───── Helpers (as SaveStoryTest's) ─────
 
         static async Task<GameManager> ReadyScene()
