@@ -386,9 +386,10 @@ namespace AnomalyArena
         /// the present or a memory (V2CampaignUi.CgShot), says its lines and plays its sounds at the moments Schedule gives them, and lasts
         /// until its last line has finished; a cut clears the last shot's subtitle. A shot fades out to black when the next begins from
         /// black, and so does the last, unless a white-out covers its end. A click or Esc skips everything left (V2CampaignUi.CgSkipped)
-        /// and stops the line being spoken and the cutscene's sounds. The stage and its picture are let go at the end.
+        /// and stops the line being spoken and the cutscene's sounds. The stage and its picture are let go at the end. handsPlayBack: play
+        /// goes on after it, and the play view fades in from black (V2CampaignUi.EndCg).
         /// </summary>
-        IEnumerator PlayCutscene(CutsceneShot[] shots)
+        IEnumerator PlayCutscene(CutsceneShot[] shots, bool handsPlayBack)
         {
             // A page without cutscenes (BuildEdition.PlaysCutscenes) goes on at once, as if the player had skipped.
             if (!BuildEdition.PlaysCutscenes) yield break;
@@ -426,7 +427,7 @@ namespace AnomalyArena
 
             bool skipped = ui.CgSkipped;
             cutscene.End();
-            ui.EndCg();
+            ui.EndCg(handsPlayBack);
             ui.ClearSubtitle();
             if (!skipped) yield break;
             if (voiceSource) voiceSource.Stop();
@@ -492,7 +493,7 @@ namespace AnomalyArena
             gm.CampaignSetPhase(ArenaUiState.Story);
             // The memory (V2Cutscene.Memory) opens in the present, in the base's control room, and pales into the past on its own
             // white-out (M11); a page without cutscenes goes straight on.
-            yield return PlayCutscene(V2Cutscene.Memory);
+            yield return PlayCutscene(V2Cutscene.Memory, true);
             BeginTutorialNight();
         }
 
@@ -518,7 +519,7 @@ namespace AnomalyArena
             ApplyDaylight();
             PlacePlayer(DoorPoint);
             gm.CampaignSetPhase(ArenaUiState.Story);
-            yield return PlayCutscene(V2Cutscene.Ignition);
+            yield return PlayCutscene(V2Cutscene.Ignition, true);
             SaveStoryPhase(SavePhase.Tyrant); // the final battle's save, before the fight begins (V2Campaign.Save.cs)
             Stage = CampaignStage.FinalBoss;
             gm.CampaignFinalBoss();
@@ -537,7 +538,7 @@ namespace AnomalyArena
         IEnumerator EndingSequence()
         {
             gm.CampaignSetPhase(ArenaUiState.Story);
-            yield return PlayCutscene(V2Cutscene.Ending);
+            yield return PlayCutscene(V2Cutscene.Ending, false);
             EndingDone = true;
             gm.CampaignWin();
         }

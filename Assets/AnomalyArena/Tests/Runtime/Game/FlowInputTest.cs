@@ -259,7 +259,7 @@ namespace AnomalyArena
             {
                 ArenaText.Pair("冲你来", "charge you"), ArenaText.Pair("整备页", "workshop"),
                 ArenaText.Pair("矿灯", "lamp"), ArenaText.Pair("清掉剩余", "Clear the survivors"),
-                ArenaText.Pair("试炼", "trial"), ArenaText.Pair("暗物质核心", "dark matter core")
+                ArenaText.Pair("试炼", "trial"), ArenaText.Pair("首领战", "boss fight")
             };
             for (int i = 0; i < topics.Length; i++)
             {

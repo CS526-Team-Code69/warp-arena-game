@@ -8,7 +8,7 @@ namespace AnomalyArena
     /// The end of a run in the fifth pass's look (V5HudKit.On: every page but the Alpha's), on a canvas of its own over the old result
     /// screen, which stays underneath for its key (R goes back to the title, GameManagerFlow) and for the checks that read it. A 1920 x 1080
     /// page shrunk to fit the screen, in the character screen's family: the page's abyss; the hull-plate banner with the result
-    /// ("探索者陨落", "基地被摧毁" or "即将重返地球") and where the run ended (the story's day, the open mode's wave and level); under it a
+    /// ("EXPLORER LOST", "THE BASE IS DESTROYED" or "EARTH IS WITHIN REACH") and where the run ended (the story's day, the open mode's wave and level); under it a
     /// window plate with what ended the run in plain words and what to know about it, a rule, the run's numbers, and the button back to
     /// the title (R). A lost run whose slot holds a save to go on from (GameManager.RetrySave) also gets the orange retry from that save
     /// (Enter), named by the save's day and part of the day or by its wave (RetryWords); the way back to the title is then a plain plate
@@ -142,8 +142,8 @@ namespace AnomalyArena
             if (gm) gm.RetryFromAfternoon();
         }
 
-        /// <summary>The retry's words for a save: the story's day and part of the day ("从第 1 天上午重来", "Retry day 1 morning"), the
-        /// final battle, or the open mode's wave ("从第 3 波重来", "Retry wave 3"); empty for no save.</summary>
+        /// <summary>The retry's words for a save: the story's day and part of the day ("Retry day 1 morning"), the
+        /// final battle, or the open mode's wave ("Retry wave 3"); empty for no save.</summary>
         public static string RetryWords(SaveSummary save)
         {
             if (save == null) return "";
@@ -157,7 +157,7 @@ namespace AnomalyArena
             };
         }
 
-        /// <summary>The words of the way back to the afternoon before a lost morning ("回到第 6 天下午", "Back to day 6 afternoon"); empty
+        /// <summary>The words of the way back to the afternoon before a lost morning ("Back to day 6 afternoon"); empty
         /// for none.</summary>
         public static string AfternoonWords(SaveSummary afternoon) =>
             afternoon == null ? "" : ArenaText.Pair($"回到第 {afternoon.day} 天下午", $"Back to day {afternoon.day} afternoon");

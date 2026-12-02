@@ -288,7 +288,7 @@ namespace AnomalyArena
             if (hud && !hud.TryGetComponent<V5BattleHud>(out _)) FitChineseNames();
         }
 
-        // Longest names at a group's smallest title size: a hand weapon's second line ("蓄力射击 · Mk 6", the dot is a full character wide)
+        // Longest names at a group's smallest title size: a hand weapon's second line ("Charged Shot · Mk 6"; in Chinese the dot is a full character wide)
         // and a four-character skill. Auto slots only hold forms with two-character anomalies, which fit their narrower box at size 14.
         const float WeaponNameEms = 7.7f, SkillNameEms = 4.2f;
         const float NameGap = 4f, SmallestSideGlyph = 24f, FrameEdge = 16f, KeyRowElement = 20f, KeyRowGlyphWidth = 30f, KeyRowGap = 2f, KeyRowHeight = 20f;
@@ -299,8 +299,8 @@ namespace AnomalyArena
         // "Launch Yourself · Mk 10" in a hand slot fit at size 9). With 2, "Shockwave" showed as "Shockwa" and a weapon lost its Mk.
         const int TitleShrink = 6, SmallestDetail = 8;
 
-        /// <summary>LayOutSlot gives the title only what the glyph leaves: 14 wide in an auto slot, so "空栏位" showed as "空", and 84 in a
-        /// hand slot, so "步枪 · 蓄力射击" showed as "步枪 ·". Here the title gets two lines and the room for the longest Chinese name; the
+        /// <summary>LayOutSlot gives the title only what the glyph leaves: 14 wide in an auto slot, so the Chinese "Empty slot" showed only its first character, and 84 in a
+        /// hand slot, so the Chinese "Rifle · Charged Shot" showed only "Rifle ·". Here the title gets two lines and the room for the longest Chinese name; the
         /// glyph takes what is left beside it, or moves up to the key row where nothing useful is left. The detail line runs to the frame and
         /// tightens its text (V2UiSlot.DetailLine). Until 2026-11-10 only the Chinese scene did this and the English scene kept the boxes its
         /// publication step fitted (EnglishPublication.FitEnglishText); one scene now serves both languages, so every scene lays its slots

@@ -663,7 +663,7 @@ namespace AnomalyArena
         {
             int slot = continueChosen[continueMode];
             var save = slot >= 0 ? saves[continueMode][slot] : null;
-            // A won run is not continued: its button reads 已通关 and does nothing.
+            // A won run is not continued: its button reads "Cleared" and does nothing.
             if (!Filled(save) || Cleared(save)) return;
             V5UiSound.Play(V5UiSound.Ui.Start);
             CallContinue(Modes[continueMode], slot);

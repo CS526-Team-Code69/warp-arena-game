@@ -10,7 +10,7 @@ namespace AnomalyArena
 {
     /// <summary>General weapon rules of design document section 5: right-click does not switch to an empty
     /// hand slot (5.4); a stowed Capacitor loses its charge and runs its full-charge timer back instead of pausing (5.4); the weapon card
-    /// always states the element, and the cards use the doc's words, pairing (搭配) and trait (特性), in both languages (5.2, 5.6).</summary>
+    /// always states the element, and the cards use the doc's words, pairing and trait, in both languages (5.2, 5.6).</summary>
     [TestFixture]
     public class WeaponGeneralRulesTest
     {

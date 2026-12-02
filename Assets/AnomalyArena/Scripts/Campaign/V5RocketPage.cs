@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace AnomalyArena
 {
     /// <summary>
-    /// The rocket page (火箭), the base page the ship opens (work/art-plans/style-1112/ui-f/rocket.html), in the frame of V5BasePage.cs.
+    /// The rocket page, the base page the ship opens (work/art-plans/style-1112/ui-f/rocket.html), in the frame of V5BasePage.cs.
     /// It holds only what takes the crew home. Left, the view of the ship with its parts' pins (V5BaseShip.cs) and under it a card for
     /// each part, the engine, the hull and the fuel tank: what it gives once done, its price and its button (the next one to do warm with
     /// the orange button, one the stock does not pay for grey); a part done is lit in teal and shows no price. Right, the way home: its

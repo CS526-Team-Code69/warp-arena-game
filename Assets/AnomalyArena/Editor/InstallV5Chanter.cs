@@ -8,7 +8,7 @@ using UnityEngine;
 namespace AnomalyArena.EditorTools
 {
     /// <summary>
-    /// Adds the Chanter (吟唱者, document §10.2) to the saved enemy pools: a Chanter prefab variant of the Warden prefab
+    /// Adds the Chanter (design document §10.2) to the saved enemy pools: a Chanter prefab variant of the Warden prefab
     /// (same model, violet tint, Chanter definition), pooled instances in every arena scene, and the roster slot.
     /// Safe to run again: existing instances are counted, missing ones are added.
     /// </summary>

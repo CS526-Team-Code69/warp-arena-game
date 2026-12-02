@@ -5,7 +5,7 @@ using UnityEngine;
 namespace AnomalyArena
 {
     /// <summary>
-    /// What the base's two pages and the HUD ask of the campaign (work/redesign-1121/接口.md). The workshop opens at the base door: the
+    /// What the base's two pages and the HUD ask of the campaign (the interface notes in work/redesign-1121). The workshop opens at the base door: the
     /// weapon column and the energy research (BuildStudy, StudyEntry.buy), the base's fortification in its top bar. The rocket page opens
     /// at the ship: the ship's three parts, the fuel, the mining lamps and the ignition. Both pages end with the same two ways out of the
     /// visit (BaseExits). Here too: which workshop feature opens on which day. The pages and the HUD read and buy only through these

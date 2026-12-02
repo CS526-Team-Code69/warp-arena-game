@@ -53,7 +53,7 @@ namespace AnomalyArena
             sun.intensity = night ? nightSunIntensity : daySunIntensity;
         }
 
-        /// <summary>The open mode's map families (沙丘 Dunes, 遗迹 Ruins), as the maps' names begin.</summary>
+        /// <summary>The open mode's map families (Dunes, Ruins), as the maps' names begin.</summary>
         public const string Dunes = "Dunes", Ruins = "Ruins";
 
         /// <summary>The map belongs to the family: its name begins with it ("Dunes · 2" is a Dunes map).</summary>

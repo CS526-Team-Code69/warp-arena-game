@@ -11,7 +11,7 @@ namespace AnomalyArena
     /// "TUTORIAL" and the page's title in the cream paint over a hairline that fades to the right. Under the head the page's demo plays on a
     /// dark screen framed by a plate, at the size the demos are drawn for; under the screen comes the page's line, and on the last page the
     /// footnote. The foot holds Skip, the page pips with "2 / 7", Previous and Next: the title's plates, each with its key on a keycap (Esc,
-    /// and the left and right arrows, which turn the pages as the buttons do); Next is the orange go button and reads 知道了 on the last page.
+    /// and the left and right arrows, which turn the pages as the buttons do); Next is the orange go button and reads "Got It" on the last page.
     /// A page that opens slides its head, its demo and its line in from the right one after another, as the title's window does (from the
     /// left when going back), and its demo starts over. With the art on, the plates, keycaps and pips are the title's pictures; in whitebox
     /// they are flat with the thin edge (WhiteboxSkin), and the pages follow the art switch while they are open. The demos draw their keys,

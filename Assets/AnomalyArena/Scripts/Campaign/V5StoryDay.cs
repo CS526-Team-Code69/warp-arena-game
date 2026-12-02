@@ -10,7 +10,7 @@ namespace AnomalyArena
     /// clock), and on the right the foes alive and still to come, or at night the way to dawn. Under it the base row: the control room's
     /// medal (its ring orange while a room of the base is broken), the base's life in a segmented teal bar with its number (a shield, when
     /// the base has one, along the bar's upper part and after the number). It replaces the old base bar and shows what the HUD's wave
-    /// clock showed for the story. Under the plate stands the way home (work/art-plans/style-1112/ui-f/hud-home.html): "回家", then the
+    /// clock showed for the story. Under the plate stands the way home (work/art-plans/style-1112/ui-f/hud-home.html): "HOME", then the
     /// ship's engine, hull and fuel tank, each with a green check once done or its price in alloy until then, and last the fuel in dark
     /// matter, x / 100. On Day 0's walk (the base is not reached yet) and in the last fight (the ship is ready and the boss's bar has the
     /// reading) the plate keeps the dial and the head row, which then stands in the middle of the plate, and the way home is not shown.
@@ -37,7 +37,7 @@ namespace AnomalyArena
         Color storyArcColour = V5TitleKit.Gold;
         int storyDayShown = -1;
 
-        // The way home in mock-up pixels: 18 under the day plate, padding 8 / 22 / 8 / 18, corners cut at 10; "回家" in 20-pixel steel
+        // The way home in mock-up pixels: 18 under the day plate, padding 8 / 22 / 8 / 18, corners cut at 10; "HOME" in 20-pixel steel
         // letters, 4 and then 18 to the first part; 40-pixel medals, 8 to their mark (a 24-pixel check, or a 25-pixel alloy coin, 4, and the
         // 22-pixel price); 18 on either side of the small grey arrows between the parts; the fuel's "/ 100" at 17 pixels.
         const float HomeTopPx = 18f, HomePadYPx = 8f, HomePadLeftPx = 18f, HomePadRightPx = 22f, HomeWordGapPx = 4f, HomeGapPx = 18f;
@@ -235,7 +235,7 @@ namespace AnomalyArena
         }
 
         /// <summary>The foes' words at a size, the counts larger (16 to 13 at the mock-up's size, in proportion at a smaller one), bold and
-        /// in Ink; "待生成 n" only when asked for. Once the wave's time is up, only the foes left.</summary>
+        /// in Ink; "Pending n" only when asked for. Once the wave's time is up, only the foes left.</summary>
         string FoesWords(int size, bool pending, int alive, int waiting)
         {
             int count = Mathf.RoundToInt(size * (float)V5StoryKit.FontSize(16f) / V5StoryKit.FontSize(13f));
@@ -254,9 +254,9 @@ namespace AnomalyArena
         }
 
         /// <summary>The head row from the left: the phase, 12 to the clock; on the right the foes after their crimson mark, or at night the
-        /// way to dawn (and its clock at the far right). The foes keep at least the room of "活敌 88" at their full size: when the phase
+        /// way to dawn (and its clock at the far right). The foes keep at least the room of "Alive 88" at their full size: when the phase
         /// and the clock leave less (an English overtime morning: "MORNING · OVERTIME" and the clock take all but a few units), the phase
-        /// is made smaller first, down to 9. Then, while the foes are wider than their room, "待生成 n" goes first and the words shrink,
+        /// is made smaller first, down to 9. Then, while the foes are wider than their room, "Pending n" goes first and the words shrink,
         /// their counts with them, down to 8; the way to dawn only shrinks. Laid out again only when something in the row changed.</summary>
         void LayOutStoryHead(bool clockOnRight)
         {

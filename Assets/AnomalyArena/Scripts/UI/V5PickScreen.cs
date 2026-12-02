@@ -11,7 +11,7 @@ namespace AnomalyArena
     /// calls Show at each refresh, so every command, key and saved object stays as it was. The look:
     /// a veil over the run, the hull-plate banner with the screen's heading, its one-line explanation under it and the build clock at the
     /// top right; the cards on the crate lid's frame (V5PickCard), each with its key, its picture, its name, its chips (tier, rarity),
-    /// "攻击方式 ???" / "特性 ???" for a weapon not taken yet, its text, and "会换下" when taking it pushes a weapon out; the card under the
+    /// "How it attacks ???" / "Trait ???" for a weapon not taken yet, its text, and "Replaces" when taking it pushes a weapon out; the card under the
     /// pointer is the chosen one (lifted, orange glow, pointer), since a click or its key takes it at once here; at the foot the plain
     /// buttons on the left, the keys that work on the screen in the middle and the orange go button on the right.
     /// The saved panel picture and the rarity name under the picture are hidden (the name now sits in a chip); the saved summary shows on

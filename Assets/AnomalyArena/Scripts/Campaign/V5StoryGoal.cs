@@ -6,10 +6,10 @@ namespace AnomalyArena
 {
     /// <summary>
     /// The goal plate in the fifth pass (the mock-up's .goal, top left under the vitals): the old goal panel (ObjectiveBack) restyled
-    /// where it stands, its name kept. An orange triangle and "目标 · OBJECTIVE" head it; the goal's first sentence is the title in the
+    /// where it stands, its name kept. An orange triangle and "OBJECTIVE" (in Chinese, after its Chinese word) head it; the goal's first sentence is the title in the
     /// cream paint and the rest stands under it with the way and the distance, the prompt of the thing stood at (orange: act on it) and
-    /// the campaign's short note. Without a goal the head reads "提示 · NOTE". The side quest's strip (the old SideQuestBack, moved into the
-    /// plate) closes the plate: a violet wash with a violet bar on its left, the void's medal and "支线" in violet before its text. The old
+    /// the campaign's short note. Without a goal the head reads "NOTE" (in Chinese, after its Chinese word). The side quest's strip (the old SideQuestBack, moved into the
+    /// plate) closes the plate: a violet wash with a violet bar on its left, the void's medal and "Side quest" in violet before its text. The old
     /// goal text is still written, hidden. The plate steps down under the HUD's banner as the old panel did (PlaceGoalPanels).
     /// </summary>
     public sealed partial class V2CampaignUi

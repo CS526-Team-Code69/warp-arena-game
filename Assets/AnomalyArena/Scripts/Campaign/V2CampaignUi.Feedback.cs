@@ -101,7 +101,7 @@ namespace AnomalyArena
             StretchFull(lampKey.rectTransform);
             lampBox.gameObject.SetActive(false);
 
-            // The mining bar, bottom centre just over the weapon's name: the resource's icon, then what is being mined ("采集 合金 +5")
+            // The mining bar, bottom centre just over the weapon's name: the resource's icon, then what is being mined ("Mining alloy +5")
             // written inside it, filling in the resource's colour while E is held.
             mineBar = Box("MineBar", hud, new Vector2(.5f, 0f), new Vector2(0f, 222f), new Vector2(540f, 32f), new Vector2(.5f, .5f), new Color(.03f, .05f, .08f, .94f));
             Outline(mineBar.gameObject);

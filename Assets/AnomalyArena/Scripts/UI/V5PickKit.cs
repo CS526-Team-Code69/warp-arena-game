@@ -23,7 +23,7 @@ namespace AnomalyArena
         /// <summary>Width over height of the banner picture.</summary>
         public const float BannerAspect = 1150f / 213f;
 
-        /// <summary>The mock-up's row behind "攻击方式 ???": a dark fill and a faint hairline.</summary>
+        /// <summary>The mock-up's row behind "How it attacks ???": a dark fill and a faint hairline.</summary>
         public static readonly Color RowFill = V5TitleKit.Rgb(5, 8, 16, .65f), RowEdge = V5TitleKit.Rgb(150, 160, 180, .18f);
         /// <summary>Whitebox's backdrop behind a pick screen: flat and dark (the art's veil is a gradient).</summary>
         public static readonly Color FlatVeil = new(0f, .01f, .03f, .88f);

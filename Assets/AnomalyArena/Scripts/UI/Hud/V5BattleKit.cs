@@ -174,7 +174,7 @@ namespace AnomalyArena
             }
         }
 
-        /// <summary>The foes' mark (the crimson triangle before 活敌 in the mock-up), small inside its square so a round medal does not
+        /// <summary>The foes' mark (the crimson triangle before "Alive" in the mock-up), small inside its square so a round medal does not
         /// clip it.</summary>
         public static Sprite FoeMark
         {

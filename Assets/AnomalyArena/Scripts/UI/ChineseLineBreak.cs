@@ -10,10 +10,10 @@ namespace AnomalyArena
     /// <summary>
     /// Chinese line breaking for the game's texts. The game draws its words with the legacy UI Text, which has no rules of its own for
     /// Chinese (only TextMeshPro has leading and following characters): it breaks a line at the last plain space, so a Chinese sentence
-    /// with a number in it ("之后 8 秒内") broke at that space and left the line half empty, and a run of Chinese longer than the line is cut
+    /// with a number in it (such as the Chinese for "within 8 seconds after") broke at that space and left the line half empty, and a run of Chinese longer than the line is cut
     /// wherever the line is full, so a line could begin with a comma, a closing bracket or the "%" of "10%".
-    /// This effect lays such a text out again by these rules: a line is filled before it breaks; closing punctuation (，。、）」％ …) never
-    /// begins a line and opening punctuation (（「“ …) never ends one; a number keeps its unit ("8 秒", "10%", "×1.26", "5–12 格") and a
+    /// This effect lays such a text out again by these rules: a line is filled before it breaks; closing punctuation (full-width commas, full stops, closing brackets and quotes, percent signs and the like) never
+    /// begins a line and opening punctuation (full-width opening brackets and quotes) never ends one; a number keeps its unit ("8 s", "10%", "×1.26", "5–12 cells") and a
     /// run of Latin letters or digits is never cut; a comma or full stop that would just miss the line hangs at its end instead of
     /// pulling a character down with it. The text's own string is left as it is (tests and code read it); only the drawn mesh changes.
     /// A text whose laid-out lines would be more than Unity's own is drawn as Unity lays it out, so nothing outgrows its box.
@@ -153,7 +153,7 @@ namespace AnomalyArena
         public static bool BreakBetween(char before, char after)
         {
             if (NoStart.IndexOf(after) >= 0 || NoEnd.IndexOf(before) >= 0) return false;
-            if (IsDigit(before) && IsChinese(after)) return false; // a number and its unit: "5处"
+            if (IsDigit(before) && IsChinese(after)) return false; // a number and its unit, such as "5 places" written without a space in Chinese
             if (IsWord(before) && IsWord(after)) return false;
             return IsChinese(before) || IsChinese(after);
         }
@@ -162,7 +162,7 @@ namespace AnomalyArena
         public static bool BreakAtSpace(char before, char after)
         {
             if (NoStart.IndexOf(after) >= 0 || NoEnd.IndexOf(before) >= 0) return false;
-            return !(IsDigit(before) && IsChinese(after)); // a number and its unit: "8 秒", "现有 2 盏"
+            return !(IsDigit(before) && IsChinese(after)); // a number and its unit with a space between them, such as "8 s" or "2 lamps held" in Chinese
         }
 
         struct Glyph

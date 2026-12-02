@@ -7,12 +7,12 @@ using UnityEngine;
 namespace AnomalyArena.EditorTools
 {
     /// <summary>
-    /// 打包可在 GitHub Pages 上运行的 V2 网页包。Brotli + 解压回退：Pages 不发送 Content-Encoding 头，由加载器在浏览器里解压。
-    /// Brotli 比 Gzip 压得更小（四个文件合计约小一成，数据文件离 GitHub 单个文件 100 MB 的上限更远），代价是加载器在浏览器里解压更久：
-    /// 在一台台式机上从本地服务器打开，加载完成从约 3.0 秒变成约 4.5 秒；网速越慢，少下载的部分省下的时间越多。
-    /// 菜单 "2. Build WebGL" 打的是 1.0 原型 Arena.unity，不要用它发布当前游戏。
-    /// 2026-11-10 起只有一个游戏、两种语言：两个菜单项都打 ArenaV2 这一个场景，同一个包放在英文页和 /zh/ 页，语言由地址决定
-    /// （ArenaLanguage）。两个输出文件夹的名字照旧，好让现有的打包脚本不用改。
+    /// Builds the V2 web package that runs on GitHub Pages. Brotli with the decompression fallback: Pages sends no Content-Encoding header, so the loader decompresses in the browser.
+    /// Brotli compresses better than Gzip (the four files about a tenth smaller in all, and the data file further below GitHub's 100 MB limit for one file); the cost is a longer decompression in the browser:
+    /// opened from a local server on a desktop machine, loading went from about 3.0 s to about 4.5 s; the slower the connection, the more time the smaller download saves.
+    /// The menu item "2. Build WebGL" builds the 1.0 prototype Arena.unity; do not use it to publish the current game.
+    /// Since 2026-11-10 there is one game in two languages: both menu items build the one ArenaV2 scene, the same package serves the English page and /zh/, and the address picks the language
+    /// (ArenaLanguage). The two output folders keep their old names, so the existing build scripts need no change.
     /// </summary>
     public static class WebGLBuild
     {
@@ -22,7 +22,7 @@ namespace AnomalyArena.EditorTools
         public const string SceneChinese = Scene;
         public const string OutputChinese = "Builds/WebGL-CN";
         const string Template = "Assets/WebGLTemplates/WarpArena";
-        /// <summary>只在打包时把贴图上限压到1024（本机 Library 里的临时覆盖，不改资源导入设置），使 .data 小于 GitHub 单文件100MB上限。</summary>
+        /// <summary>Caps textures at 1024 for the build only (a temporary override in the local Library; the import settings stay as they are), so the .data file stays under GitHub's 100 MB limit for one file.</summary>
         public const int MaxTextureSize = 1024;
 
         [MenuItem("Anomaly Arena/Build WebGL (V2)")]

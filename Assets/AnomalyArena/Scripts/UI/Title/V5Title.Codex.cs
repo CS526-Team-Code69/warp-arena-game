@@ -7,7 +7,7 @@ namespace AnomalyArena
     public sealed partial class V5Title
     {
         // ───── The collection: weapons, skills and monsters, from what ArenaCodex lists and ArenaCodexProgress keeps. One not met yet is
-        // ？？？ and cannot be opened; a card met opens its details below the grid. ─────
+        // "???" and cannot be opened; a card met opens its details below the grid. ─────
 
         enum Shelf { Weapons, Skills, Monsters }
 

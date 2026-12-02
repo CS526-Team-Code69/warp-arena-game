@@ -822,7 +822,7 @@ namespace AnomalyArena
         {
             if(mode is not (AttackMode.Field or AttackMode.Pull))PlaySound(WeaponAudioPhase.Explosion);
             if (mode is not (AttackMode.Field or AttackMode.Pull)) point = Query.Flat(transform.position);
-            // 先收集再结算：击杀可能唤醒新敌人并加入 Combatant.All，边遍历边结算会打断循环。
+            // Collect first, then resolve: a kill can wake a new enemy that joins Combatant.All, and resolving while iterating would break the loop.
             blastTargets.Clear();
             // Walls shield bodies behind them; only the Rocket Launcher strike falls from the sky and ignores them.
             bool strike = mode == AttackMode.Blast && weapon?.form == WeaponForm.RocketLauncher && weapon.variant == 0;

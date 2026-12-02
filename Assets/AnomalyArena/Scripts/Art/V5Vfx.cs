@@ -566,7 +566,7 @@ namespace AnomalyArena
             if (volume) volume.enabled = Art.Enabled;
         }
 
-        /// <summary>Time Slip dims the colour of the world while it lasts ("除玩家以外的一切都变慢").</summary>
+        /// <summary>Time Slip dims the colour of the world while it lasts ("everything but the player slows down").</summary>
         void TickLook()
         {
             var gm = GameManager.Instance;

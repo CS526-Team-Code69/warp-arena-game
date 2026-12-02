@@ -875,7 +875,7 @@ namespace AnomalyArena
         }
 
         /// <summary>The tutorial night's last goal: back to the base door, then "wait for dawn" in the base panel starts day 1.</summary>
-        void TutorialDawnObjective() => Objective(ArenaText.Pair("回基地，选“等待天亮”开始第 1 天。随着怪物伤害提高，你的生命上限也会在清晨增长。", "Go back to the base and choose \"Wait for dawn\" to start day 1. As monsters deal more damage each day, your max health rises at dawn."), DoorPoint);
+        void TutorialDawnObjective() => Objective(ArenaText.Pair("回基地，选“等待天亮”开始第 1 天", "Go back to the base and choose \"Wait for dawn\" to start day 1"), DoorPoint);
 
         /// <summary>Day 0 is over (CrateLoop sees day 1): a spotlight still up goes and the inputs are all free.</summary>
         void ForgetTutorial()

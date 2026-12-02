@@ -308,7 +308,7 @@ namespace AnomalyArena
             p.Heal(p.maxHp);
             int from = Mathf.RoundToInt(before), to = Mathf.RoundToInt(p.maxHp);
             if (to > from && ui)
-                ui.Flash(ArenaText.Pair($"怪物伤害提高，你的生命上限也随之增长：{from} → {to}。生命已回满。", $"Monster damage has risen. Your max HP grew from {from} to {to}, and your health is full."), 4f);
+                ui.Flash(ArenaText.Pair($"这颗星球的能量让你更强了：生命上限 {from} → {to}", $"The planet's energy has made you stronger: max HP {from} → {to}"), 4f);
         }
 
         // ───── Day 0's gifts ─────

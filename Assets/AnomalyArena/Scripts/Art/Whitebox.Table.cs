@@ -77,90 +77,90 @@ namespace AnomalyArena
         /// feet on y = 0.</summary>
         static readonly Dictionary<string, Part[]> TableLooks = new()
         {
-            // 主角: 青色方柱，正面白楔表示朝向
+            // Player: a cyan square pillar, a white wedge on the front shows the facing
             ["player"] = new[]
             {
                 new Part(Prim.Box, 1f, 2f, 1f, 0f, 1f, 0f, "player", 1f),
                 new Part(Prim.Wedge, 0.6f, 0.4f, 0.5f, 0f, 1.55f, 0.6f, "white", 1f),
             },
-            // 小怪: 红色方柱，最基本的形状
+            // Grunt: a red square pillar, the most basic shape
             ["grunt"] = new[]
             {
                 new Part(Prim.Box, 1f, 2f, 1f, 0f, 1f, 0f, "grunt", 1f),
                 new Part(Prim.Wedge, 0.35f, 0.25f, 0.3f, 0f, 1.56f, 0.62f, "white", 1f),
             },
-            // 疾行虫: 黄色矮楔，尖头朝前，表示快
+            // Skitter: a low yellow wedge, point forward, to read as fast
             ["skitter"] = new[]
             {
                 new Part(Prim.Wedge, 0.6f, 1.2f, 0.6f, 0f, 0.6f, 0f, "skitter", 1f),
             },
-            // 重兵: 橙色大方块加更宽的肩
+            // Brute: a large orange block with wider shoulders
             ["brute"] = new[]
             {
                 new Part(Prim.Box, 2f, 2.8f, 2f, 0f, 1.4f, 0f, "brute", 1f),
                 new Part(Prim.Box, 2.4f, 1.2f, 2.2f, 0f, 3.4f, 0f, "brute", 1f),
                 new Part(Prim.Wedge, 0.35f, 0.25f, 0.3f, 0f, 3.12f, 1.22f, "white", 1f),
             },
-            // 分裂者: 蓝色八面体，死后分成两个小八面体
+            // Splitter: a blue octahedron that splits into two small octahedra when it dies
             ["splitter"] = new[]
             {
                 new Part(Prim.Octa, 1f, 2f, 1f, 0f, 1f, 0f, "splitter", 1f),
             },
-            // 喷吐者: 绿色六棱柱，前面伸出一根炮管
+            // Spitter: a green hexagonal prism with a barrel sticking out in front
             ["spitter"] = new[]
             {
                 new Part(Prim.Prism6, 1f, 2f, 1f, 0f, 1f, 0f, "spitter", 1f),
                 new Part(Prim.Box, 0.25f, 0.25f, 0.7f, 0f, 1.45f, 0.75f, "spitterDark", 1f),
             },
-            // 护卫者: 青绿方柱，身前一块大盾板
+            // Warden: a teal square pillar with a large shield plate in front
             ["warden"] = new[]
             {
                 new Part(Prim.Box, 0.9f, 2f, 0.9f, 0f, 1f, 0f, "warden", 1f),
                 new Part(Prim.Box, 1.5f, 1.6f, 0.15f, 0f, 1f, 0.62f, "wardenPlate", 1f),
             },
-            // 吟唱者: 紫色四棱锥，头顶浮一颗小八面体
+            // Chanter: a purple square pyramid with a small octahedron floating above it
             ["chanter"] = new[]
             {
                 new Part(Prim.Pyramid, 1f, 2f, 1f, 0f, 1f, 0f, "chanter", 1f),
                 new Part(Prim.Octa, 0.3f, 0.3f, 0.3f, 0f, 2.35f, 0f, "white", 1f),
             },
-            // 冲撞者: 黄绿斜面体，后高前低，像一把冲角
+            // Rammer: a yellow-green wedge, high at the back and low at the front, like a ram
             ["rammer"] = new[]
             {
                 new Part(Prim.Wedge, 1.4f, 2.8f, 1.4f, 0f, 1.4f, 0f, "rammer", 1f),
             },
-            // 自爆者: 浅橙圆球立在细柱上，红色内核，快炸时变大变红
+            // Bloater: a light-orange ball on a thin post with a red core; it swells and reddens just before it bursts
             ["bloater"] = new[]
             {
                 new Part(Prim.Box, 0.3f, 0.7f, 0.3f, 0f, 0.35f, 0f, "greyDark", 1f),
                 new Part(Prim.Icosphere, 1.2f, 1.2f, 1.2f, 0f, 1.5f, 0f, "bloater", 1f),
                 new Part(Prim.Octa, 0.4f, 0.4f, 0.4f, 0f, 1.5f, 0f, "bloaterCore", 1f),
             },
-            // 尖塔: 靛蓝方尖碑，不会走
+            // Spire: an indigo obelisk; it cannot walk
             ["spire"] = new[]
             {
                 new Part(Prim.Obelisk, 1.6f, 3.2f, 1.6f, 0f, 1.6f, 0f, "spire", 1f),
             },
-            // 撼地者: 土褐色八棱柱，脚下一块宽底座
+            // Stomper: an earth-brown octagonal prism on a wide base
             ["stomper"] = new[]
             {
                 new Part(Prim.Box, 2f, 1f, 2f, 0f, 0.5f, 0f, "stomper", 1f),
                 new Part(Prim.Prism8, 1.6f, 3f, 1.6f, 0f, 2.5f, 0f, "stomper", 1f),
                 new Part(Prim.Wedge, 0.35f, 0.25f, 0.3f, 0f, 3.12f, 0.97f, "white", 1f),
             },
-            // 影虫: 品红细长八面体，隐身时半透明
+            // Shade: a slim magenta octahedron, half see-through while cloaked
             ["shade"] = new[]
             {
                 new Part(Prim.Octa, 0.7f, 1.4f, 0.7f, 0f, 0.7f, 0f, "shade", 0.9f),
             },
-            // 精英（任何怪）: 原形状外套白壳，头顶多一个白色小尖
+            // Elite (any monster): its own shape in a white shell, with a small white spike on top
             ["elite"] = new[]
             {
                 new Part(Prim.Box, 1.15f, 2.3f, 1.15f, 0f, 1f, 0f, "white", 0.35f),
                 new Part(Prim.Box, 1f, 2f, 1f, 0f, 1f, 0f, "grunt", 1f),
                 new Part(Prim.Pyramid, 0.4f, 0.4f, 0.4f, 0f, 2.35f, 0f, "white", 1f),
             },
-            // 影子怪（三种）: 黑色尖刺体，紫眼，细紫边；高瘦、矮宽、小而快三种
+            // Shadow monsters (three kinds): black spiked bodies with purple eyes and a thin purple edge; tall and thin, short and wide, or small and fast
             ["shadow"] = new[]
             {
                 new Part(Prim.Pyramid, 0.75f, 1.9f, 0.75f, 0f, 0.95f, -1.3f, "shadow", 1f),
@@ -170,13 +170,13 @@ namespace AnomalyArena
                 new Part(Prim.Wedge, 0.6f, 1.2f, 0.6f, 0f, 0.6f, 1.3f, "shadow", 1f),
                 new Part(Prim.Box, 0.12f, 0.06f, 0.05f, 0f, 0.8f, 1.22f, "eye", 1f),
             },
-            // 诱饵替身: 和主角同形，半透明发白
+            // Mirror Image decoy: the player's shape, half see-through and pale
             ["decoy"] = new[]
             {
                 new Part(Prim.Box, 1f, 2f, 1f, 0f, 1f, 0f, "white", 0.45f),
                 new Part(Prim.Wedge, 0.6f, 0.4f, 0.5f, 0f, 1.55f, 0.6f, "player", 0.6f),
             },
-            // 纳什先知: 淡紫巨型八面体晶体，周围绕三块小方块
+            // Nash Prophet: a huge pale-violet octahedral crystal circled by three small blocks
             ["prophet"] = new[]
             {
                 new Part(Prim.Octa, 3.6f, 7.2f, 3.6f, 0f, 3.6f, 0f, "prophet", 1f),
@@ -184,7 +184,7 @@ namespace AnomalyArena
                 new Part(Prim.Box, 0.5f, 0.5f, 0.5f, 0f, 2.2f, -2.4f, "white", 1f),
                 new Part(Prim.Box, 0.5f, 0.5f, 0.5f, 0f, 4f, -2.6f, "white", 1f),
             },
-            // 暴虐君王: 深红三层阶梯巨块，头顶一对角，身后一条尾
+            // Tyrant King: a huge crimson block in three steps, with a pair of horns on top and a tail behind
             ["tyrant"] = new[]
             {
                 new Part(Prim.Box, 4.4f, 3.6f, 4.4f, 0f, 1.8f, 0f, "tyrant", 1f),
@@ -194,50 +194,50 @@ namespace AnomalyArena
                 new Part(Prim.Pyramid, 0.8f, 1.4f, 0.8f, 0f, 9.4f, -0.7f, "tyrantHorn", 1f),
                 new Part(Prim.Box, 1f, 1f, 3f, 0f, 1f, -3.6f, "tyrant", 1f),
             },
-            // 小手枪: 最短的灰色小方条加握把
+            // Pistol: the shortest small grey bar, with a grip
             ["pistol"] = new[]
             {
                 new Part(Prim.Box, 0.14f, 0.14f, 0.45f, 0f, 0f, 0.22f, "grey", 1f),
                 new Part(Prim.Box, 0.1f, 0.22f, 0.12f, 0f, -0.15f, 0.05f, "greyDark", 1f),
             },
-            // 步枪: 细长灰条加枪托
+            // Rifle: a long thin grey bar with a stock
             ["rifle"] = new[]
             {
                 new Part(Prim.Box, 0.14f, 0.14f, 1.2f, 0f, 0f, 0.6f, "grey", 1f),
                 new Part(Prim.Box, 0.12f, 0.2f, 0.3f, 0f, -0.05f, -0.1f, "greyDark", 1f),
             },
-            // 小刀: 扁三角刀片
+            // Knife: a flat triangular blade
             ["knife"] = new[]
             {
                 new Part(Prim.Wedge, 0.04f, 0.22f, 0.6f, 0f, 0f, 0.35f, "white", 1f),
                 new Part(Prim.Box, 0.08f, 0.08f, 0.18f, 0f, -0.05f, -0.02f, "greyDark", 1f),
             },
-            // 火箭筒: 橄榄色粗筒，前端圆锥
+            // Rocket Launcher: a thick olive tube with a cone at the front
             ["rocket"] = new[]
             {
                 new Part(Prim.Prism8, 0.32f, 0.32f, 1.2f, 0f, 0f, 0.55f, "olive", 1f),
                 new Part(Prim.PyramidZ, 0.3f, 0.3f, 0.3f, 0f, 0f, 1.3f, "fire", 1f),
             },
-            // 霰射炮: 短而前宽的喇叭口
+            // Scatter Cannon: a short bell mouth, wider at the front
             ["scatter"] = new[]
             {
                 new Part(Prim.Box, 0.2f, 0.2f, 0.5f, 0f, 0f, 0.25f, "greyDark", 1f),
                 new Part(Prim.Flare, 0.5f, 0.4f, 0.35f, 0f, 0f, 0.68f, "grey", 1f),
             },
-            // 喷火器: 细管加背后的罐，管口橙色
+            // Flamethrower: a thin pipe with a tank behind it, the nozzle orange
             ["flamethrower"] = new[]
             {
                 new Part(Prim.Box, 0.12f, 0.12f, 1f, 0f, 0f, 0.5f, "grey", 1f),
                 new Part(Prim.Box, 0.3f, 0.4f, 0.3f, 0f, -0.2f, -0.05f, "greyDark", 1f),
                 new Part(Prim.Box, 0.16f, 0.16f, 0.12f, 0f, 0f, 1.05f, "fire", 1f),
             },
-            // 冷凝炮: 细管加方头，方头冰蓝
+            // Cryo Cannon: a thin pipe with a square head in ice blue
             ["cryo"] = new[]
             {
                 new Part(Prim.Box, 0.14f, 0.14f, 0.9f, 0f, 0f, 0.45f, "grey", 1f),
                 new Part(Prim.Box, 0.34f, 0.34f, 0.34f, 0f, 0f, 1.05f, "ice", 1f),
             },
-            // 电弧炮: 细杆上串三片圆片，黄色
+            // Arc Cannon: three yellow discs strung on a thin rod
             ["arc"] = new[]
             {
                 new Part(Prim.Box, 0.08f, 0.08f, 1f, 0f, 0f, 0.5f, "greyDark", 1f),
@@ -245,46 +245,46 @@ namespace AnomalyArena
                 new Part(Prim.Box, 0.3f, 0.3f, 0.06f, 0f, 0f, 0.7f, "shock", 1f),
                 new Part(Prim.Box, 0.3f, 0.3f, 0.06f, 0f, 0f, 0.95f, "shock", 1f),
             },
-            // 毒液发射器: 细管，前端一颗绿色八面体
+            // Venom Launcher: a thin pipe with a green octahedron at the front
             ["spore"] = new[]
             {
                 new Part(Prim.Box, 0.12f, 0.12f, 0.85f, 0f, 0f, 0.42f, "grey", 1f),
                 new Part(Prim.Octa, 0.36f, 0.36f, 0.36f, 0f, 0f, 1f, "poison", 1f),
             },
-            // 轨道炮: 两根平行的细长轨，最长
+            // Railgun: two long thin parallel rails, the longest shape
             ["railgun"] = new[]
             {
                 new Part(Prim.Box, 0.06f, 0.06f, 1.5f, 0f, 0.1f, 0.75f, "white", 1f),
                 new Part(Prim.Box, 0.06f, 0.06f, 1.5f, 0f, -0.1f, 0.75f, "white", 1f),
                 new Part(Prim.Box, 0.16f, 0.32f, 0.3f, 0f, 0f, 0.05f, "greyDark", 1f),
             },
-            // 加特林: 深灰粗六棱筒
+            // Gatling: a thick dark-grey hexagonal barrel
             ["minigun"] = new[]
             {
                 new Part(Prim.Prism6, 0.36f, 0.36f, 1.1f, 0f, 0f, 0.55f, "greyDark", 1f),
                 new Part(Prim.Box, 0.4f, 0.4f, 0.08f, 0f, 0f, 1.1f, "grey", 1f),
             },
-            // 蜂群发射器: 方盒，正面六个琥珀色小格
+            // Swarm Launcher: a square box with six small amber cells on its front
             ["swarm"] = new[]
             {
                 new Part(Prim.Box, 0.4f, 0.4f, 0.7f, 0f, 0f, 0.35f, "greyDark", 1f),
                 new Part(Prim.Box, 0.14f, 0.14f, 0.06f, 0f, 0.1f, 0.72f, "amber", 1f),
                 new Part(Prim.Box, 0.14f, 0.14f, 0.06f, 0f, -0.1f, 0.72f, "amber", 1f),
             },
-            // 环绕刃: 三片立体的薄三角刃绕着主角转
+            // Orbit Blades: three thin solid triangular blades circling the player
             ["orbit"] = new[]
             {
                 new Part(Prim.Wedge, 0.05f, 0.3f, 0.7f, 0f, 0f, -0.9f, "ice", 1f),
                 new Part(Prim.Wedge, 0.05f, 0.3f, 0.7f, 0f, 0.5f, 0.2f, "ice", 1f),
                 new Part(Prim.Wedge, 0.05f, 0.3f, 0.7f, 0f, -0.3f, 1f, "ice", 1f),
             },
-            // 哨戒无人机: 悬浮的小八面体，下面一圈细环
+            // Sentry Drone: a small floating octahedron with a thin ring beneath it
             ["sentry"] = new[]
             {
                 new Part(Prim.Octa, 0.5f, 0.5f, 0.5f, 0f, 0.5f, 0f, "ice", 1f),
                 new Part(Prim.Ring, 0.9f, 0.06f, 0.9f, 0f, 0.1f, 0f, "white", 1f),
             },
-            // 能量环: 八块小方块围成一圈
+            // Energy Ring: eight small blocks in a circle
             ["ring"] = new[]
             {
                 new Part(Prim.Box, 0.2f, 0.2f, 0.2f, 0f, 0f, -1.2f, "energy", 1f),
@@ -294,45 +294,45 @@ namespace AnomalyArena
                 new Part(Prim.Box, 0.2f, 0.2f, 0.2f, 0f, 0f, 0.85f, "energy", 1f),
                 new Part(Prim.Box, 0.2f, 0.2f, 0.2f, 0f, 0f, 1.2f, "energy", 1f),
             },
-            // 合金矿: 灰褐岩块上立着两根铜色方柱
+            // Alloy ore: two copper square pillars standing on a grey-brown rock
             ["ore"] = new[]
             {
                 new Part(Prim.Box, 1.4f, 0.7f, 1.1f, 0f, 0.35f, 0f, "rock", 1f),
                 new Part(Prim.Box, 0.35f, 0.9f, 0.35f, 0f, 0.95f, 0.2f, "copper", 1f),
                 new Part(Prim.Box, 0.25f, 0.6f, 0.25f, 0f, 0.8f, -0.3f, "copper", 1f),
             },
-            // 暗物质节点: 黑紫岩块上浮着紫色八面体晶体
+            // Dark matter node: a purple octahedral crystal floating over a black-violet rock
             ["dark"] = new[]
             {
                 new Part(Prim.Box, 1.2f, 0.6f, 1f, 0f, 0.3f, 0f, "darkRock", 1f),
                 new Part(Prim.Octa, 0.4f, 0.8f, 0.4f, 0f, 1.2f, 0.15f, "dark", 1f),
                 new Part(Prim.Octa, 0.28f, 0.5f, 0.28f, 0f, 0.95f, -0.35f, "dark", 1f),
             },
-            // 虚空矿物（不能采）: 一簇黑色尖刺，紫边
+            // Void mineral (cannot be mined): a cluster of black spikes with purple edges
             ["voidore"] = new[]
             {
                 new Part(Prim.Pyramid, 0.5f, 1.3f, 0.5f, 0f, 0.65f, 0f, "black", 1f),
                 new Part(Prim.Pyramid, 0.35f, 0.8f, 0.35f, 0f, 0.4f, 0.45f, "void", 1f),
                 new Part(Prim.Pyramid, 0.35f, 0.9f, 0.35f, 0f, 0.45f, -0.45f, "void", 1f),
             },
-            // 虚空合金矿: 深紫方块晶体，黑色底座
+            // Void alloy ore: a deep-purple cubic crystal on a black base
             ["voidalloy"] = new[]
             {
                 new Part(Prim.Box, 1.2f, 0.5f, 1f, 0f, 0.25f, 0f, "black", 1f),
                 new Part(Prim.Box, 0.4f, 0.8f, 0.4f, 0f, 0.9f, 0f, "void", 1f),
                 new Part(Prim.Box, 0.28f, 0.5f, 0.28f, 0f, 0.75f, 0.45f, "void", 1f),
             },
-            // 异星能量（怪掉的）: 旋转的青色小四面体
+            // Alien energy (dropped by monsters): a small spinning cyan tetrahedron
             ["energy"] = new[]
             {
                 new Part(Prim.Pyramid, 0.45f, 0.45f, 0.45f, 0f, 0.45f, 0f, "energy", 1f),
             },
-            // 异星核心: 旋转的大紫八面体
+            // Alien core: a large spinning purple octahedron
             ["core"] = new[]
             {
                 new Part(Prim.Octa, 0.9f, 1.2f, 0.9f, 0f, 0.9f, 0f, "core", 1f),
             },
-            // 开放模式三种球: 经验是青色小球，能量是紫色小球，生命是绿色十字
+            // The open mode's three pickups: experience is a small cyan ball, energy a small purple ball, health a green cross
             ["orbs"] = new[]
             {
                 new Part(Prim.Icosphere, 0.3f, 0.3f, 0.3f, 0f, 0.3f, -0.6f, "xp", 1f),
@@ -340,7 +340,7 @@ namespace AnomalyArena
                 new Part(Prim.Box, 0.12f, 0.36f, 0.12f, 0f, 0.3f, 0.6f, "hp", 1f),
                 new Part(Prim.Box, 0.12f, 0.12f, 0.36f, 0f, 0.3f, 0.6f, "hp", 1f),
             },
-            // 基地: 大方盒加屋顶和亮青色的门；四面各一个不同形状的房间标记
+            // Base: a large box with a roof and a bright cyan door; on each side a room marker of its own shape
             ["base"] = new[]
             {
                 new Part(Prim.Box, 10f, 4f, 10f, 0f, 2f, 0f, "base", 1f),
@@ -350,21 +350,21 @@ namespace AnomalyArena
                 new Part(Prim.Box, 1f, 1f, 1f, 0f, 5.1f, 3.5f, "armament", 1f),
                 new Part(Prim.Octa, 1f, 1.3f, 1f, 0f, 5.25f, 0f, "energyRoom", 1f),
             },
-            // 基地受损的一面: 那一面的墙变红，裂成几块歪斜的板，冒灰烟
+            // A damaged side of the base: that side's wall turns red, cracks into a few tilted plates and gives off grey smoke
             ["baseDamaged"] = new[]
             {
                 new Part(Prim.Box, 10f, 4f, 10f, 0f, 2f, 0f, "base", 1f),
                 new Part(Prim.Box, 3f, 3.4f, 0.5f, 0f, 1.9f, 5f, "damaged", 1f),
                 new Part(Prim.Wedge, 2.5f, 2.4f, 0.5f, 0f, 1.3f, 5.5f, "damaged", 0.8f),
             },
-            // 飞船残骸: 船体断成两截、歪着，橙色船头
+            // Ship wreck: the hull broken in two and tilted, with an orange nose
             ["wreck"] = new[]
             {
                 new Part(Prim.Box, 3.6f, 2.2f, 4.6f, 0f, 1.2f, -2.6f, "ship", 1f),
                 new Part(Prim.Wedge, 3.6f, 2f, 4.2f, 0f, 1f, 2.2f, "ship", 1f),
                 new Part(Prim.Box, 2.4f, 1.6f, 1.8f, 0f, 0.9f, 5.4f, "nose", 1f),
             },
-            // 修好的飞船: 船体接直，两侧多出机翼，船头抬起；引擎、装甲、燃料罐修好后从灰变亮
+            // Repaired ship: the hull straight again, wings on both sides and the nose raised; the engine, hull and fuel tank turn from grey to bright once repaired
             ["ship"] = new[]
             {
                 new Part(Prim.Box, 3.6f, 2.2f, 10f, 0f, 1.5f, 0f, "ship", 1f),
@@ -373,13 +373,13 @@ namespace AnomalyArena
                 new Part(Prim.Box, 1.4f, 1.8f, 2.6f, 0f, 1.5f, -6.2f, "control", 1f),
                 new Part(Prim.Box, 1f, 1f, 3f, 2.3f, 0.6f, -3.2f, "core", 1f),
             },
-            // 矿灯: 细灯柱，顶上一颗发亮的黄色四棱锥
+            // Mining lamp: a thin post topped by a glowing yellow square pyramid
             ["lamp"] = new[]
             {
                 new Part(Prim.Box, 0.18f, 1.2f, 0.18f, 0f, 0.6f, 0f, "pole", 1f),
                 new Part(Prim.Pyramid, 0.5f, 0.5f, 0.5f, 0f, 1.45f, 0f, "lamp", 1f),
             },
-            // 武器箱: 深色方箱加橙色门闩；第 0 天那只多一块红色的锁
+            // Weapon crate: a dark square box with an orange latch; the Day 0 crate has an extra red lock
             ["crate"] = new[]
             {
                 new Part(Prim.Box, 1.18f, 0.82f, 0.95f, 0f, 0.41f, 0f, "crate", 1f),
@@ -387,7 +387,7 @@ namespace AnomalyArena
                 new Part(Prim.Box, 0.2f, 0.2f, 0.1f, 0f, 0.5f, 0.5f, "latch", 1f),
                 new Part(Prim.Box, 0.28f, 0.28f, 0.12f, 0f, 0.5f, 0.62f, "lock", 1f),
             },
-            // 黑洞: 平的黑色圆盘，上方一圈小方块绕着转；被攻击时方块按进度变亮
+            // Black hole: a flat black disc with a ring of small blocks circling above it; under attack the blocks light up with the progress
             ["hole"] = new[]
             {
                 new Part(Prim.Disc, 7f, 0.1f, 7f, 0f, 0.05f, 0f, "black", 1f),
@@ -398,7 +398,7 @@ namespace AnomalyArena
                 new Part(Prim.Box, 0.4f, 0.4f, 0.4f, 0f, 1f, 1.8f, "dark", 1f),
                 new Part(Prim.Box, 0.4f, 0.4f, 0.4f, 0f, 1f, 3.6f, "dark", 1f),
             },
-            // 隐藏的门: 立着的青色方块环
+            // Hidden gate: an upright ring of cyan blocks
             ["gate"] = new[]
             {
                 new Part(Prim.Ring, 2.2f, 2.6f, 0.3f, 0f, 1.4f, 0f, "gate", 1f),

@@ -22,7 +22,7 @@ namespace AnomalyArena
     }
 
     // The campaign's numbers by day (2026-11-10), from the number ledger work/v2-doc-1110/numbers/params.json (its single source; the
-    // ledger's notes are in 数值说明-1110.md, sections 4 to 9 and 13): which monsters each day brings (the implementation spec's section F
+    // ledger's notes are in the notes file beside it, sections 4 to 9 and 13): which monsters each day brings (the implementation spec's section F
     // table), their HP from the campaign's own reference DPS by day (the algorithm of EncounterBalance.MaxHp, whose asset and Tyrant.asset
     // the open mode keeps reading), the two bosses, the skill and status scale and the infusion floor by day, the payoff of the effects
     // paid as a share of damage, Tame and Twist, the body research's stat lines, the player's energy, the alien energy each day pays and

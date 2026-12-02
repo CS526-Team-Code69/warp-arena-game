@@ -7,7 +7,7 @@ namespace AnomalyArena
     /// <summary>Fixed scene-authored label pool. Cloaked Shades do not reveal themselves through a health bar. A monster kind the player meets
     /// for the first time is named over its bar for that morning or wave, and its first body on the screen brings a one-sentence notice;
     /// the notices of this queue (Notice) show one at a time. In the story mode the nodes that can be mined within
-    /// V2Campaign.NodeNameReach of the player carry their names over them ("合金矿", "暗物质", "虚空合金") in their resource's colour, in
+    /// V2Campaign.NodeNameReach of the player carry their names over them ("Alloy ore", "Dark matter", "Void alloy") in their resource's colour, in
     /// labels made at first use in the enemy names' style.</summary>
     public class V2WorldLabels : MonoBehaviour
     {
@@ -144,7 +144,7 @@ namespace AnomalyArena
             holeFedNoticed = false;
         }
 
-        /// <summary>The open mode's count over a black hole that is being fed: the same words as the story's (已吞噬 3/20, FED 3/20). The
+        /// <summary>The open mode's count over a black hole that is being fed: the same words as the story's (FED 3/20). The
         /// English Alpha keeps its bare count.</summary>
         public static string OpenHoleCount(int fed, int goal) =>
             BuildEdition.IsAlpha ? $"{fed} / {goal}" : ArenaText.Pair($"已吞噬 {fed}/{goal}", $"FED {fed}/{goal}");

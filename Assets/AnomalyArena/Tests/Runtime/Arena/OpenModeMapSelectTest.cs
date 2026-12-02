@@ -258,7 +258,7 @@ namespace AnomalyArena
             Assert.That(saveCalls, Is.EqualTo(new[] { "Delete Open 0", "Bind Open 0" }), "only now the old save goes, then the slot is bound");
         }
 
-        /// <summary>The chosen filled slot's Start, then the question's 确认覆盖: the map pick opens.</summary>
+        /// <summary>The chosen filled slot's Start, then the question's "Overwrite": the map pick opens.</summary>
         static async Task ConfirmOverwrite(Transform content)
         {
             var confirm = Part(content, V5Title.RootName + "/Window/Foot/Confirm");

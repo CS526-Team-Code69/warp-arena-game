@@ -11,13 +11,13 @@ namespace AnomalyArena
     /// layer's canvas, as the mock-up's 1920 x 1080 pixels times V5HudKit.StoryCss (the cards narrower on a screen too narrow for them).
     /// It is drawn over the campaign's own crate panel (V2CratePanel), which stays open behind it, its own look and keys set aside, so the
     /// campaign still knows a crate window covers the screen.
-    /// The banner "武器箱 · 三选一", the line under it, then one card per weapon on the crate lid's frame: its key, the weapon's picture,
-    /// its name with its tier beside it, the attack row (a stripe at its left, "攻击方式" and under it this weapon's attack in a few words,
-    /// WeaponGuide.Style), "特性 ???" (the trait shows only once it is taken) and, when taking it pushes a weapon out, "会换下" and that
+    /// The banner "Weapon Crate · Pick One of Three", the line under it, then one card per weapon on the crate lid's frame: its key, the weapon's picture,
+    /// its name with its tier beside it, the attack row (a stripe at its left, "How it attacks" and under it this weapon's attack in a few words,
+    /// WeaponGuide.Style), "Trait ???" (the trait shows only once it is taken) and, when taking it pushes a weapon out, "Replaces" and that
     /// weapon.
     /// Taking is two steps, as the mock-up shows: 1 / 2 / 3 or a click chooses a card (it lifts, glows orange and the pointer stands over
-    /// it); the go button "拿下…", a click on the chosen card or the interact key takes it. Enter cannot be the key: the game reads Space
-    /// and Enter only on the weapon card that follows (SourceKeysTest). Esc leaves the crate when it may be left, as the "不拿" button does.
+    /// it); the go button "Take…", a click on the chosen card or the interact key takes it. Enter cannot be the key: the game reads Space
+    /// and Enter only on the weapon card that follows (SourceKeysTest). Esc leaves the crate when it may be left, as the "Leave it" button does.
     /// Keys and clicks wait a moment after the window opens, so the key that opened the crate never chooses at once.
     /// </summary>
     [DisallowMultipleComponent]
@@ -62,7 +62,7 @@ namespace AnomalyArena
         const float InLeft = .155f, InTop = .09f, InFoot = .115f;
         const float KeyH = 32f, KeyPx = 18f, GlowTop = 10f, GlowH = 170f, PicW = 330f, PicH = 160f, PicTop = 12f, NamePx = 38f, NameGap = 16f,
             ChipGap = 16f, ChipH = 28f, ChipPx = 18f, RowsGap = 20f, RowGap = 10f, SwapPx = 18f;
-        // The attack row: padding 14 / 16 / 16 / 18 inside a 4-pixel stripe, "攻击方式" in 18-pixel letters, the attack 10 under it in
+        // The attack row: padding 14 / 16 / 16 / 18 inside a 4-pixel stripe, "How it attacks" in 18-pixel letters, the attack 10 under it in
         // 30-pixel letters (as small as 18 to fit). The trait row: 48 tall, padding 22 / 18, its words 18 and its marks 22.
         const float AttackPadTop = 14f, AttackPadRight = 16f, AttackPadFoot = 16f, AttackPadLeft = 18f, StripeW = 4f, AttackLabelPx = 18f,
             StylePx = 30f, StyleSmallestPx = 18f, StyleGap = 10f;

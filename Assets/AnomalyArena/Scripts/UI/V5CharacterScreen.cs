@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace AnomalyArena
 {
     /// <summary>
-    /// The character screen (角色), the fifth interface pass's page for what the player has: opened with the character key (ArenaKeys,
+    /// The character screen, the fifth interface pass's page for what the player has: opened with the character key (ArenaKeys,
     /// I unless moved in the settings) while the player is in play, in both modes, and closed with the same key, Esc, a pad's east button
     /// or its close button. It is built only when V5HudKit.On, so the English Alpha has no such page. While it is open the run is held as
     /// the pause holds it (GameManager.HoldForCharacterScreen: the Paused phase, its menu not shown), the game's actions read no key
@@ -17,7 +17,7 @@ namespace AnomalyArena
     /// It draws a CharacterSheet read from the run as the screen opens (the run stands still while it shows), on a canvas of its own over
     /// the battle screens and the story layer, as a 1920 x 1080 page in the study window's family (V5StudyWindow.cs) shrunk to fit a
     /// screen that is not 16:9:
-    /// Top: the banner with "角色" and where the run stands (the day and the time of day, or the wave and the level), and the close button
+    /// Top: the banner with the title "Character" and where the run stands (the day and the time of day, or the wave and the level), and the close button
     /// with its keys.
     /// Left: the health and the energy as bars with their numbers beside the portrait in its gauge ring (the energy once it is unlocked),
     /// then the bonuses, one plain line each for every number that differs from the run's start.
@@ -590,7 +590,7 @@ namespace AnomalyArena
 
         void LayHead()
         {
-            // "角色" and where the run stands, centred between the banner's painted ends; a long line shrinks to 14 pixels, then the
+            // The title "Character" and where the run stands, centred between the banner's painted ends; a long line shrinks to 14 pixels, then the
             // title gives way down to 36.
             SetText(title, ArenaText.IsChinese ? "角 色" : "CHARACTER");
             SetText(where, sheet.heading);

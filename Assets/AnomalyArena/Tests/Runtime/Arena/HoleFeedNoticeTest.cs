@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace AnomalyArena
 {
-    /// <summary>The open mode's black hole: its count reads like the story's (已吞噬 3/20, FED 3/20), and the first monster it swallows in a
+    /// <summary>The open mode's black hole: its count reads like the story's (FED 3/20), and the first monster it swallows in a
     /// run brings one banner on what feeding it opens; the monsters it swallows after that bring none.</summary>
     [TestFixture]
     public class HoleFeedNoticeTest

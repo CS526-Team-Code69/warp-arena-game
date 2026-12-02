@@ -268,7 +268,7 @@ namespace AnomalyArena
         }
 
         /// <summary>The anomalies of a weapon that have turned up (RunWeapons.Reveal keeps them), each by name with how it fights and its
-        /// trait (the weapon card's 特性), and how many of its two have not.</summary>
+        /// trait (as the weapon card names it), and how many of its two have not.</summary>
         public static List<(string name, string how, string trait)> RevealedAnomalies(WeaponForm form, out int missing)
         {
             var revealed = new List<(string, string, string)>();

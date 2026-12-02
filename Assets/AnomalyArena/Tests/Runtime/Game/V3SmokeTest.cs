@@ -159,7 +159,7 @@ namespace AnomalyArena
         static void AssumeChineseEdition() =>
             Assume.That(ArenaText.IsChinese, Is.True, "the Chinese names show");
 
-        // The Chinese title boxes used to be 14 wide in auto slots and 84 in hand slots, so "空栏位" showed as "空" and a weapon as "步枪 ·".
+        // The Chinese title boxes used to be 14 wide in auto slots and 84 in hand slots, so "Empty slot" showed only its first character and a weapon only "Rifle ·".
         [Test, LoadScene(SceneCn), Category("Integration"), Timeout(25000)]
         public async Task BottomRow_ChineseNames_ShowInFullInEverySlot()
         {
@@ -204,7 +204,7 @@ namespace AnomalyArena
             Assert.That(noticed, Is.Empty, "a name from another slot kind may wrap at a space, as long as it shows in full");
         }
 
-        // The dots between the parts of a detail line are a full character wide, so an 86-wide slot showed "普通 · 等级 1 ·" and lost the
+        // The dots between the parts of a detail line are a full character wide in Chinese, so an 86-wide slot showed "Common · Level 1 ·" and lost the
         // energy cost or the element. Every line the game can show stays whole in its own slot kind, and what is happening now stays in it.
         [Test, LoadScene(SceneCn), Category("Integration"), Timeout(25000)]
         public async Task BottomRow_ChineseDetails_ShowInFullInEverySlot()

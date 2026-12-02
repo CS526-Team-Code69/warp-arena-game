@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 
 namespace AnomalyArena
 {
-    /// <summary>The whole game's title (V5Title): each menu item shows its own window and the orange triangle points at it; 继续游戏 is an
+    /// <summary>The whole game's title (V5Title): each menu item shows its own window and the orange triangle points at it; Continue is an
     /// item only while a save exists; everything sits on one grid and nothing overlaps; in whitebox the picture goes and the wordmark
     /// keeps the logo's place; the nine interface sounds load. The save windows read made-up summaries (V5Title's test hooks).</summary>
     [TestFixture]

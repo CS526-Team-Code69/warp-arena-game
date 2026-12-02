@@ -347,7 +347,7 @@ namespace AnomalyArena
         }
 
         /// <summary>The side view of a whitebox look (any id of the table), square, fitted to its parts. A crate leaves out its lock: the
-        /// crates open straight away since 2026-11-10 (work/whitebox-1110/接入清单.md, section 3).</summary>
+        /// crates open straight away since 2026-11-10 (the whitebox integration list in work/whitebox-1110, section 3).</summary>
         public static Sprite Look(string lookId)
         {
             if (string.IsNullOrEmpty(lookId)) return null;

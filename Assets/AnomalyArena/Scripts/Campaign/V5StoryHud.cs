@@ -207,7 +207,7 @@ namespace AnomalyArena
 
         static string HexOf(Color colour) => ColorUtility.ToHtmlStringRGB(colour);
 
-        /// <summary>Text cut at its first sentence's end (a Chinese full stop or ". ", and with semicolons also at "；" or "; "): the head
+        /// <summary>Text cut at its first sentence's end (a Chinese full stop or ". ", and with semicolons also at a full-width semicolon or "; "): the head
         /// without its stop, and the rest (its first letter raised in English); the whole text and nothing when there is no cut.</summary>
         static void SplitWords(string words, bool semicolons, out string head, out string rest)
         {

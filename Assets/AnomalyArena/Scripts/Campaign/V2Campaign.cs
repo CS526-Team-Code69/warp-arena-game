@@ -9,7 +9,7 @@ namespace AnomalyArena
     public enum CampaignStage { Off, TitleCard, Loadout, Tutorial, Day, Lull, Dusk, Night, Base, Build, Story, FinalBoss, Core, Ending }
 
     /// <summary>
-    /// The V2 day campaign (the V2 design doc, Docs/zh/V2改版.docx): waves become days. In the morning (CampaignStage.Day) the player fights
+    /// The V2 day campaign (the V2 design document): waves become days. In the morning (CampaignStage.Day) the player fights
     /// the day's wave of the wave table (one wave a day since 2026-11-06; CampaignRules.wavesPerDay still allows more) and guards the base;
     /// kills drop alien energy only. The afternoon (CampaignStage.Dusk) is rest and mining time: the day's limited alloy ore surfaces on the
     /// campaign's large map, part of it a trail that leads toward the black hole. The night cannot be fought: lamps light the ground for
@@ -203,7 +203,7 @@ namespace AnomalyArena
         // ───── What the rooms unlock (the V2 doc's level table) ─────
 
         bool Works(CampaignRoom room, int level) => rooms[(int)room].level >= level && !rooms[(int)room].damaged;
-        /// <summary>Armament level 1: the armor upgrade (the V2 doc's "玩家升级") — since 2026-11-06 the player's levels are bought there
+        /// <summary>Armament level 1: the armor upgrade (the V2 doc's "player upgrade") — since 2026-11-06 the player's levels are bought there
         /// (TryBuyPlayerLevel).</summary>
         public bool PlayerLevelsForSale => Running && Works(CampaignRoom.Armament, 1);
         public bool ArmoryUpgrades => !Running || Works(CampaignRoom.Armament, 1);
@@ -590,7 +590,7 @@ namespace AnomalyArena
             return held;
         }
 
-        /// <summary>E is held on a node: how far the mining has come (0..1), what it gives ("采集 合金 +5"), and the node's kind, which
+        /// <summary>E is held on a node: how far the mining has come (0..1), what it gives ("Mining alloy +5"), and the node's kind, which
         /// sets the bar's icon and fill colour.</summary>
         public bool MiningProgress(out float progress, out string what, out NodeKind kind)
         {

@@ -165,7 +165,7 @@ namespace AnomalyArena
             Teleport(victim, target.Position + Vector3.right);
             game.waves.TrackBoss(victim);
             Physics.SyncTransforms();
-            // 击杀时唤醒一个从未激活过的敌人（Awake 时加入 Combatant.All），复现爆炸循环中途集合被修改。
+            // On the kill, wake an enemy that was never active (it joins Combatant.All in Awake), to reproduce the collection changing in the middle of the explosion loop.
             Action<Enemy> wake = dead => { if (dead == victim) fresh[0].gameObject.SetActive(true); };
             game.waves.EnemyEliminated += wake;
             var actor = AttackPool.Instance.Acquire();

@@ -53,6 +53,12 @@ namespace AnomalyArena
         RenderTexture cgHeldCopy;
         // Over the pictures: the warm grey veil that pales a memory.
         Image cgVeil;
+        // Over everything: the black the play view fades in from when a cutscene hands play back (EndCg) and as the Day 0 card lifts,
+        // and its clock.
+        Image playFade;
+        float playFadeClock, playFadeLength;
+        // A fade never moves on by more than this in one frame, so a long frame as play resumes does not swallow it.
+        const float PlayFadeMaxStep = .05f;
         public bool CgSkipped { get; private set; }
         // Seconds of a fade from or to black and of a dissolve; the darkness of a memory's edges and of the present's; how strongly the
         // veil pales a memory, its colour, and the warm tint of a memory's picture under it.
@@ -235,6 +241,10 @@ namespace AnomalyArena
             whiteOut.raycastTarget = false;
             BuildConfirm();
             if (V5HudKit.On) BuildStoryHud(); // the story layer of the fifth pass (V5StoryHud.cs and the other V5Story files)
+            // Last, over the HUD as well: the play view and its HUD come back together out of the black a cutscene ended on.
+            playFade = Box("PlayFadeIn", root, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0f)).GetComponent<Image>();
+            StretchFull(playFade.rectTransform);
+            playFade.raycastTarget = false;
             HideAll();
         }
 
@@ -295,6 +305,8 @@ namespace AnomalyArena
             if (baseScreen) baseScreen.gameObject.SetActive(false);
             if (titleCard) titleCard.gameObject.SetActive(false);
             if (cgScreen) cgScreen.gameObject.SetActive(false);
+            playFadeLength = 0f;
+            if (playFade) playFade.color = Color.clear;
             if (subtitleRoot) subtitleRoot.gameObject.SetActive(false);
             subtitleUntil = 0f; // Update shows a subtitle again while its time lasts
             if (flashBack) flashBack.gameObject.SetActive(false);
@@ -576,6 +588,10 @@ namespace AnomalyArena
         public void WhiteOut(float seconds) { whiteOutClock = 0f; whiteOutLength = Mathf.Max(.1f, seconds); }
 
         public void SkipCg() => CgSkipped = true;
+        /// <summary>The black title card (Day 0's) is on screen.</summary>
+        public bool TitleCardShown => titleCard && titleCard.gameObject.activeSelf;
+        /// <summary>How dark the black over the play view is now (1 as a cutscene hands play back, 0 once it has faded in).</summary>
+        public float PlayFadeAlpha => playFade ? playFade.color.a : 0f;
         public bool BaseOpen => baseScreen && baseScreen.gameObject.activeSelf;
         /// <summary>Opens the CG screen for a cutscene, black until its first shot.</summary>
         public void BeginCg()
@@ -596,14 +612,26 @@ namespace AnomalyArena
             cgSkip.text = ArenaText.Pair("点击或按 Esc 跳过", "Click or press Esc to skip");
         }
 
-        public void EndCg()
+        /// <summary>Closes the CG screen. fadeIn: play goes on (the memory, the failed ignition), so the play view fades in from black
+        /// over CgFade, as a shot that begins from black does; the ending closes on its white-out and the result page.</summary>
+        public void EndCg(bool fadeIn = false)
         {
             cgScreen.gameObject.SetActive(false);
+            if (fadeIn) BeginPlayFade();
             cgLive = false;
             cgTexture = null;
             cgPicture.texture = null; // a cutscene's live picture is let go after this
             cgHeld.texture = null;
             ReleaseHeldCopy();
+        }
+
+        /// <summary>The play view fades in from black over CgFade: after a cutscene that hands play back, and as the Day 0 card lifts.</summary>
+        void BeginPlayFade()
+        {
+            if (!playFade) return;
+            playFadeClock = 0f;
+            playFadeLength = CgFade;
+            playFade.color = Color.black;
         }
 
         /// <summary>One shot of a cutscene: its picture, framed as the shot asks (CutsceneShot.framing), or, live, the picture its stage's
@@ -707,7 +735,11 @@ namespace AnomalyArena
                 float a = Mathf.Clamp01(Mathf.Min(1f - left / titleLength + .6f, left / .8f));
                 titleText.color = new Color(1f, 1f, 1f, Mathf.Clamp01(a));
                 titleSub.color = new Color(Faint.r, Faint.g, Faint.b, Mathf.Clamp01(a));
-                if (left <= 0f) titleCard.gameObject.SetActive(false);
+                if (left <= 0f)
+                {
+                    titleCard.gameObject.SetActive(false);
+                    BeginPlayFade(); // the walk from the crash site comes out of the card's black
+                }
             }
             // A weapon card (a weapon just bought at the base, GameManager.CampaignShowWeaponCard) fills the middle of the screen: a line
             // said meanwhile waits under it instead of covering the card's lower half (v2-P52), and shows again once the card is closed
@@ -726,6 +758,13 @@ namespace AnomalyArena
                 float t = whiteOutClock / whiteOutLength;
                 whiteOut.color = new Color(1f, 1f, 1f, t < 1f ? t : Mathf.Clamp01(2f - t));
                 if (t >= 2f) whiteOutLength = 0f;
+            }
+            if (playFadeLength > 0f)
+            {
+                playFadeClock += Mathf.Min(Time.unscaledDeltaTime, PlayFadeMaxStep);
+                float dark = Mathf.Clamp01(1f - playFadeClock / playFadeLength);
+                playFade.color = new Color(0f, 0f, 0f, dark);
+                if (dark <= 0f) playFadeLength = 0f;
             }
             if (cgScreen.gameObject.activeSelf) TickCg();
         }

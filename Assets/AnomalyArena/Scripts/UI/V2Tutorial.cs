@@ -97,7 +97,7 @@ namespace AnomalyArena
                     ArenaText.Pair($"下午按住 {ArenaKeys.InteractKey} 采合金。矿灯只能在夜里放，按 {ArenaKeys.LampKey} 照亮暗物质再采。从第 1 天起，基地每天送 {lamps} 盏灯。", $"Hold {ArenaKeys.InteractKey} to mine alloy in the afternoon. Place lamps only at night. Press {ArenaKeys.LampKey} to place one and mine dark matter in its light. From day 1 the base supplies {lamps} lamps a day."),
                     () => new GatherDemo()),
                 (ArenaText.Pair("清晨守基地", "MORNING DEFENSE"),
-                    ArenaText.Pair("上午守住基地。倒计时归零后，清掉剩余的怪物才能进入下午。怪物伤害逐日提高，你的生命上限也会在清晨增长。", "Defend the base through the morning countdown. Clear the survivors to reach afternoon. Your max health rises at dawn as monster damage grows."),
+                    ArenaText.Pair("上午守住基地。倒计时归零后，清掉剩余的怪物才能进入下午。", "Defend the base through the morning countdown. Clear the survivors to reach afternoon."),
                     () => new MorningDemo()),
                 (ArenaText.Pair("黑洞与试炼", "THE VOID TRIAL"),
                     rules && rules.holeCheckAfterFeed
@@ -105,7 +105,7 @@ namespace AnomalyArena
                         : ArenaText.Pair($"把 {feeds} 只怪物引进黑洞就能打开传送门。你可以选择进入试炼，击败先知后获得虚空冲刺。", $"Lure {feeds} monsters into the black hole to open its portal. Enter the optional trial and defeat the Prophet to gain Void Dash."),
                     () => new PortalDemo(feeds, rules && rules.holeCheckAfterFeed)),
                 (ArenaText.Pair("点火与返航", "IGNITION & ESCAPE"),
-                    ArenaText.Pair("修好引擎和船体，装好燃料舱并加满燃料。准备好再点火迎战暴君，击败它并拾取暗物质核心才能返航。", "Repair the engine and hull, fit the tank and fill it. Ignite when ready to fight the Tyrant. Defeat it and collect its dark matter core to escape."),
+                    ArenaText.Pair("修好引擎和船体，装好燃料舱并加满燃料，就能点火。点火后还有最后一场首领战，准备好了再点。", "Repair the engine and hull, fit the fuel tank and fill it, and the ship can ignite. Ignition brings one last boss fight, so ignite when you are ready."),
                     () => new LaunchDemo(days)),
             };
         }
@@ -933,7 +933,8 @@ namespace AnomalyArena
 
         // ───── The story mode's own demos ─────
 
-        /// <summary>The repaired ship stays grounded through ignition and the Tyrant fight. It lifts off after core pickup.</summary>
+        /// <summary>The repaired ship stays grounded through ignition and the last boss fight, and lifts off once the boss is beaten. It names
+        /// no part of what the ignition cutscene shows.</summary>
         sealed class LaunchDemo : Demo
         {
             static readonly Vector2 Wreck = new(-150f, -86f), Away = new(560f, 250f);
@@ -986,8 +987,8 @@ namespace AnomalyArena
                 dayTexts = new string[days];
                 for (int d = 0; d < days; d++) dayTexts[d] = ArenaText.Pair($"第 {d + 1} / {days} 天", $"DAY {d + 1} / {days}");
                 dayLabel = Label(dayTexts[0], 22, Soft, new Vector2(-150f, 118f), 260f);
-                ignition = Caption(ArenaText.Pair("首次点火失败，迎战暴君", "IGNITION FAILED   ·   DEFEAT THE TYRANT"), 18, Bullet, 120f);
-                corePickup = Caption(ArenaText.Pair("拾取暴君掉落的暗物质核心", "COLLECT THE TYRANT'S DARK MATTER CORE"), 18, Cyan, 120f);
+                ignition = Caption(ArenaText.Pair("点火后迎来最后的首领战", "IGNITION   ·   THE LAST BOSS FIGHT"), 18, Bullet, 120f);
+                corePickup = Caption(ArenaText.Pair("打败首领，飞船起飞", "BEAT THE BOSS   ·   LIFT OFF"), 18, Cyan, 120f);
                 escape = Label(ArenaText.Pair("逃出异星！", "ESCAPE!"), 24, Bullet, new Vector2(-150f, 118f), 260f);
             }
 
@@ -1336,7 +1337,7 @@ namespace AnomalyArena
                         (weapons, ArenaText.Pair("护甲", "Armor"), ArenaText.Pair("生命上限更高", "more max HP")),
                         (energy, ArenaText.Pair("技能", "Skills"), ArenaText.Pair("学会后按技能键释放", "cast with the skill keys")),
                     });
-                rocket = MakePage(ArenaText.Pair("火箭", "ROCKET"), ArenaText.Pair("修好飞船、加满燃料，再点火迎战暴君", "Repair and refuel the ship before facing the Tyrant"),
+                rocket = MakePage(ArenaText.Pair("火箭", "ROCKET"), ArenaText.Pair("修好飞船、加满燃料，点火后还有最后一场首领战", "Repair and refuel the ship; ignition brings one last boss fight"),
                     new[]
                     {
                         (ship, ArenaText.Pair("修飞船", "Repairs"), ArenaText.Pair("引擎、船体、燃料舱", "engine, hull, fuel tank")),

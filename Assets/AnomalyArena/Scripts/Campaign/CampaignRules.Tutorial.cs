@@ -31,7 +31,7 @@ namespace AnomalyArena
         [Min(1), Tooltip("The wave whose weapons Day 0's first crate offers (wave 1: the rifle, the knife and the rocket launcher).")]
         public int tutorialFirstCrateWave = 1;
         // 2, not 3, since the number ledger of 2026-11-10: wave 3's pool holds the Condenser's Shatter, so day 1 would open with a
-        // weapon far above the reference one (数值说明-1110.md, section 11, the sixth question).
+        // weapon far above the reference one (the number ledger's notes of 11-10, section 11, the sixth question).
         [Min(1), Tooltip("The wave whose weapons Day 0's second crate offers (wave 2: every weapon of day 1 stays near the reference DPS).")]
         public int tutorialSecondCrateWave = 2;
         [Range(.1f, 1f), Tooltip("Where the afternoon's crate lies on the day's ore trail, as a share of the way from the base to the trail's farthest node.")]

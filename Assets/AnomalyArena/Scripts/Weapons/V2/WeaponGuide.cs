@@ -74,10 +74,10 @@ namespace AnomalyArena
         /// <summary>How this anomaly fires, in one or two sentences.</summary>
         public static string How(WeaponForm form, int variant) => Entry(form, variant).how;
 
-        /// <summary>What its backfire (the card's trait, 特性) does to the player.</summary>
+        /// <summary>What its backfire (the card's trait) does to the player.</summary>
         public static string Backfire(WeaponForm form, int variant) => Entry(form, variant).backfire + Stowed(form, variant);
 
-        /// <summary>How this anomaly attacks in a few words, its reach and then its manner ("远程 · 蓄力单发"), as the weapon crate's card shows
+        /// <summary>How this anomaly attacks in a few words, its reach and then its manner ("Long range · charged shot"), as the weapon crate's card shows
         /// it before the weapon is taken; empty for a form without one (the Pistol and the retired forms).</summary>
         public static string Style(WeaponForm form, int variant)
         {
@@ -86,7 +86,7 @@ namespace AnomalyArena
         }
 
         /// <summary>A starting weapon's attack before it is taken, when which of its form's two anomalies comes is decided only then: both
-        /// attacks, "A 或 B", the reach said once when the two share it ("远程 · 蓄力单发 或 按住连射").</summary>
+        /// attacks, "A or B", the reach said once when the two share it ("Long range · charged shot or hold to fire").</summary>
         public static string EitherStyle(WeaponForm form)
         {
             var (c0, e0) = StyleWords(form, 0);

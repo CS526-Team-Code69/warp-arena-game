@@ -227,7 +227,7 @@ namespace AnomalyArena
             return newcomers;
         }
 
-        /// <summary>Kind names in one sentence, as the text table has them: "喷吐者和护卫者", "the Spitter and the Warden"; three or more
+        /// <summary>Kind names in one sentence, as the text table has them: "the Spitter and the Warden" (in Chinese, joined by its own word for "and"); three or more
         /// take commas before the last "and".</summary>
         static string KindList(List<EnemyKind> kinds)
         {

@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace AnomalyArena
 {
     /// <summary>
-    /// The workshop (整备), the base page the base door opens (work/art-plans/style-1112/ui-f/workshop.html), in the frame of
+    /// The workshop, the base page the base door opens (work/art-plans/style-1112/ui-f/workshop.html), in the frame of
     /// V5BasePage.cs. In the top row, between the banner and the wallet, the base's fortification: its level, its HP now and after, its
     /// price ("full" at the top). Left, the weapons, paid in alloy: the weapon Mk with its ten steps (the bonus steps marked), armor, and
     /// a card for each weapon in hand with its Tame and Twist (each with its price and button, or the day it opens). Right, the energy

@@ -5,7 +5,7 @@ namespace AnomalyArena
 {
     public sealed partial class V5Title
     {
-        // ───── The tutorial's lessons: the story pages after the first (坠落异星 is the story, which belongs to the story mode), each with its
+        // ───── The tutorial's lessons: the story pages after the first (STRANDED is the story, which belongs to the story mode), each with its
         // keys as they are now (ArenaKeys) and one short line; the go button opens the story pages (V2Tutorial.ShowStory) from the start,
         // and a lesson clicked opens them at its own page. ─────
 

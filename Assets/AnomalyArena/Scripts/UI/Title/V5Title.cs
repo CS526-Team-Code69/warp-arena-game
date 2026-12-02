@@ -9,7 +9,7 @@ namespace AnomalyArena
 {
     /// <summary>
     /// The title of the whole game: the Chinese page, the English Beta and anything off the web (the English Alpha keeps its own title,
-    /// BuildEdition). The logo at the top left; under it a menu (继续游戏 while a save exists, 新游戏, 教学, 图鉴, 设置) and to its right a
+    /// BuildEdition). The logo at the top left; under it a menu (Continue while a save exists, New Game, Tutorial, Collection, Settings) and to its right a
     /// window that changes with the menu: the saves to continue, the new game's mode and slot, the tutorial's lessons, the collection and the
     /// settings. An orange triangle points from the chosen item to the window. Everything sits on one grid (the 1920 x 1080 mock-up,
     /// work/art-plans/style-1112/ui-e, times 0.75): the logo and the menu share the left edge, the menu and the window their top, and the

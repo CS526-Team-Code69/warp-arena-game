@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 
 namespace AnomalyArena
 {
-    /// <summary>The title's collection window (V5Title): weapons, skills and monsters from ArenaCodex's lists; one not met yet is ？？？,
+    /// <summary>The title's collection window (V5Title): weapons, skills and monsters from ArenaCodex's lists; one not met yet is "???",
     /// shows nothing of itself and cannot be opened (it shakes); one met opens its details; each shelf counts what was found. The records
     /// it touches in the test run's saved settings are put back.</summary>
     [TestFixture]

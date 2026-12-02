@@ -403,8 +403,8 @@ namespace AnomalyArena
             characterWord = V5BattleKit.Label(character, "CharacterWord", 16f, V5TitleKit.Ink2, TextAnchor.MiddleRight);
         }
 
-        /// <summary>"E 互动" and "Esc 暂停", right to left from the corner; the interact key is the one the player has it on (ArenaKeys).
-        /// Once the void dash is won, "Space 虚空冲刺" stands left of them; nothing of it shows before. The character screen's key and "角色"
+        /// <summary>"E Interact" and "Esc Pause", right to left from the corner; the interact key is the one the player has it on (ArenaKeys).
+        /// Once the void dash is won, "Space Void Dash" stands left of them; nothing of it shows before. The character screen's key and "Character"
         /// stand at the left end, seen only while the screen can open (Render).</summary>
         void LayKeyHints()
         {
@@ -416,7 +416,7 @@ namespace AnomalyArena
             pauseWord.text = ArenaText.Pair("暂停", "Pause");
             V5BattleKit.Sync(dashWord);
             dashWord.text = ArenaText.Pair("虚空冲刺", "Void Dash");
-            // The cap names the key as the sentences of the language shown do ("按空格朝光标方向虚空冲刺").
+            // The cap names the key as the sentences of the language shown do ("Press Space to dash toward the cursor").
             dashKey.SetText(ArenaText.Pair("空格", "Space"));
             characterKey.SetText(ArenaKeys.CharacterKey);
             V5BattleKit.Sync(characterWord);

@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace AnomalyArena
 {
     /// <summary>
-    /// The V2 campaign's sound effects made on 2026-11-10 (work/art-plans/v2-1104/audio-1110/清单.md): one value per file, named after it
+    /// The V2 campaign's sound effects made on 2026-11-10 (the sound list in work/art-plans/v2-1104/audio-1110): one value per file, named after it
     /// (CampaignAudio.FileName: NightFall is SFX-night-fall). CampaignArt.sounds stores them by number, so new values go at the end. The
     /// last eleven, from RecordChime on, are the story cutscenes' own sounds (V2Cutscene); each stays silent until its file is in
     /// Audio/Campaign and Install Sounds has run.

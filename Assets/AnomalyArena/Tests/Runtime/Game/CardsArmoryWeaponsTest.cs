@@ -538,7 +538,7 @@ namespace AnomalyArena
             Assert.That(ArenaTerms.WeaponAnomaly(WeaponForm.ArcCoil, 0), Is.EqualTo("跳电"), "Arc Jump");
             Assert.That(ArenaTerms.WeaponAnomaly(WeaponForm.ArcCoil, 1), Is.EqualTo("蓄电"), "Capacitor keeps its name");
             Assert.That(ArenaTerms.WeaponForm(WeaponForm.Minigun), Is.EqualTo("加特林"), "Gatling");
-            // Document 5.4/5.5, Q24: the knife's two combinations are 飞刃 and 链刃.
+            // Document 5.4/5.5, Q24: the knife's two combinations are Flying Blade and Chain Blade.
             Assert.That(ArenaTerms.WeaponAnomaly(WeaponForm.Knife, 0), Is.EqualTo("飞刃"), "Flying Blade");
             Assert.That(ArenaTerms.WeaponAnomaly(WeaponForm.Knife, 1), Is.EqualTo("链刃"), "Chain Blade");
         }
@@ -563,7 +563,7 @@ namespace AnomalyArena
         public async Task ExpandedCardTexts_BothLanguages_UseOnlyTheNewWeaponNames()
         {
             await ReadyScene();
-            // 机枪 also covers 转轮机枪; the core forms' cards are left out, since the Rocket Strike card says 不再连锁 ("no further chain").
+            // The old Chinese word for the minigun also covers the rotary minigun's; the core forms' cards are left out, since the Rocket Strike card's Chinese ("no further chain") holds the old word for chain.
             var oldNames = new[] { ("zh-Hans", new[] { "机枪", "电弧线圈", "连锁", "钩子" }), ("en", new[] { "minigun", "arc coil" }) };
             var stale = new List<string>();
             var spinUpTwist = new Dictionary<string, string>();

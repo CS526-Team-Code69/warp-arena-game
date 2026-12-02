@@ -1490,7 +1490,7 @@ namespace AnomalyArena
             a.ignoreShieldReduction=true;a.hurtOwner=false;
         }
 
-        // Lance rail beam (document 5.5 "轨道射线"): the slug stays a fast projectile and its hits do not change; a beam is
+        // Lance rail beam (document 5.5, "rail ray"): the slug stays a fast projectile and its hits do not change; a beam is
         // drawn from where it left along its real path, growing with it and ending where it really stops (a wall, the range, a black hole).
         struct LanceBeam { public AttackActor slug; public int sequence; public Vector3 from, to; }
         readonly List<LanceBeam> lanceBeams = new();

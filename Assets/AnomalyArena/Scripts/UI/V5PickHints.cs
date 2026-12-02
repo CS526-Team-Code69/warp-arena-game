@@ -6,8 +6,8 @@ using UnityEngine.UI;
 namespace AnomalyArena
 {
     /// <summary>
-    /// The row of key hints at the foot of a pick screen (the mock-up's foot plate): light keycaps and what they do, "1 2 3 选择",
-    /// "Esc 不拿". Only keys that really work on the screen are given to it. With the art on, the gunmetal plate; in whitebox, a flat plate
+    /// The row of key hints at the foot of a pick screen (the mock-up's foot plate): light keycaps and what they do, "1 2 3 Choose",
+    /// "Esc Leave it". Only keys that really work on the screen are given to it. With the art on, the gunmetal plate; in whitebox, a flat plate
     /// with the thin edge (V5HudPlate and V5HudKey dress themselves). It is as wide as its items need and is placed by its centre.
     /// </summary>
     [DisallowMultipleComponent]

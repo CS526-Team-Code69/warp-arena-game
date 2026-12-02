@@ -62,7 +62,7 @@ namespace AnomalyArena
         [Test]
         public void LineBreak_ALineWithAPlainSpace_FillsBeforeItBreaks()
         {
-            // Unity's own layout breaks at the space after 之后 and leaves the line two characters long.
+            // Unity's own layout breaks at the space after the Chinese word for "after" and leaves the line two characters long.
             var lines = Lines("之后 8 秒内伤害提高很多然后结束");
             Assert.That(lines[0], Is.EqualTo("之后 8 秒内伤害提高"), "the first line is filled (95 of 100)");
             Assert.That(lines.Length, Is.EqualTo(2));

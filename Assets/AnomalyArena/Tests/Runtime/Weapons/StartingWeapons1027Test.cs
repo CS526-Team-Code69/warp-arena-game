@@ -10,7 +10,7 @@ namespace AnomalyArena
 {
     /// <summary>The starting weapons (document 5.5 / 5.8, questions Q1-Q26): the Charged Shot charge
     /// that hurts (or guards once tamed), the Chain Blade's two-way pull, its shield against shots and its tamed shockwave, the tamed
-    /// missile that black holes cannot touch, the Flying Blade return that walls shield, and the knife names 飞刃 / 链刃.</summary>
+    /// missile that black holes cannot touch, the Flying Blade return that walls shield, and the knife names Flying Blade / Chain Blade.</summary>
     [TestFixture]
     public class StartingWeapons1027Test
     {

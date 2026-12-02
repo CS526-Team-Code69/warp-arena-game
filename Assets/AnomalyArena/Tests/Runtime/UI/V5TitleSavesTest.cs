@@ -11,10 +11,10 @@ using Object = UnityEngine.Object;
 
 namespace AnomalyArena
 {
-    /// <summary>The title's save windows (V5Title) on made-up summaries, with the calls to ArenaSaves noted instead of made. 继续游戏: tabs
+    /// <summary>The title's save windows (V5Title) on made-up summaries, with the calls to ArenaSaves noted instead of made. Continue: tabs
     /// for the two modes, the most recent save chosen; a story save shows its day, the part of the day, seven day marks, the weapons, the
     /// engine, the hull, the fuel tank and the fuel; an open-mode save its wave out of 15 (the last mark the Tyrant's) and its map; an empty slot cannot be
-    /// chosen; a won run cannot be continued; deleting asks twice. 新游戏: the mode first, then the slot; an empty slot is bound and the
+    /// chosen; a won run cannot be continued; deleting asks twice. New Game: the mode first, then the slot; an empty slot is bound and the
     /// story starts as the saved Start does; a filled one is overwritten only after one more question (the story's deleted, then bound,
     /// at once; the open mode's once a map starts the run: OpenModeMapSelectTest). The story
     /// mode's battle HUD shows no level; the open mode's keeps it.</summary>
@@ -69,7 +69,7 @@ namespace AnomalyArena
 
         static int ActiveChildren(string path, string prefix) => Part(path).Cast<Transform>().Count(child => child.gameObject.activeSelf && child.name.StartsWith(prefix));
 
-        // ───── 继续游戏 ─────
+        // ───── Continue ─────
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(60000)]
         public async Task Continue_OpensOnTheMostRecentSave_DrawnFromItsSummary()
@@ -177,7 +177,7 @@ namespace AnomalyArena
             Assert.That(calls, Is.EqualTo(new[] { "Delete Story 0" }), "the second deletes the chosen save");
         }
 
-        // ───── 新游戏 ─────
+        // ───── New Game ─────
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(60000)]
         public async Task NewGame_TheModeFirst_ThenItsSlots_BackAndEscReturn()
