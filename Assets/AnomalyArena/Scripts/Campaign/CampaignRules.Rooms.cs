@@ -39,9 +39,9 @@ namespace AnomalyArena
         public float alloyIncomeScale = 1f;
 
         [Header("Base fortification and armor")]
-        [Tooltip("The base's max HP at fortification levels 1 to 7 (the V2 doc's base table). A run starts at level 1.")]
-        public float[] baseLevelHp = { 500f, 750f, 1100f, 1600f, 2400f, 3600f, 5500f };
-        [Tooltip("Alloy to fortify the base to levels 2 to 7: the V2 doc's 200 in all, shared by the HP each level adds (250, 350, 500, 800, 1200 and 1900 of 5000), so each costs about 0.04 alloy a point of max HP. Fortifying keeps the share of HP the base has left.")]
+        [Tooltip("The base's max HP at fortification levels 1 to 7. A run starts at level 1. The upper levels add less than the monsters' growing damage, so the mornings get harder to hold each day: a player who defends and fortifies about one level a day sees the base end the week low (work/balance-1201/base_raid_model.py).")]
+        public float[] baseLevelHp = { 500f, 700f, 1000f, 1350f, 1800f, 2400f, 3300f };
+        [Tooltip("Alloy to fortify the base to levels 2 to 7, 200 in all (the V2 doc's prices). With the HP table above, a point of max HP costs about 0.05 alloy at the first levels and about 0.08 at the top. Fortifying keeps the share of HP the base has left.")]
         public int[] baseLevelAlloy = { 10, 14, 20, 32, 48, 76 };
         [Tooltip("Armor levels 1 to 5 in the workshop, in alloy (the doc gives 150 in all; the split is a placeholder). Each level is one player level: max HP and max charge as before.")]
         public int[] armorAlloy = { 10, 20, 30, 40, 50 };

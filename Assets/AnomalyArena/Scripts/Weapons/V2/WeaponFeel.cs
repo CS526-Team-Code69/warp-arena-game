@@ -4,7 +4,7 @@ using UnityEngine;
 namespace AnomalyArena
 {
     /// <summary>How a hit should feel. Auto means "derive it from the hit kind" for damage that does not come from a weapon.</summary>
-    public enum HitFeel { Auto, Melee, HeavyShot, LightShot, Area }
+    public enum HitFeel { Auto, Melee, HeavyShot, LightShot, Area, Strike }
 
     /// <summary>Feel numbers for one class of attack. Nothing here pauses the world: holds and jolts are local to the bodies involved.</summary>
     [Serializable]
@@ -31,7 +31,7 @@ namespace AnomalyArena
         public static HitFeel Of(WeaponForm form, int variant) => form switch
         {
             WeaponForm.Knife or WeaponForm.PhaseDagger or WeaponForm.OrbitBlades or WeaponForm.ShieldRing => HitFeel.Melee,
-            WeaponForm.RocketLauncher => variant == 1 ? HitFeel.Melee : HitFeel.Area, // Launch Yourself is a body slam; Strike is a blast
+            WeaponForm.RocketLauncher => variant == 1 ? HitFeel.Melee : HitFeel.Strike, // Launch Yourself is a body slam; Strike has its own group
             WeaponForm.Rifle or WeaponForm.Railgun => HitFeel.HeavyShot,
             WeaponForm.CryoCannon => variant == 0 ? HitFeel.HeavyShot : HitFeel.Area, // Shatter shards; Blizzard spray
             WeaponForm.Minigun or WeaponForm.SentryDrone or WeaponForm.Pistol => HitFeel.LightShot, // the Pistol: the V2 campaign's plain round (since 2026-11-06)

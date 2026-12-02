@@ -315,6 +315,9 @@ namespace AnomalyArena
                 case (WeaponForm.Flamethrower, 0):
                     Field("火焰画面的起点（离你中心几格）", "Drawn flame start (cells from your centre)", "upgrades.streamDrawOffset", () => u.streamDrawOffset, v => u.streamDrawOffset = v, 0f, .1f);
                     break;
+                case (WeaponForm.CryoCannon, 1):
+                    Field("暴雪画面的起点（离你中心几格）", "Drawn snow start (cells from your centre)", "upgrades.blizzardDrawOffset", () => u.blizzardDrawOffset, v => u.blizzardDrawOffset = v, 0f, .1f);
+                    break;
                 case (WeaponForm.Flamethrower, _):
                 case (WeaponForm.SporeLauncher, 0):
                     Field("抛射速度（和毒云共用）", "Lob speed (shared by both lobs)", "LobSpeed", () => weapons.LobSpeed, v => weapons.LobSpeed = v, .01f);
@@ -460,6 +463,7 @@ namespace AnomalyArena
             HitFeel.Melee => "melee",
             HitFeel.HeavyShot => "heavyShot",
             HitFeel.LightShot => "lightShot",
+            HitFeel.Strike => "strike",
             _ => "area",
         };
 

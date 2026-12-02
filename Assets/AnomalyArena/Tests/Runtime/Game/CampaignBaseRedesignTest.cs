@@ -106,10 +106,10 @@ namespace AnomalyArena
             var price = campaign.FortifyPrice;
             Assume.That(price.HasValue, Is.True, "the base is not at its top level");
             int before = campaign.Alloy;
-            Assert.That((campaign.FortifyLevel, campaign.FortifyHpNow, campaign.FortifyHpNext, price.Value.alloy), Is.EqualTo((1, 500f, 750f, 10)),
-                "level 1 holds 500 HP; level 2, 750, costs 10 alloy");
+            Assert.That((campaign.FortifyLevel, campaign.FortifyHpNow, campaign.FortifyHpNext, price.Value.alloy), Is.EqualTo((1, 500f, 700f, 10)),
+                "level 1 holds 500 HP; level 2, 700, costs 10 alloy");
             Assert.That(campaign.TryFortify(), Is.True, "fortified");
-            Assert.That((campaign.FortifyLevel, campaign.BaseMaxHp, campaign.Alloy), Is.EqualTo((2, 750f, before - 10)), "level 2 and its max HP, paid for");
+            Assert.That((campaign.FortifyLevel, campaign.BaseMaxHp, campaign.Alloy), Is.EqualTo((2, 700f, before - 10)), "level 2 and its max HP, paid for");
 
             // The rocket page on the screen, drawn again from the stock within a quarter second: its buttons buy, and the one at the top
             // right switches to the workshop on the same visit.

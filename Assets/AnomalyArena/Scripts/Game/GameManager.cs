@@ -101,11 +101,16 @@ namespace AnomalyArena
             public HitFeelProfile area = new()
                 { victimJolt = .04f, heavyHitKick = .1f, splash = .6f, fireRecoil = .03f };
 
+            [Tooltip("Rocket Launcher Strike: its blast and its firing. The art reads the firing from here too (muzzle flash x1.25, plus its own shake), so tuning it changes what the game shows.")]
+            public HitFeelProfile strike = new()
+                { victimJolt = .02f, heavyHitKick = .1f, splash = .6f, fireRecoil = .42f, fireKick = .32f, muzzleFlash = 2.08f };
+
             public HitFeelProfile For(HitFeel feel) => feel switch
             {
                 HitFeel.Melee => melee,
                 HitFeel.HeavyShot => heavyShot,
                 HitFeel.LightShot => lightShot,
+                HitFeel.Strike => strike,
                 _ => area,
             };
         }

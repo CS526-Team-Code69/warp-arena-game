@@ -16,6 +16,8 @@ namespace AnomalyArena
         public float fuelTankTamePush = 4f;
         [Min(0f), Tooltip("Stream: how far ahead of your centre, in cells, the drawn flame starts, so it leaves the gun's muzzle and not your body (the art's flames and the whitebox cone alike; never more than half the flame's reach). Only the picture moves: the burn still reaches from your centre, so an enemy touching you is hit.")]
         public float streamDrawOffset = 1.2f;
+        [Min(0f), Tooltip("Blizzard: how far ahead of your centre, in cells, the drawn snow cone starts, so it leaves the gun's muzzle and not your body (never more than half the spray's reach). Only the picture moves: the spray still reaches from your centre, so an enemy touching you is hit.")]
+        public float blizzardDrawOffset = 1.2f;
         [Min(0f), Tooltip("Wildfire Twist: two of your fire patches whose centres are at most this far apart, with no wall between, are joined by a fire fence.")]
         public float wildfireFenceRange = 9f;
         [Min(0f), Tooltip("Wildfire Twist: half the fence width; a body whose edge comes this close to the line between the two centres is touched.")]
@@ -1032,10 +1034,17 @@ namespace AnomalyArena
         }
 
         /// <summary>Blizzard: a forward snow spray that freezes fast and keeps frozen bodies frozen.</summary>
+        /// <summary>Where the last Blizzard spray was drawn from, blizzardDrawOffset ahead of the player; its hit area starts at the player
+        /// (the enemy lab and the tests read it).</summary>
+        public Vector3 BlizzardDrawnFrom { get; private set; }
+
         void BlizzardSpray(RunWeapon w,float range,float hit)
         {
             float reach=Mathf.Min(range,upgrades.blizzardMaxRange*w.Reach);
-            Fx.Cone(player.Position,player.AimDirection,reach,upgrades.blizzardConeAngle,ElementKind.Frost);
+            // The picture starts beyond the muzzle; the hit area below still starts at the player.
+            float lead=Mathf.Min(Mathf.Max(0f,upgrades.blizzardDrawOffset),reach*.5f);
+            BlizzardDrawnFrom=player.Position+Query.Flat(player.AimDirection).normalized*lead;
+            Fx.Cone(BlizzardDrawnFrom,player.AimDirection,reach-lead,upgrades.blizzardConeAngle,ElementKind.Frost);
             bool any=false;
             foreach(var body in Combatant.All)
             {

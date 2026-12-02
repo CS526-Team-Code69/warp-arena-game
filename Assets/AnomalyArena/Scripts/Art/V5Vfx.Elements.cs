@@ -294,7 +294,7 @@ namespace AnomalyArena
                 (WeaponForm.Rifle, _) => (.09f, 0f, .16f, 0f, 1.7f),
                 (WeaponForm.ScatterCannon, 0) => (.56f, .24f, .5f, .017f, 0f), // ScatterShot draws its own blast
                 (WeaponForm.ScatterCannon, _) => (.16f, .05f, .2f, .002f, 1.9f),
-                (WeaponForm.RocketLauncher, 0) => (.32f, .1f, .42f, .006f, 2.6f),
+                (WeaponForm.RocketLauncher, 0) => (profile.fireKick, .1f, profile.fireRecoil, .006f, profile.muzzleFlash * 1.25f), // its own feel group
                 (WeaponForm.Railgun, 0) => (.6f, .3f, .55f, .02f, 3.2f),
                 (WeaponForm.Railgun, _) => (.3f, .1f, .3f, .006f, 2.4f),
                 (WeaponForm.Minigun, _) => (.07f, .035f, .08f, 0f, 1.6f),

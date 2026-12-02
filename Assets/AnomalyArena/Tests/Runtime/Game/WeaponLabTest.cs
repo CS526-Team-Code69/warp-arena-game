@@ -104,7 +104,16 @@ namespace AnomalyArena
         }
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(60000)]
-        public async Task FlameStream_IsDrawnAheadOfTheMuzzle_WhileAPointBlankEnemyIsStillBurnt()
+        public async Task FlameStream_IsDrawnAheadOfTheMuzzle_WhileAPointBlankEnemyIsStillBurnt() =>
+            await SprayIsDrawnAheadOfTheMuzzle(WeaponForm.Flamethrower, 0, weapons => weapons.upgrades.streamDrawOffset, weapons => weapons.StreamDrawnFrom);
+
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(60000)]
+        public async Task BlizzardSpray_IsDrawnAheadOfTheMuzzle_WhileAPointBlankEnemyIsStillHit() =>
+            await SprayIsDrawnAheadOfTheMuzzle(WeaponForm.CryoCannon, 1, weapons => weapons.upgrades.blizzardDrawOffset, weapons => weapons.BlizzardDrawnFrom);
+
+        /// <summary>A spray's picture starts its offset ahead of the player, straight along the aim, while an enemy touching the player,
+        /// inside that offset, is still hit.</summary>
+        static async Task SprayIsDrawnAheadOfTheMuzzle(WeaponForm form, int variant, Func<RunWeapons, float> offsetOf, Func<RunWeapons, Vector3> drawnFrom)
         {
             var (game, lab) = await StartLab();
             var weapons = game.runWeapons;
@@ -113,8 +122,8 @@ namespace AnomalyArena
             var target = SpawnTarget(lab, player, lane);
             Assume.That(target, Is.Not.Null, "a target spawned");
             await Awaitable.WaitForSecondsAsync(.5f);
-            var flame = lab.Equip(WeaponForm.Flamethrower, 0);
-            Assume.That(flame, Is.Not.Null);
+            var spray = lab.Equip(form, variant);
+            Assume.That(spray, Is.Not.Null);
             V3CombatSmokeTest.Teleport(player, start);
             player.CancelDisplacement();
             // Touching the player, straight ahead.
@@ -122,16 +131,16 @@ namespace AnomalyArena
             Physics.SyncTransforms();
             await Awaitable.FixedUpdateAsync();
             player.DebugSetAim(Query.Flat(target.Position - player.Position));
-            float offset = weapons.upgrades.streamDrawOffset, dealt = PlayerOutput.Total;
-            Assume.That(offset, Is.GreaterThan(.5f), "the drawn flame starts beyond the muzzle by default");
+            float offset = offsetOf(weapons), dealt = PlayerOutput.Total;
+            Assume.That(offset, Is.GreaterThan(.5f), "the drawn spray starts beyond the muzzle by default");
 
             weapons.HandleInput(true, true, false);
-            Vector3 drawn = Query.Flat(weapons.StreamDrawnFrom - player.Position);
+            Vector3 drawn = Query.Flat(drawnFrom(weapons) - player.Position);
             weapons.HandleInput(false, false, true);
 
-            Assert.That(drawn.magnitude, Is.EqualTo(offset).Within(.02f), "the flame is drawn from the offset ahead of the player");
+            Assert.That(drawn.magnitude, Is.EqualTo(offset).Within(.02f), "the spray is drawn from the offset ahead of the player");
             Assert.That(Vector3.Dot(drawn.normalized, player.AimDirection), Is.GreaterThan(.99f), "straight along the aim");
-            Assert.That(PlayerOutput.Total, Is.GreaterThan(dealt), "an enemy touching the player, inside the offset, is still burnt");
+            Assert.That(PlayerOutput.Total, Is.GreaterThan(dealt), "an enemy touching the player, inside the offset, is still hit");
         }
 
         /// <summary>A hand weapon pressed through the game's input path, then held (or let go, for a charged shot) until it attacks.</summary>

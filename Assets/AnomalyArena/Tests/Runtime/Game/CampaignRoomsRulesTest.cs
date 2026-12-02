@@ -166,9 +166,9 @@ namespace AnomalyArena
         }
 
         [TestCase(1, 500f)]
-        [TestCase(4, 1600f)]
-        [TestCase(7, 5500f)]
-        public void BaseHpAt_Level_IsTheDocTable(int level, float expected)
+        [TestCase(4, 1350f)]
+        [TestCase(7, 3300f)]
+        public void BaseHpAt_Level_IsTheRulesTable(int level, float expected)
         {
             var sut = CreateRules();
 
@@ -202,16 +202,15 @@ namespace AnomalyArena
             Assert.That(actual?.alloy, Is.EqualTo(expected));
         }
 
-        [TestCase(1)]
-        [TestCase(3)]
-        [TestCase(6)]
-        public void BaseLevelPrice_FromLevel_IsAboutFourHundredthsOfAlloyAPointOfHpAdded(int level)
+        [Test]
+        public void BaseLevelPrice_TopLevel_CostsMoreAlloyAPointOfHpThanTheFirst()
         {
             var sut = CreateRules();
+            float PerPoint(int level) => sut.BaseLevelPrice(level).Value.alloy / (sut.BaseHpAt(level + 1) - sut.BaseHpAt(level));
 
-            float actual = sut.BaseLevelPrice(level).Value.alloy / (sut.BaseHpAt(level + 1) - sut.BaseHpAt(level));
+            float first = PerPoint(1), top = PerPoint(6);
 
-            Assert.That(actual, Is.EqualTo(.04f).Within(.0001f));
+            Assert.That(top, Is.GreaterThan(first * 1.5f), "fortifying late costs clearly more alloy a point of max HP");
         }
 
         [Test]
