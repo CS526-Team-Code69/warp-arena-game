@@ -226,7 +226,7 @@ namespace AnomalyArena
             cgVignette.sprite = V2Hud.EdgeVignette();
             cgVignette.color = new Color(0f, 0f, 0f, .92f);
             cgVignette.raycastTarget = false;
-            cgSkip = Label("Skip", cgScreen, "", 26, Faint, TextAnchor.LowerRight);
+            cgSkip = Label("Skip", cgScreen, "", 26, Accent, TextAnchor.LowerRight); // the HUD's accent, not the faint grey, so it is seen at once
             Stretch(cgSkip.rectTransform, 0f, 0f, 24f, 16f);
             cgScreen.GetComponent<Image>().raycastTarget = true; // the whole CG screen takes the skip click
             var skip = cgScreen.gameObject.AddComponent<Button>();
