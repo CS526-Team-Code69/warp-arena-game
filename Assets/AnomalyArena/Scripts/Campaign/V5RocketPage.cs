@@ -96,7 +96,7 @@ namespace AnomalyArena
             }
             r5FuelCount = V5StoryKit.Label(r5Home, "Fuel", 26f, R5FuelInk, TextAnchor.MiddleRight, true);
             r5FuelBar = V5StoryBar.Create(r5Home, "FuelBar", R5FuelTop, R5FuelFoot, R5FuelInk, 10);
-            r5Refuel = B5Button(r5Home, "Refuel", V5Plate.Look.Plate, () => B5Act(() => campaign.TryAddFuel()));
+            r5Refuel = B5Button(r5Home, "Refuel", V5Plate.Look.Plate, RefuelPressed);
             r5RefuelVerb = V5StoryKit.Label(r5Refuel.transform, "Verb", 19f, V5TitleKit.Ink, TextAnchor.MiddleCenter, true);
             V5TitleKit.Stretch(r5RefuelVerb.rectTransform);
             r5Fire = B5Button(r5Home, "Ignite", V5Plate.Look.Plate, () => B5Act(() =>
@@ -237,7 +237,8 @@ namespace AnomalyArena
                 r5RefuelVerb.fontSize = V5StoryKit.FontSize(19f);
                 float bw = Mathf.Max(92f, B5W(r5RefuelVerb, r5RefuelVerb.text) + 40f);
                 B5Place(r5Refuel, right - bw, fuelMiddle - 20f, bw, 40f);
-                B5Live(r5Refuel, r5RefuelVerb, c.CanAddFuel, V5TitleKit.Ink);
+                // Grey while nothing can go in, but it still takes a click: the click says what is missing (RefuelPressed).
+                B5Live(r5Refuel, r5RefuelVerb, c.CanAddFuel, V5TitleKit.Ink, true);
                 B5AddFocus("c.refuel", r5Refuel);
                 right -= bw + 16f;
             }
@@ -268,6 +269,30 @@ namespace AnomalyArena
             V5TitleKit.FitWidth(r5FireNote, V5StoryKit.FontSize(18f), V5StoryKit.FontSize(13f));
 
             bool Done(int k) => k < parts.Count && parts[k].done;
+        }
+
+        /// <summary>The refuel button: pours the dark matter in, or, while it is grey, says what the player still needs (the fuel tank
+        /// first, then dark matter) with the refusal sound. A full tank hides the button, so it is never pressed then.</summary>
+        void RefuelPressed()
+        {
+            if (!BaseOpen || !campaign) return;
+            if (campaign.CanAddFuel)
+            {
+                B5Act(() => campaign.TryAddFuel());
+                return;
+            }
+            PlayRefused();
+            string why = RefuelMissing(campaign);
+            if (why != null) Flash(why);
+        }
+
+        /// <summary>What keeps the dark matter out of the fuel, in the player's words, or null when neither the fuel tank nor dark matter is
+        /// missing.</summary>
+        static string RefuelMissing(V2Campaign c)
+        {
+            if (!c.FuelTankFitted) return ArenaText.Pair("先在左边装上燃料舱，才能往里加暗物质", "Fit the fuel tank on the left first to pour dark matter in");
+            if (c.Dark <= 0) return ArenaText.Pair("还没有暗物质：夜里放下矿灯，在灯光里采集", "No dark matter yet: set down a mining lamp at night and gather in its light");
+            return null;
         }
 
         /// <summary>The mining lamps: the lamp's medal, "lamps ×n", what they are for, and the price over the button that makes one.</summary>

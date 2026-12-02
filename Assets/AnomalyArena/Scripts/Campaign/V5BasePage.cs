@@ -1077,10 +1077,11 @@ namespace AnomalyArena
             label.verticalOverflow = VerticalWrapMode.Truncate;
         }
 
-        /// <summary>A button that cannot be pressed now is grey: dimmed, its words grey, faded, and it takes no click.</summary>
-        static void B5Live(V5Plate button, Text words, bool live, Color ink)
+        /// <summary>A button that cannot be pressed now is grey: dimmed, its words grey, faded, and it takes no click. With clickWhenGrey it
+        /// looks the same but still takes a click (and the keyboard's press), so its handler can say what is missing.</summary>
+        static void B5Live(V5Plate button, Text words, bool live, Color ink, bool clickWhenGrey = false)
         {
-            button.Button.interactable = live;
+            button.Button.interactable = live || clickWhenGrey;
             button.Dim = !live;
             button.Alpha = live ? 1f : .55f;
             if (words) words.color = live ? ink : V5TitleKit.Ink3;
@@ -1160,6 +1161,9 @@ namespace AnomalyArena
 
         /// <summary>For automated checks: the flash's plate in screen pixels while it shows.</summary>
         public Rect? DebugFlashRect() => FlashOnScreen();
+
+        /// <summary>For automated checks: the flash's line while it shows, null otherwise.</summary>
+        public string DebugFlashText() => flashBack && flashBack.gameObject.activeSelf && flashText ? flashText.text : null;
 
         /// <summary>For automated checks: a part of the base's page in screen pixels (by its id, as DebugBaseParts lists them).</summary>
         public Rect? DebugBasePartRect(string id)
