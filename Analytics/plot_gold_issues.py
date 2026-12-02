@@ -65,13 +65,19 @@ DMG_LABELS = {"enemy": "Enemies", "backfire": "Own weapon", "wall_slam": "Wall s
 STACK_COLORS = ["#2a78d6", "#1baf7a", "#eda100", "#6250d6", "#e87ba4", "#b1afa8"]
 ROOMS = ["Armament", "Energy", "Ship", "Control"]
 ROOM_LABELS = {"Armament": "Armament Bay (weapons)", "Energy": "Energy Lab (skills)", "Ship": "Ship Launch Bay",
-               "Control": "Control Center (base)"}
+               "Control": "Central Control (base)"}
+
+
+# The build labels counted as each build. Beta is only the build the class played on Nov 13 (1.0.0+33cb77e4-beta); other labels
+# ending in -beta are test builds (such as the Nov 12 build 1.0.0+22247063-beta) and are left out. Gold is every -gold label.
+BUILD_LABELS_EXACT = {"beta": {"1.0.0+33cb77e4-beta"}}
 
 
 def build_of(row):
     label = (row.get("build") or "").strip().lower()
     for tag in BUILDS:
-        if label.endswith("-" + tag):
+        exact = BUILD_LABELS_EXACT.get(tag)
+        if (label in exact) if exact else label.endswith("-" + tag):
             return tag
     return None
 
@@ -291,7 +297,7 @@ def render_issue2(nums, out, min_n):
 def render_issue3(nums, out, min_n):
     plt = _plt()
     fig, (a, b) = _figure(plt, "Issue 3 · Nobody understood or used the black hole", [1.2, 1])
-    _subtitle(fig, "The black hole is the optional side quest: lure ten monsters in to open the portal to the Nash Prophet.")
+    _subtitle(fig, "The black hole in the Beta: feed it ten monsters, then deal half the Nash Prophet's health to it in 45 s to open the portal.")
     _title(a, "\"Did you lead enemies into a black hole on purpose?\"")
     _survey_bars(a, BETA_SURVEY["black_hole"], {"No, didn't understand how they work", "No, too risky or too far away"})
     _title(b, "Story runs that opened the black hole")
@@ -308,8 +314,8 @@ def render_issue3(nums, out, min_n):
 
 def render_issue4(nums, out, min_n):
     plt = _plt()
-    fig, (a, b) = _figure(plt, "Issue 4 · The base had too many rooms: players spent on the Control Center first", [1, 1])
-    _subtitle(fig, "Story mode purchases. The Beta base had four rooms with levels: Armament Bay, Energy Lab, Ship Launch Bay, Control Center.")
+    fig, (a, b) = _figure(plt, "Issue 4 · The base had too many rooms: players spent on Central Control first", [1, 1])
+    _subtitle(fig, "Story mode purchases. The Beta base had four rooms with levels: Armament Bay, Energy Lab, Ship Launch Bay, Central Control.")
     _title(a, "Room of each fresh run's first purchase")
     rows = [(BUILD_LABELS[bld], {r: pct(nums[bld]["buy"]["first"][r], nums[bld]["buy"]["first_n"]) for r in ROOMS},
              n_text(nums[bld]["buy"]["first_n"], "runs", min_n)) for bld in SHOW]

@@ -45,13 +45,14 @@ namespace AnomalyArena
         public WeaponForm[] CrateOfferForms => crateOpen == null ? System.Array.Empty<WeaponForm>() : crateOffers.ConvertAll(w => w.form).ToArray();
 
         /// <summary>Called as each afternoon begins, after the day's ore is placed (BeginDusk): yesterday's crate goes, today's lies on the
-        /// ore trail, and the hero says it is time to look for ore and for crates that survived (subtitles only, after the base's line).</summary>
+        /// ore trail, and on Days 1 and 2 the hero says it is time to look for ore and for crates that survived (subtitles only, after the base's line).</summary>
         partial void AfternoonCrates()
         {
             RemoveCrates(CrateKind.Afternoon);
             if (Day >= 1 && TryAfternoonCrateSpot(out var at)) PlaceCrate(at, CrateKind.Afternoon);
             int day = Day;
-            SayWhenQuiet(Line.D02, () => Day == day && Stage is CampaignStage.Dusk or CampaignStage.Base);
+            // The hero's afternoon line (D02) only on the first two afternoons; from Day 3 the player knows the routine.
+            if (day is 1 or 2) SayWhenQuiet(Line.D02, () => Day == day && Stage is CampaignStage.Dusk or CampaignStage.Base);
         }
 
         /// <summary>A point on the day's ore trail about crateTrailShare of the way out (from the base to the trail's farthest node), on open
