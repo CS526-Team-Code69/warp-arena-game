@@ -495,15 +495,5 @@ namespace AnomalyArena
 
             Assert.That(actual, Is.EqualTo(new CampaignCost(6, 11)));
         }
-
-        [Test]
-        public void TutorialSecondCrateWave_ByDefault_IsWaveTwo()
-        {
-            var sut = CreateRules();
-
-            int actual = sut.tutorialSecondCrateWave;
-
-            Assert.That(actual, Is.EqualTo(2));
-        }
     }
 }

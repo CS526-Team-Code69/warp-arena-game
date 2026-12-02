@@ -30,7 +30,7 @@ namespace AnomalyArena
         {
             foreach (TutorialStep step in System.Enum.GetValues(typeof(TutorialStep)))
             {
-                if (step is TutorialStep.None or TutorialStep.SecondCrate or TutorialStep.Done) continue;
+                if (step is TutorialStep.None or TutorialStep.Homeward or TutorialStep.Done) continue;
                 // The right button works under a spotlight only in the step that teaches it (the second crate opened, since 2026-11-10).
                 var expected = step == TutorialStep.Switch ? PlayerAct.Switch : PlayerAct.None;
                 Assert.That(SpotlightTutorial.Allowed(step) & PlayerAct.Switch, Is.EqualTo(expected), step.ToString());
@@ -132,8 +132,8 @@ namespace AnomalyArena
             {
                 Assert.That(rules.spotlightDim, Is.EqualTo(.75f), "dim 0.75");
                 Assert.That(rules.tutorialMoveMeters, Is.EqualTo(4f), "step 1: 4 cells");
-                Assert.That(rules.tutorialShots, Is.EqualTo(3), "step 2: 3 shots");
-                Assert.That(rules.tutorialFightGrunts, Is.EqualTo(4), "step 6: 4 monsters");
+                Assert.That(rules.tutorialShots, Is.EqualTo(1), "step 2: 1 shot");
+                Assert.That(rules.tutorialFightGrunts, Is.EqualTo(3), "step 6: 3 monsters");
                 Assert.That(rules.crateTrailShare, Is.EqualTo(.6f), "the crate at six tenths of the trail");
             }
             finally { Object.DestroyImmediate(rules); }

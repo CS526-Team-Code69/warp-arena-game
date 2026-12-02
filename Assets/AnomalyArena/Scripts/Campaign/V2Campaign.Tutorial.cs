@@ -6,11 +6,10 @@ namespace AnomalyArena
     /// <summary>
     /// Day 0 as a forced spotlight tutorial (implementation spec 2026-11-10, section A; the V2 doc asks that every control be taught with a
     /// dark screen and a spotlight, moving on only once the player has done it and seen it work). From the crash site west of the base the
-    /// player is taught, one step at a time: 1 walk 4 cells toward the marker, 2 fire three pistol shots anywhere, 3 hold E at the glowing
+    /// player is taught, one step at a time: 1 walk 4 cells toward the marker, 2 fire one pistol shot anywhere, 3 hold E at the glowing
     /// ore, 4 open the weapon crate with E and take one of three (it goes into the main hand, the pistol stays in the other), then fire
-    /// the new weapon twice while no monster is out, to see how it attacks, 5 sprint once,
-    /// 6 kill the first four monsters, 7 pick up the alien energy they drop. On the way home lie a second ore (not forced, to practise), a
-    /// second weapon crate (not forced; its weapon replaces the pistol) and purple-black void crystals that cannot be mined. Then the base
+    /// the new weapon once while no monster is out, to see how it attacks, 5 sprint once,
+    /// 6 kill the first three monsters, 7 pick up the alien energy they drop. The way home passes purple-black void crystals that cannot be mined. Then the base
     /// as before (Arrival, V2Campaign.Story.cs). The tutorial night's two steps, "F sets a lamp" and "mine dark matter in its light", are
     /// forced the same way.
     /// A step at a thing (the ore, the crate, the dark matter) is walked to with the goal's marker first and turns into its spotlight once
@@ -28,17 +27,14 @@ namespace AnomalyArena
         Vector3 tutStart, tutMarker, tutCluster;
         // Where the step being taught began (the player's place then): a fall on Day 0's walk wakes the player there (NightDeath).
         Vector3 tutWake;
-        Node tutOre, tutSecondOre;
-        Crate tutFirstCrate, tutSecondCrate;
+        Node tutOre;
+        Crate tutFirstCrate;
         readonly List<Enemy> tutGrunts = new();
         string tutorialHint = "";
-        bool tutPickupSaid, tutHomeSaid, voidLineSaid, secondCrateHint;
+        bool tutPickupSaid, tutHomeSaid, voidLineSaid;
         int tutShots;
         float tutCooldown, tutSprinted;
         float tutStepAt; // when the step being taught began (Time.unscaledTime), for the tutorial_step analytics row
-        // The way home after the first fight: past the second ore, past the second crate, to the door.
-        enum HomeLeg { Ore, Crate, Door }
-        HomeLeg homeLeg;
         readonly List<Transform> voidCrystals = new();
         Vector3 voidCrystalsAt;
 
@@ -53,12 +49,12 @@ namespace AnomalyArena
             tutForced = false; tutNext = null;
             dayZeroSkipped = false;
             quietLinesWaiting = 0; speechUntil = 0f;
-            tutPickupSaid = tutHomeSaid = voidLineSaid = secondCrateHint = changedWeaponSaid = false;
+            tutPickupSaid = tutHomeSaid = voidLineSaid = changedWeaponSaid = false;
             cratesOpened = 0; switchTaught = skillTaught = skillTeachPending = false; lateHint = LateHint.None;
             tryWeapon = null; tryWeaponPending = false;
             dashTaught = dashTeachPending = shadowFireSaid = false;
             tutGrunts.Clear(); voidCrystals.Clear(); crates.Clear();
-            tutOre = tutSecondOre = null; tutFirstCrate = tutSecondCrate = null;
+            tutOre = null; tutFirstCrate = null;
             PlayerController.InputGate = TutorialLets;
             if (!crateLoopRunning) { crateLoopRunning = true; StartCoroutine(CrateLoop()); }
             // Crash debris at the start: pieces of the wreck while the art is on (CampaignArt.crashDebrisPrefabs, taken in turn), else a
@@ -166,7 +162,7 @@ namespace AnomalyArena
         {
             tutStart = Query.Flat(PlayerPoint());
             tutMarker = FindOpen(CrashSite + new Vector3(14f, 0f, 0f), 1f);
-            Objective(ArenaText.Pair($"朝闪动的标记走 {rules.tutorialMoveMeters:0} 米", $"Walk {rules.tutorialMoveMeters:0} m toward the pulsing marker"), tutMarker);
+            Objective(ArenaText.Pair("朝闪动的标记走", "Walk toward the pulsing marker"), tutMarker);
             Teach(TutorialStep.Move, PlayerPoint, 3f, ArenaKeys.MoveKeys, ArenaText.Pair("向标记移动", "Walk to the marker"));
         }
 
@@ -178,11 +174,11 @@ namespace AnomalyArena
             Teach(TutorialStep.Fire, PlayerPoint, 3f, MouseKey, ArenaText.Pair("按住开火", "Hold to fire"));
         }
 
-        /// <summary>The firing step's goal with the shots fired so far after it, "(1/3)", written again at every shot.</summary>
+        /// <summary>The firing step's goal with the shots fired so far after it, "(1/1)", written again at every shot.</summary>
         void FireObjective()
         {
             int need = rules.tutorialShots, done = Mathf.Clamp(tutShots, 0, need);
-            Objective(ArenaText.Pair($"用小手枪开 {need} 枪，朝哪打都行（{done}/{need}）", $"Fire the pistol {need} times, in any direction ({done}/{need})"), null);
+            Objective(ArenaText.Pair($"用小手枪开 {need} 枪，朝哪打都行（{done}/{need}）", $"Fire the pistol in any direction ({done}/{need})"), null);
         }
 
         /// <summary>The Fire and TryWeapon steps, each frame: whether the weapon in use fired since the last look (its cooldown jumped).</summary>
@@ -197,31 +193,31 @@ namespace AnomalyArena
 
         void ApproachOre()
         {
-            Vector3 corner = FindOpen(TutorialCorner, 1.4f);
-            tutOre = AddNode(NodeKind.Ore, corner, DayZeroOre(0)); // Day 0's alloy (V2Campaign.Days.cs, since 2026-11-10)
+            Vector3 at = Vector3.Lerp(CrashSite, BaseCentre, .25f);
+            tutOre = AddNode(NodeKind.Ore, at, DayZeroOre(0)); // Day 0's alloy (V2Campaign.Days.cs, since 2026-11-10)
             if (tutOre.view) tutOre.view.localScale *= 1.4f;
-            Approach(TutorialStep.Mine, ArenaText.Pair("去标记处采合金。回基地后可以用它升级武器。", "Head to the marked alloy deposit. At base, alloy pays for weapon upgrades."), corner);
+            Approach(TutorialStep.Mine, ArenaText.Pair("去标记处采合金。回基地后可以用它升级武器。", "Head to the marked alloy deposit. At base, alloy pays for weapon upgrades."), at);
             Say(Line.T07);
         }
 
         void ApproachCrate()
         {
-            Vector3 at = FindOpen(Vector3.Lerp(TutorialCorner, DoorPoint, .2f), 1.2f);
+            Vector3 at = Vector3.Lerp(CrashSite, BaseCentre, .4f);
             tutFirstCrate = PlaceCrate(at, CrateKind.TutorialFirst);
             Approach(TutorialStep.Crate, ArenaText.Pair("前面有个武器箱，过去看看", "There's a weapon crate ahead. Go take a look"), at);
             SayWhenQuiet(Line.T08, () => Stage == CampaignStage.Tutorial);
         }
 
-        // The first crate's weapon is fired this many times before the sprint (the goal's words say "twice").
-        const int TryWeaponUses = 2;
+        // The first crate's weapon is fired this many times before the sprint (the goal's words say "once").
+        const int TryWeaponUses = 1;
 
-        /// <summary>Right after the first crate's weapon card: the new weapon fired twice while no monster is out yet, so how it attacks
+        /// <summary>Right after the first crate's weapon card: the new weapon fired once while no monster is out yet, so how it attacks
         /// (and whether its trait can hurt the player) is seen in a calm moment before the first fight. Walking works too.</summary>
         void TeachTryWeapon()
         {
             tutShots = 0;
             tutCooldown = gm.runWeapons && gm.runWeapons.Active != null ? gm.runWeapons.Active.cooldown : 0f;
-            Objective(ArenaText.Pair("先试两下刚拿到的武器，看清它怎么攻击", "Fire your new weapon twice and watch how it attacks"), null);
+            Objective(ArenaText.Pair("先试一下刚拿到的武器，看清它怎么攻击", "Fire your new weapon once and watch how it attacks"), null);
             Teach(TutorialStep.TryWeapon, PlayerPoint, 3f, MouseKey, ArenaText.Pair("试用新武器", "Try your new weapon"));
         }
 
@@ -249,7 +245,7 @@ namespace AnomalyArena
             Vector3 from = PlayerPoint(), way = Query.Flat(DoorPoint - from);
             Vector3 ahead = way.sqrMagnitude > 1f ? way.normalized : Vector3.right;
             SpawnTutorialGrunts(from + ahead * rules.tutorialFightDistance);
-            Objective(ArenaText.Pair($"用新武器消灭 {tutGrunts.Count} 只怪物。被你打中的怪物会转头冲向你。", $"Defeat the {tutGrunts.Count} monsters with your new weapon. Monsters you hit turn and charge at you."), null);
+            Objective(ArenaText.Pair($"用新武器消灭 {tutGrunts.Count} 只怪物。", $"Defeat the {tutGrunts.Count} monsters with your new weapon."), null);
             Teach(TutorialStep.Fight, PlayerPoint, 9f, MouseKey, ArenaText.Pair("消灭怪物", "Defeat the monsters"));
         }
 
@@ -271,36 +267,15 @@ namespace AnomalyArena
             return best;
         }
 
-        /// <summary>After the first fight the way home holds a second ore, a second weapon crate and the void crystals, in that order along
-        /// the line to the base door, a little to either side of it.</summary>
         void BeginHomeward()
         {
             Vector3 from = Query.Flat(PlayerPoint()), way = Query.Flat(DoorPoint - from);
             Vector3 dir = way.sqrMagnitude > 1f ? way.normalized : Vector3.right, side = new(-dir.z, 0f, dir.x);
-            tutSecondOre = AddNode(NodeKind.Ore, FindOpen(from + way * .35f + side * 2.5f, 1.2f), DayZeroOre(1));
-            tutSecondCrate = PlaceCrate(FindOpen(from + way * .55f - side * 2f, 1.2f), CrateKind.TutorialSecond);
             PlaceVoidCrystals(FindOpen(from + way * .74f + side * 4f, 1.2f));
-            tutStep = TutorialStep.SecondCrate; tutForced = false;
+            tutStep = TutorialStep.Homeward; tutForced = false;
             tutWake = from;
             ui.HideSpotlight();
-            homeLeg = HomeLeg.Ore;
-            HomeObjective();
-        }
-
-        void HomeObjective()
-        {
-            switch (homeLeg)
-            {
-                case HomeLeg.Ore:
-                    Objective(ArenaText.Pair("回基地。路边还有一处合金矿，可以顺手采掉", "Head back to the base. You can mine the alloy ore by the road on the way"), tutSecondOre?.position);
-                    break;
-                case HomeLeg.Crate:
-                    Objective(ArenaText.Pair("路边还有一个武器箱。从里面拿武器会换下小手枪，不想换也可以不拿", "There's another weapon crate by the road. Taking a weapon from it replaces your pistol, but you don't have to take one"), tutSecondCrate?.position);
-                    break;
-                default:
-                    Objective(ArenaText.Pair("回到基地门口", "Go to the base door"), DoorPoint);
-                    break;
-            }
+            Objective(ArenaText.Pair("回到基地门口", "Go to the base door"), DoorPoint);
         }
 
         void TickTutorial(float dt)
@@ -371,54 +346,17 @@ namespace AnomalyArena
                 case TutorialStep.Collect:
                     if (tutForced && pickups.Count == 0) PassStep(BeginHomeward);
                     break;
-                case TutorialStep.Switch:
-                    if (tutForced && gm.runWeapons && gm.runWeapons.ActiveIndex != switchFrom) PassStep(ResumeHomeward);
-                    break;
-                case TutorialStep.SecondCrate:
-                    if (TickHomeward(dt, pp)) return;
+                case TutorialStep.Homeward:
+                    if (TickHomeward(pp)) return;
                     break;
             }
             TickVoidCrystals(pp);
         }
 
-        /// <summary>The way home: the second ore and the second crate may be used or passed by; the door ends Day 0's walk. True once the
-        /// walk is over (the arrival has begun).</summary>
-        bool TickHomeward(float dt, Vector3 pp)
+        bool TickHomeward(Vector3 pp)
         {
-            TickMining(dt, true);
-            float home = Apart(pp, DoorPoint);
-            // A thing counts as passed once the player is clearly nearer the door than it is.
-            bool Passed(Vector3 thing) => home < Apart(thing, DoorPoint) - 3f;
-            if (homeLeg == HomeLeg.Ore && (tutSecondOre == null || tutSecondOre.mined || Passed(tutSecondOre.position))) { homeLeg = HomeLeg.Crate; HomeObjective(); }
-            var crate = tutSecondCrate;
-            if (crate != null && crateOpen == null)
-            {
-                // Not forced: near the crate its key shows in a circle without the dim.
-                bool near = Apart(pp, crate.position) < rules.tutorialTeachReach;
-                if (near != secondCrateHint)
-                {
-                    secondCrateHint = near;
-                    Vector3 at = crate.position;
-                    if (near) ui.ShowSpotlight(() => at, 2.6f, ArenaKeys.InteractKey, ArenaText.Pair("打开武器箱", "Open the crate"), false);
-                    else ui.HideSpotlight();
-                }
-                if (CrateUse(crate, out string text))
-                {
-                    tutSecondCrate = null;
-                    secondCrateHint = false;
-                    ui.HideSpotlight();
-                    OpenCrate(crate, _ => { homeLeg = HomeLeg.Door; HomeObjective(); });
-                }
-                else if (!string.IsNullOrEmpty(text)) prompt = text;
-            }
-            if (homeLeg == HomeLeg.Crate && (tutSecondCrate == null && crateOpen == null || crate != null && Passed(crate.position)))
-            {
-                homeLeg = HomeLeg.Door;
-                if (secondCrateHint) { secondCrateHint = false; ui.HideSpotlight(); }
-                HomeObjective();
-            }
             if (!tutHomeSaid && Apart(pp, BaseCentre) < 32f) { tutHomeSaid = true; SayWhenQuiet(Line.T06, () => Stage == CampaignStage.Tutorial); }
-            if (home >= 3.2f || crateOpen != null) return false;
+            if (Apart(pp, DoorPoint) >= 3.2f) return false;
             tutStep = TutorialStep.Done;
             StartCoroutine(Arrival());
             return true;
@@ -448,12 +386,8 @@ namespace AnomalyArena
             {
                 tutDarkMined++;
                 if (tutStep == TutorialStep.DarkMatter && tutForced)
-                    PassStep(() =>
-                    {
-                        tutStep = TutorialStep.Done;
-                        if (tutNightStep < 2) Objective(ArenaText.Pair("把这一片暗物质采完", "Mine the rest of this dark matter"), null);
-                    });
-                if (tutDarkMined >= rules.nodesPerCluster && tutNightStep < 2) { tutNightStep = 2; Say(Line.N03); TutorialDawnObjective(); }
+                    PassStep(() => tutStep = TutorialStep.Done);
+                if (tutNightStep < 2) { tutNightStep = 2; Say(Line.N03); TutorialDawnObjective(); }
             }
         }
 
@@ -470,8 +404,7 @@ namespace AnomalyArena
             foreach (var crystal in voidCrystals) if (crystal) Destroy(crystal.gameObject);
             voidCrystals.Clear();
             RemoveCrates(CrateKind.TutorialFirst);
-            RemoveCrates(CrateKind.TutorialSecond);
-            tutFirstCrate = tutSecondCrate = null;
+            tutFirstCrate = null;
         }
 
         // ───── Taught after the first fight: the right button, the first skill, the void dash and an afternoon crate's new weapon ─────
@@ -510,8 +443,7 @@ namespace AnomalyArena
         public bool TeachingHoleEscape => lateHint == LateHint.HoleEscape;
 
         /// <summary>Called as a crate's panel is done with (V2Campaign.Crates.cs). The right button is taught the second time a crate is
-        /// opened, once both hands hold a weapon: on Day 0's walk as a forced step (only the right button works until it is pressed), on
-        /// a later day as the circle and the tip alone, without the dim, which hold nothing back.</summary>
+        /// opened, once both hands hold a weapon, with a non-blocking hint.</summary>
         void MaybeTeachSwitch()
         {
             if (switchTaught || cratesOpened < 2 || !Running) return;
@@ -520,19 +452,7 @@ namespace AnomalyArena
             switchTaught = true;
             switchFrom = weapons.ActiveIndex;
             string key = ArenaText.Pair("右键", "RMB"), phrase = ArenaText.Pair("换到另一只手的武器", "Switch to your other weapon");
-            if (Day == 0 && Stage == CampaignStage.Tutorial)
-            {
-                Objective(ArenaText.Pair("换到另一只手上的武器", "Switch to the weapon in your other hand"), null);
-                Teach(TutorialStep.Switch, PlayerPoint, 3.2f, key, phrase);
-            }
-            else StartLateHint(LateHint.Switch, key, phrase);
-        }
-
-        /// <summary>The forced right-button step is done: the way home goes on.</summary>
-        void ResumeHomeward()
-        {
-            tutStep = TutorialStep.SecondCrate; tutForced = false;
-            HomeObjective();
+            StartLateHint(LateHint.Switch, key, phrase);
         }
 
         /// <summary>A hint of a later day: the circle round the player and the tip "[key] phrase", without the dim (only Day 0's forced
@@ -856,7 +776,7 @@ namespace AnomalyArena
 
         void TeachDarkMatter()
         {
-            if (NodesLeft(NodeKind.Dark) == 0)
+            if (tutDarkMined > 0 || NodesLeft(NodeKind.Dark) == 0)
             {
                 tutStep = TutorialStep.Done;
                 if (tutNightStep < 2) { tutNightStep = 2; TutorialDawnObjective(); }
@@ -900,7 +820,6 @@ namespace AnomalyArena
                 TutorialStep.Fire => ApproachOre,
                 TutorialStep.TryWeapon => TeachSprint,
                 TutorialStep.Sprint => TeachFight,
-                TutorialStep.Switch => ResumeHomeward,
                 _ => null
             };
             if (next != null) PassStep(next);

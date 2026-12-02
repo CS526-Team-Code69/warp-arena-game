@@ -19,7 +19,7 @@ namespace AnomalyArena
     /// </summary>
     public sealed partial class V2Campaign
     {
-        enum CrateKind { TutorialFirst, TutorialSecond, Afternoon }
+        enum CrateKind { TutorialFirst, Afternoon }
 
         sealed class Crate
         {
@@ -146,10 +146,9 @@ namespace AnomalyArena
             int wave = crate.kind switch
             {
                 CrateKind.TutorialFirst => rules.tutorialFirstCrateWave,
-                CrateKind.TutorialSecond => rules.tutorialSecondCrateWave,
                 _ => Mathf.Max(1, gm.waves ? gm.waves.WaveIndex + 2 : 1) // as the Armament Bay's research (TryBuyNewWeapon)
             };
-            // Day 0's crates hold hand weapons only: the first one's goes into the main hand, the second one's replaces the pistol.
+            // Day 0's crate offers hand weapons for the main hand.
             RollCrateOffers(wave, crate.kind != CrateKind.Afternoon);
             V3WorldAudio.Instance?.Play(ArenaWorldCue.WeaponRepair, crate.position, .8f);
             if (crateOffers.Count == 0)

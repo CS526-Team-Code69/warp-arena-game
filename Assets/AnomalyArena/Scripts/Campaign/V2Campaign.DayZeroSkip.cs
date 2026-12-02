@@ -106,7 +106,7 @@ namespace AnomalyArena
             tutStep = tutLastDone = TutorialStep.Done;
             tutForced = false; tutNext = null;
             tutGrunts.Clear();
-            tutOre = tutSecondOre = null;
+            tutOre = null;
             DismissStragglers(); // the walk's monsters leave without a kill or a drop
             ClearNight(false);   // the walk's ore, and any mining under way
             ClearPickups();      // the energy on the ground: DayZeroMakeUp counts only what was picked up
