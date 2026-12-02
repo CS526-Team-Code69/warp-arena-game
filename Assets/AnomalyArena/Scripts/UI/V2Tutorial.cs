@@ -88,7 +88,7 @@ namespace AnomalyArena
                     ArenaText.Pair($"用 {ArenaKeys.MoveKeys} 朝闪动的标记走。先练习瞄准，再沿路找矿石和武器箱。", $"Move toward the pulsing marker with {ArenaKeys.MoveKeys}. Practice aiming with your pistol, then follow the trail to the ore and weapon crate."),
                     () => new MoveSprintDemo()),
                 (ArenaText.Pair("路上的第一战", "FIRST FIGHT"),
-                    ArenaText.Pair($"按 {ArenaKeys.InteractKey} 开武器箱。鼠标瞄准，左键开火，右键换武器。被打中的怪物会转头冲你来。", $"Open a crate with {ArenaKeys.InteractKey}. Aim with the mouse, fire with left click and swap with right click. Monsters you hit turn and charge you."),
+                    ArenaText.Pair($"按 {ArenaKeys.InteractKey} 开武器箱。鼠标瞄准，左键开火，右键换武器。", $"Open a crate with {ArenaKeys.InteractKey}. Aim with the mouse, fire with left click and swap with right click."),
                     () => new FireDemo()),
                 (ArenaText.Pair("第一次回基地", "BACK AT BASE"),
                     ArenaText.Pair($"在基地门口按 {ArenaKeys.InteractKey} 进整备页，用合金升级武器，用异星能量学技能。在飞船旁按同一个键修船、造矿灯。", $"Press {ArenaKeys.InteractKey} at the door for the workshop. Spend alloy on weapons and alien energy on skills. Use the same key beside the ship to repair it or craft lamps."),

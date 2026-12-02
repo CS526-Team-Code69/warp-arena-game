@@ -11,7 +11,7 @@ namespace AnomalyArena
     /// <summary>Day 0's taught steps in order (implementation spec 2026-11-10, section A), then the two of the tutorial night. Switch
     /// (the right button, taught the second time a crate is opened) and TryWeapon (the first crate's weapon tried out between the crate
     /// and the sprint) were added after them and stand last so the others keep their numbers.</summary>
-    public enum TutorialStep { None, Move, Fire, Mine, Crate, Sprint, Fight, Collect, SecondCrate, Lamp, DarkMatter, Done, Switch, TryWeapon }
+    public enum TutorialStep { None, Move, Fire, Mine, Crate, Sprint, Fight, Collect, Homeward, Lamp, DarkMatter, Done, Switch, TryWeapon }
 
     /// <summary>
     /// The rules of the forced spotlight tutorial, apart from the scene so they can be tested: which inputs a step lets through, what has

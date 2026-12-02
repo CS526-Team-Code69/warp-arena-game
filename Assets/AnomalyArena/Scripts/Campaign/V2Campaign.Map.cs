@@ -16,7 +16,7 @@ namespace AnomalyArena
         // Open ground round the campaign's places, in cells (level geometry, not balance numbers).
         const float BaseClearRadius = 22f, ShipClearRadius = 12f, CrashClearRadius = 10f, RouteHalfWidth = 7f, CornerClearRadius = 10f;
         const float NightClusterClearRadius = 7f, HoleClearance = 9f, HoleBandHalfWidth = 4f;
-        // Day 0's glowing corner (V2Campaign.TutorialCorner, read by V2Campaign.Story.cs) keeps its ground open, and so does the place the
+        // The old Day 0 corner keeps its ground open, and so does the place the
         // first version of the tutorial put it: this far east of the crash site, south at 55% of the map's half depth.
         const float TutorialCornerEastOfCrash = 20f, FirstCornerDepthShare = .55f;
         const int MinMapCells = 40;
@@ -56,7 +56,6 @@ namespace AnomalyArena
             Vector2 holeAt = HoleSpot(rng, hw, hh);
             Vector2 home = new(BaseCentre.x, BaseCentre.z), ship = new(ShipCentre.x, ShipCentre.z);
             Vector2 crash = new(CrashSite.x, CrashSite.z);
-            Vector2 corner = new(TutorialCorner.x, TutorialCorner.z);
             Vector2 firstCorner = new(crash.x + TutorialCornerEastOfCrash, -hh * FirstCornerDepthShare);
             var plan = new CampaignTerrain.Plan
             {
@@ -68,8 +67,6 @@ namespace AnomalyArena
             plan.keep.Add(CampaignTerrain.Keep.Circle(crash, CrashClearRadius));
             // Day 0: the walk right from the crash site to the base door, the sprint down to the glowing corner, the first night's cluster.
             plan.keep.Add(CampaignTerrain.Keep.Band(crash, home, RouteHalfWidth));
-            plan.keep.Add(CampaignTerrain.Keep.Circle(corner, CornerClearRadius));
-            plan.keep.Add(CampaignTerrain.Keep.Band(corner, new Vector2(corner.x, crash.y), RouteHalfWidth * .8f));
             plan.keep.Add(CampaignTerrain.Keep.Circle(firstCorner, CornerClearRadius));
             plan.keep.Add(CampaignTerrain.Keep.Band(firstCorner, new Vector2(firstCorner.x, crash.y), RouteHalfWidth * .8f));
             plan.keep.Add(CampaignTerrain.Keep.Circle(home + new Vector2(18f, -9f), NightClusterClearRadius));

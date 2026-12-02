@@ -367,9 +367,9 @@ public static class V2CampaignCheck
                     Vector3 from = gm.player.Position;
                     Teleport(gm, Query.Flat(goal - from).magnitude > 2.5f ? goal + Query.Flat(from - goal).normalized * 1.5f : goal);
                     // E opens a weapon crate once the player stands by it (the first one only after its spotlight is up).
-                    if (campaign.CratesOnMap > 0 && teach is TutorialStep.Crate or TutorialStep.SecondCrate)
+                    if (campaign.CratesOnMap > 0 && teach == TutorialStep.Crate)
                     {
-                        if (teach == TutorialStep.Crate && campaign.TutorialStepForced) Shot("03c-spotlight-Crate");
+                        if (campaign.TutorialStepForced) Shot("03c-spotlight-Crate");
                         campaign.debugPressE = true;
                     }
                 }

@@ -553,7 +553,7 @@ namespace AnomalyArena
         // sits at the map's west edge but where it sat on the classic arena: 81 cells west of the base (the classic half width 90, less 9),
         // with the glowing corner 20 cells east of it and 33 south of the base (55% of the classic half depth 60). The tutorial's walk, its
         // markers (14 and 40 cells east of the crash site) and its fight keep their places and their length.
-        const float CrashDistance = 81f, TutorialCornerEast = 20f, TutorialCornerSouth = 33f;
+        const float CrashDistance = 81f;
         Vector3 CrashSite => BaseCentre + Vector3.left * Mathf.Min(CrashDistance, Mathf.Max(10f, MapHalfSize.x - 9f));
 
         /// <summary>An auto weapon sits in one of the auto slots.</summary>
@@ -676,7 +676,5 @@ namespace AnomalyArena
             at = mining != null ? mining.position : default;
             return mining != null;
         }
-        /// <summary>The glowing corner of the tutorial's first ore: south-east of the crash site, on the way to the base.</summary>
-        Vector3 TutorialCorner => new(CrashSite.x + TutorialCornerEast, 0f, BaseCentre.z - Mathf.Min(TutorialCornerSouth, Mathf.Max(4f, MapHalfSize.y - 6f)));
     }
 }

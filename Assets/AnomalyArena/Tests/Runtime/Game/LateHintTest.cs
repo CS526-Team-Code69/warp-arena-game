@@ -10,9 +10,9 @@ using Object = UnityEngine.Object;
 
 namespace AnomalyArena
 {
-    /// <summary>The story's hints round the weapons (V2Campaign.Tutorial.cs). Day 0's firing step counts its shots in the goal, "(1/3)".
+    /// <summary>The story's hints round the weapons (V2Campaign.Tutorial.cs). Day 0's firing step counts its shots in the goal, "(1/1)".
     /// A hand weapon taken from an afternoon crate is tried out with a hint of a later day: while the weapon is not the hand in use it
-    /// asks for the right button, then for two shots of it, and it goes once they are fired; like every hint after Day 0 it shows only
+    /// asks for the right button, then for one shot, and it goes once the weapon fires; like every hint after Day 0 it shows only
     /// its circle and its tip and leaves the screen undimmed. The afternoon is opened with the campaign's own call for checks, so no
     /// morning is played, and the crate is opened with the campaign's stand-in for the E key.</summary>
     [TestFixture]
@@ -31,7 +31,7 @@ namespace AnomalyArena
             await Until(() => campaign.TutorialStepNow == TutorialStep.Fire && campaign.TutorialStepForced, 20f, "the firing step is taught");
             var goal = Object.FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(t => t.name == "Objective");
             int need = campaign.rules.tutorialShots;
-            string Words(int done) => ArenaText.Pair($"用小手枪开 {need} 枪，朝哪打都行（{done}/{need}）", $"Fire the pistol {need} times, in any direction ({done}/{need})");
+            string Words(int done) => ArenaText.Pair($"用小手枪开 {need} 枪，朝哪打都行（{done}/{need}）", $"Fire the pistol in any direction ({done}/{need})");
             await Until(() => goal.text.Contains(Words(0)), 3f, "the goal starts with none of the shots fired");
 
             var pistol = game.runWeapons.Active;
@@ -48,7 +48,7 @@ namespace AnomalyArena
         }
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(120000)]
-        public async Task AfternoonCrateWeapon_TheHintAsksForTheRightButtonThenTwoShots_AndLeavesTheScreenUndimmed()
+        public async Task AfternoonCrateWeapon_TheHintAsksForTheRightButtonThenOneShot_AndLeavesTheScreenUndimmed()
         {
             var (game, campaign) = await StartStory();
             campaign.DebugBeginAfternoon(1);
@@ -95,16 +95,10 @@ namespace AnomalyArena
             Assert.That(campaign.LateHintNow, Is.EqualTo("TryWeapon"), "the same hint goes on");
 
             // A shot sets the weapon's cooldown to its full interval, and the hint watches for that jump. The crate's weapon is any hand
-            // anomaly weapon, and some fire only on release or after a charge, so the test stands in for two shots by raising the cooldown.
-            for (int shot = 1; shot <= 2; shot++)
-            {
-                Assert.That(campaign.LateHintNow, Is.EqualTo("TryWeapon"), $"still up before shot {shot}");
-                weapon.cooldown += 5f;
-                await Awaitable.NextFrameAsync();
-                await Awaitable.NextFrameAsync();
-            }
+            // anomaly weapon, and some fire only on release or after a charge, so the test stands in for one shot by raising the cooldown.
+            weapon.cooldown += 5f;
 
-            await Until(() => campaign.LateHintNow == "None", 3f, "two shots of the new weapon end the hint");
+            await Until(() => campaign.LateHintNow == "None", 3f, "one shot of the new weapon ends the hint");
         }
 
         /// <summary>Whether the campaign's spotlight dims the screen round its circle (V2Spotlight keeps it in a private field).</summary>
