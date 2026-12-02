@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using UnityEditor;
-using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
@@ -11,7 +10,7 @@ namespace AnomalyArena.EditorTools
 {
     /// <summary>
     /// 2026-10-21 document alignment: wires the generated sound takes into the saved V3WorldAudio bank of every arena scene,
-    /// assigns the new VFX sprites, the energy orb texture and the Crit stat icon, and builds the Chanter's generated model.
+    /// and assigns the new VFX sprites, the energy orb texture and the Crit stat icon.
     /// Everything goes through the native authoring API; nothing is created at runtime. Safe to run again.
     /// </summary>
     public static class InstallV5AudioAndArt
@@ -24,12 +23,6 @@ namespace AnomalyArena.EditorTools
         const string VfxFolder = "Assets/AnomalyArena/Art/V4/VFX/Textures/";
         const string IconFolder = "Assets/AnomalyArena/Art/V2/Textures/";
         const string ArtSetPath = "Assets/AnomalyArena/Art/V2/V2ArtSet.asset";
-        const string ChanterSourceFbx = "Assets/AnomalyArena/Art/V3/Enemies/Chanter/Chanter-source.fbx";
-        const string ChanterTextureFolder = "Assets/AnomalyArena/Art/V3/Enemies/Chanter/Textures/";
-        const string ChanterModelFolder = "Assets/AnomalyArena/Art/V3/EnemyModels/Generated/Enemy_Chanter/";
-        const string WardenModelFolder = "Assets/AnomalyArena/Art/V3/EnemyModels/Generated/Enemy_Warden/";
-        const string ChanterPrefabPath = "Assets/AnomalyArena/V2/Prefabs/Chanter.prefab";
-        const float ChanterPresentationHeight = 2.1f;
 
         // Cue → generated take (see work/art-plans/v5-doc-align-sfx-plan.json and the receipt next to the files).
         static readonly (ArenaWorldCue cue, string file, float gain, float interval, int concurrent)[] Takes =
@@ -124,114 +117,6 @@ namespace AnomalyArena.EditorTools
             Reopen(open);
             AssetDatabase.SaveAssets();
             Debug.Log(log.ToString());
-        }
-
-        [MenuItem("Anomaly Arena/V5/Install Chanter Model")]
-        public static void InstallChanterModel()
-        {
-            if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play first.");
-            var log = new StringBuilder("V5 Chanter model:\n");
-            var source = AssetDatabase.LoadAssetAtPath<GameObject>(ChanterSourceFbx);
-            if (!source) throw new InvalidOperationException("Missing " + ChanterSourceFbx);
-            if (AssetImporter.GetAtPath(ChanterSourceFbx) is ModelImporter importer && (importer.animationType != ModelImporterAnimationType.None || importer.materialImportMode != ModelImporterMaterialImportMode.None))
-            {
-                // The provider mesh is unrigged; materials are authored here, not imported.
-                importer.animationType = ModelImporterAnimationType.None;
-                importer.materialImportMode = ModelImporterMaterialImportMode.None;
-                importer.SaveAndReimport();
-                source = AssetDatabase.LoadAssetAtPath<GameObject>(ChanterSourceFbx);
-            }
-            if (!AssetDatabase.IsValidFolder(ChanterModelFolder.TrimEnd('/'))) AssetDatabase.CreateFolder(Path.GetDirectoryName(ChanterModelFolder.TrimEnd('/')).Replace('\\', '/'), "Enemy_Chanter");
-
-            // Material: the Warden's PBR template with the Chanter maps.
-            string materialPath = ChanterModelFolder + "PBR_0.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
-            if (!material)
-            {
-                var template = AssetDatabase.LoadAssetAtPath<Material>(WardenModelFolder + "PBR_0.mat");
-                material = template ? new Material(template) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(material, materialPath);
-            }
-            SetTexture(material, "_BaseMap", ChanterTextureFolder + "texture_0_base_color.png");
-            SetTexture(material, "_BumpMap", ChanterTextureFolder + "texture_0_normal.png", normal: true);
-            SetTexture(material, "_MetallicGlossMap", ChanterModelFolder + "MetallicSmoothness_0.png");
-            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 1f);
-            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 1f);
-            material.EnableKeyword("_NORMALMAP"); material.EnableKeyword("_METALLICSPECGLOSSMAP");
-            EditorUtility.SetDirty(material);
-
-            // Model prefab: "Model" root holding the FBX instance, like the other generated enemies.
-            string modelPrefabPath = ChanterModelFolder + "Model.prefab";
-            var modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(modelPrefabPath);
-            if (!modelPrefab)
-            {
-                var root = new GameObject("Model");
-                var instance = (GameObject)PrefabUtility.InstantiatePrefab(source);
-                instance.transform.SetParent(root.transform, false);
-                foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
-                {
-                    var materials = renderer.sharedMaterials;
-                    for (int i = 0; i < materials.Length; i++) materials[i] = material;
-                    renderer.sharedMaterials = materials;
-                }
-                var animator = root.AddComponent<Animator>();
-                string controllerPath = ChanterModelFolder + "MovementCombat.controller";
-                if (!AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath)) AssetDatabase.CopyAsset(WardenModelFolder + "MovementCombat.controller", controllerPath);
-                animator.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
-                animator.applyRootMotion = false;
-                modelPrefab = PrefabUtility.SaveAsPrefabAsset(root, modelPrefabPath);
-                UnityEngine.Object.DestroyImmediate(root);
-                log.Append("  model prefab created\n");
-            }
-
-            // Chanter prefab variant: keep the inherited Warden model (disabled) and present the generated Chanter mesh instead.
-            var prefabRoot = PrefabUtility.LoadPrefabContents(ChanterPrefabPath);
-            try
-            {
-                var presentation = prefabRoot.GetComponent<V2ModelPresentation>();
-                if (!presentation) throw new InvalidOperationException("Chanter prefab has no V2ModelPresentation");
-                Transform parent = presentation.modelRoot ? presentation.modelRoot.parent : prefabRoot.transform;
-                if (presentation.modelRoot && presentation.modelRoot.name != "ChanterModel") presentation.modelRoot.gameObject.SetActive(false);
-                var existing = parent.Find("ChanterModel");
-                GameObject model = existing ? existing.gameObject : null;
-                if (!model)
-                {
-                    model = (GameObject)PrefabUtility.InstantiatePrefab(modelPrefab, prefabRoot.scene);
-                    model.name = "ChanterModel";
-                    model.transform.SetParent(parent, false);
-                }
-                var renderers = model.GetComponentsInChildren<Renderer>(true);
-                var bounds = new Bounds(model.transform.position, Vector3.zero);
-                bool any = false;
-                foreach (var r in renderers) { if (!any) { bounds = r.bounds; any = true; } else bounds.Encapsulate(r.bounds); }
-                float height = any ? Mathf.Max(.01f, bounds.size.y) : 1f;
-                float scale = ChanterPresentationHeight / height;
-                model.transform.localScale = Vector3.one * scale;
-                model.transform.localPosition = new Vector3(0f, -bounds.min.y * scale, 0f);
-                model.transform.localRotation = Quaternion.identity;
-                presentation.modelRoot = model.transform;
-                presentation.animator = model.GetComponent<Animator>();
-                presentation.modelRenderers = renderers;
-                presentation.authoredScale = model.transform.localScale;
-                presentation.authoredPosition = model.transform.localPosition;
-                PrefabUtility.SaveAsPrefabAsset(prefabRoot, ChanterPrefabPath);
-                log.Append($"  prefab: model height {height:0.##} → scale {scale:0.###}, {renderers.Length} renderers; Warden clips stay as placeholders until a local rig exists\n");
-            }
-            finally { PrefabUtility.UnloadPrefabContents(prefabRoot); }
-            AssetDatabase.SaveAssets();
-            Debug.Log(log.ToString());
-        }
-
-        static void SetTexture(Material material, string property, string path, bool normal = false)
-        {
-            if (AssetImporter.GetAtPath(path) is TextureImporter importer)
-            {
-                var wanted = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-                bool srgb = property == "_BaseMap";
-                if (importer.textureType != wanted || importer.sRGBTexture != srgb) { importer.textureType = wanted; importer.sRGBTexture = srgb; importer.SaveAndReimport(); }
-            }
-            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            if (texture && material.HasProperty(property)) material.SetTexture(property, texture);
         }
 
         static Sprite LoadSprite(string path)

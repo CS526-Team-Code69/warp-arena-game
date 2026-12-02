@@ -732,7 +732,7 @@ namespace AnomalyArena
         {
             WeaponSound(w);
             upgradeHits.Clear();
-            Vector3 origin=player.Position,dir=player.AimDirection;
+            Vector3 origin=player.Position,dir=Query.Flat(player.AimDirection);if(dir.sqrMagnitude<.0001f)return;dir.Normalize();
             bool wall=Physics.Raycast(Query.AtCastHeight(origin),dir,out var impact,range,GameManager.WallMask,QueryTriggerInteraction.Ignore);
             float first=wall?impact.distance:range;
             StreamSegment(w,origin,dir,first,hit);

@@ -773,8 +773,8 @@ namespace AnomalyArena
         {
             int side = raidSpots.TryGetValue(enemy, out var known) ? known.side : 2;
             Vector3 at = raidSpots.TryGetValue(enemy, out known) ? known.spot - SideNormal[side] * .4f + Vector3.up : BaseCentre;
-            // The day's share of the raider's own damage (CampaignRules.RaidShareOn); the repaired hull: raids hurt the base less.
-            DamageBase(side, damage * rules.RaidShareOn(Day) * RaidDamageFactor, at);
+            // The repaired hull: raids hurt the base less.
+            DamageBase(side, damage * rules.raidDamage * RaidDamageFactor, at);
         }
 
         /// <summary>A hit on one side of the base: all of it comes off the HP (the base has no shield, and no room breaks). HP at zero loses

@@ -599,7 +599,7 @@ namespace AnomalyArena
                 if(a){a.mode=AttackMode.Knife;a.targetsLeft=(w.Has(UpgradeAxis.Reach)?6:4)+(w.knifeCaught?Mathf.Max(0,upgrades.knifeCatchTargets):0);a.remaining=float.PositiveInfinity;a.ownerDamage=d.damageA;w.inFlight=true;w.knifeCaught=false;}
             }
             else if(w.form==WeaponForm.Knife){var a=AttackPool.Instance.Acquire();if(a){a.Configure(AttackMode.Hook,player,w,SpawnPoint(aim,player.radius+.2f),aim,Mathf.Max(1f,DamageScale(w)),0,range,hookExtendSpeed/StartingFormCycleFactor(w.form),0,float.PositiveInfinity);w.hookBusy=true;w.hookChainUsed=false;WeaponSound(w,WeaponAudioPhase.Launch);}}
-            else if(w.form==WeaponForm.RocketLauncher&&w.variant==0){float cycle=StartingFormCycleFactor(w.form);var strike=Field(w,AttackMode.Blast,point,damage,5,3*w.Reach,1.1f*cycle,cycle,!w.Has(UpgradeAxis.Tame));if(strike)strike.ownerDamage=d.damageA;}
+            else if(w.form==WeaponForm.RocketLauncher&&w.variant==0){float cycle=StartingFormCycleFactor(w.form);var strike=Field(w,AttackMode.Blast,point,damage,5,3*w.Reach,1.1f*cycle,cycle,!w.Has(UpgradeAxis.Tame));if(strike){strike.ownerDamage=d.damageA;RpgRocketVisual.Launch(strike,Muzzle(aim));}}
             else if(w.form==WeaponForm.RocketLauncher){dashLeft=dashRange=range;dashDirection=aim;dashWeapon=w;dashContactDamage=Mathf.Max(1f,d.damageB*DamageScale(w));dashHits.Clear();player.SetState(CharacterState.Dashing);WeaponSound(w,WeaponAudioPhase.Launch);}
             else if(w.form==WeaponForm.ScatterCannon&&w.variant==0)ScatterBlast(w,range,damage);
             else if(w.form==WeaponForm.ScatterCannon)Focus(w,aim,damage);

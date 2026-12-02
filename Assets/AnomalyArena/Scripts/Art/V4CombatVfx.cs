@@ -302,17 +302,22 @@ namespace AnomalyArena
                         // A thin ring at the true radius and a soft glow closing on the point of impact.
                         Flat(thinRing, strike.target, strike.radius * 2f * RingEdge, new Color(1f, .42f, .18f, Mathf.Lerp(.55f, 1f, strike.progress)), 0f, true);
                         Flat(softGlow, strike.target, strike.radius * 2f * Mathf.Lerp(1.4f, .7f, strike.progress), new Color(1f, .3f, .1f, Mathf.Lerp(.08f, .42f, strike.progress) * (.75f + .25f * pulse)), 0f, true);
-                        PlaceStretched(strikeRocket, position, ScreenRoll(velocity), strikeRocketLength, strikeRocketLength * .5f, Color.white);
-                        V5Vfx.I.RocketTrail(position - velocity.normalized * strikeRocketLength * .4f, -velocity.normalized);
+                        if (!RpgRocketVisual.Carries(actor))
+                        {
+                            PlaceStretched(strikeRocket, position, ScreenRoll(velocity), strikeRocketLength, strikeRocketLength * .5f, Color.white);
+                            V5Vfx.I.RocketTrail(position - velocity.normalized * strikeRocketLength * .4f, -velocity.normalized);
+                        }
                         strikes[actor] = strike;
                         continue;
                     }
                     Flat(strikeTarget, strike.target, strike.radius * 2f * Mathf.Lerp(1.6f, 1f, strike.progress),
                         new Color(1f, 1f, 1f, Mathf.Lerp(.45f, .9f, strike.progress) * (.75f + .25f * pulse)),
                         time * 60f);
-                    PlaceStretched(strikeRocket, position, ScreenRoll(velocity), strikeRocketLength,
-                        strikeRocketLength * .5f, Color.white);
-                    if (fx && time >= strike.nextSpark)
+                    bool carried = RpgRocketVisual.Carries(actor);
+                    if (!carried)
+                        PlaceStretched(strikeRocket, position, ScreenRoll(velocity), strikeRocketLength,
+                            strikeRocketLength * .5f, Color.white);
+                    if (!carried && fx && time >= strike.nextSpark)
                     {
                         strike.nextSpark = time + .035f;
                         Vector3 back = -velocity.normalized;

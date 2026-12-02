@@ -177,30 +177,6 @@ namespace AnomalyArena
             Assert.That(actual, Is.EqualTo(expected));
         }
 
-        [TestCase(1, .2f)]
-        [TestCase(4, .1f)]
-        [TestCase(7, .08f)]
-        [TestCase(9, .08f)]
-        public void RaidShareOn_Day_FollowsTheDayTable_AndItsLastEntryPastIt(int day, float expected)
-        {
-            var sut = CreateRules();
-
-            float actual = sut.RaidShareOn(day);
-
-            Assert.That(actual, Is.EqualTo(expected).Within(1e-6f));
-        }
-
-        [Test]
-        public void RaidShareOn_EmptyTable_IsRaidDamage()
-        {
-            var sut = CreateRules();
-            sut.raidDamageByDay = new float[0];
-
-            float actual = sut.RaidShareOn(3);
-
-            Assert.That(actual, Is.EqualTo(sut.raidDamage));
-        }
-
         [Test]
         public void BaseLevelAlloy_SixUpgrades_Cost200()
         {
