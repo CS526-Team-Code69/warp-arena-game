@@ -184,7 +184,13 @@ namespace AnomalyArena
         [Min(1f), Tooltip("Cells from the black hole's centre within which its hum is heard: silent this far out, growing to full at the hole's gravity ring.")] public float holeHumReach = 45f;
         [Range(0f, 1f), Tooltip("Volume of the hum at the gravity ring, times V3WorldAudio's master gain. The hum is the Nash Prophet's gravity pull loop (Resources/V5/Audio/loop-gravity), which plays at 0.116 during his pull.")] public float holeHumVolume = .15f;
         [Header("Raids")]
-        [Min(0f), Tooltip("Base damage per raider strike, as a share of that raider's attack damage. 0.15 since 2026-11-06, when every day monster became a raider (it was 0.6 for a fifth of the melee swarm).")] public float raidDamage = .15f;
+        [Min(0f), Tooltip("Base damage per raider strike, as a share of that raider's attack damage, while raidDamageByDay is empty. 0.15 since 2026-11-06, when every day monster became a raider (it was 0.6 for a fifth of the melee swarm).")] public float raidDamage = .15f;
+        [Tooltip("Days 1, 2, 3 ...: base damage per raider strike as a share of that raider's attack damage, in place of raidDamage; a day past the table takes its last entry, and an empty table keeps raidDamage. It shrinks by day because each morning brings more raiders who hit harder (8 at once on day 1, 36 on day 7) faster than the fortification the day's alloy pays for raises the base's HP: a morning nobody defends takes about 40% of the base's HP on days 1 to 3 and under a third on days 5 to 7 (work/balance-1201/base_raid_model.py).")]
+        public float[] raidDamageByDay = { .2f, .15f, .13f, .1f, .08f, .08f, .08f };
+
+        /// <summary>The share of a raider's attack damage one strike takes off the base on day (from 1): the day's raidDamageByDay entry,
+        /// the last one past the table, or raidDamage with the table empty.</summary>
+        public float RaidShareOn(int day) => Mathf.Max(0f, ByDay(raidDamageByDay, Mathf.Max(1, day), raidDamage));
 
         [Header("Player levels (bought at the Armament Bay since 2026-11-06)")]
         [Tooltip("Price of the armor upgrade to level 2 (the player's level); each later level costs playerLevelCostPerLevel more. A level gives what an XP level gives in the classic run: max HP and max energy. Kills give no XP in the campaign.")]

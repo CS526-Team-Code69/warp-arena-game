@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace AnomalyArena
@@ -12,6 +13,8 @@ namespace AnomalyArena
     /// plates (flat ones with a thin edge in whitebox), its inks and an Esc keycap on Back. An entry not met yet shows only "???".
     /// Retired weapons (WeaponRoster.IsRetired) are never offered, so they are left out.
     /// V2Hud adds it on every page but the Alpha's (BuildEdition), whose title offers only Start Game and the tutorial.
+    /// The enemy lab opens its weapons page as a weapon picker (OpenWeaponPicker): every weapon shows as met, with its picture, its name
+    /// and a button for each anomaly that equips it; its list also scrolls by a press and drag anywhere on it.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class ArenaCodex : MonoBehaviour
@@ -36,6 +39,14 @@ namespace AnomalyArena
         V2Hud hud;
         GameObject root, overlay;
         RectTransform list, viewportRect;
+        Canvas rootCanvas;
+        ListScroll scroll;
+        float listWheel;
+        // The picker's drag: a press on the list, whether it has moved past the drag threshold (then it picks nothing), the pointer's
+        // height at the press and last frame, and the list's speed for the glide after the release.
+        bool dragging, dragMoved;
+        float dragStartY, dragLastY, dragSpeed;
+        const float PickerWheel = 40f;
         Text title, count;
         Image header;
         Font font;
@@ -44,8 +55,14 @@ namespace AnomalyArena
         readonly Dictionary<Page, (V5Plate plate, Text label)> tabs = new();
         // Every label whose words do not depend on the page, with its words, so a change of language writes them again.
         readonly List<(Text label, Func<string> words)> fixedLabels = new();
+        // The enemy lab's weapon picker (OpenWeaponPicker): what a click on an anomaly does and which anomalies are held now; null otherwise.
+        Action<WeaponForm, int> pick;
+        Func<WeaponForm, int, bool> held;
 
         public bool IsOpen => root && root.activeSelf;
+
+        /// <summary>Open as the enemy lab's weapon picker.</summary>
+        public bool PickingWeapon => IsOpen && pick != null;
 
         /// <summary>The collection is open, or was closed this frame: the Esc that closed it must not also resume a paused run or
         /// leave the title's map pick (as ArenaSettingsPanel.HoldsInput).</summary>
@@ -72,6 +89,7 @@ namespace AnomalyArena
                 Relabel();
                 if (IsOpen) Show(page);
             }
+            if (PickingWeapon) DragList();
             if (IsOpen && UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true) Close();
         }
 
@@ -122,6 +140,7 @@ namespace AnomalyArena
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 28000;
+            rootCanvas = canvas;
             var scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1440f, 810f);
@@ -154,7 +173,7 @@ namespace AnomalyArena
             tabs[Page.Skills] = AddTab("Skills", () => ArenaText.Pair("技能", "Skills"), 1, () => Show(Page.Skills));
             tabs[Page.Monsters] = AddTab("Monsters", () => ArenaText.Pair("怪物", "Monsters"), 2, () => Show(Page.Monsters));
 
-            var viewport = Node("Viewport", overlay.transform, typeof(Image), typeof(Mask), typeof(ScrollRect));
+            var viewport = Node("Viewport", overlay.transform, typeof(Image), typeof(Mask), typeof(ListScroll));
             viewportRect = (RectTransform)viewport.transform;
             viewportRect.anchorMin = Vector2.zero; viewportRect.anchorMax = Vector2.one;
             viewportRect.offsetMin = new Vector2(Margin, 36f); viewportRect.offsetMax = new Vector2(-Margin, -220f);
@@ -167,9 +186,55 @@ namespace AnomalyArena
             var layout = content.GetComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(18, 18, 18, 18); layout.spacing = 12; layout.childForceExpandHeight = false; layout.childControlHeight = true;
             content.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var scroll = viewport.GetComponent<ScrollRect>();
+            scroll = viewport.GetComponent<ListScroll>();
             scroll.viewport = (RectTransform)viewport.transform; scroll.content = list; scroll.horizontal = false; scroll.movementType = ScrollRect.MovementType.Clamped;
+            listWheel = scroll.scrollSensitivity;
             root.SetActive(false);
+        }
+
+        /// <summary>The list's ScrollRect. In the lab's picker the list's drag is DragList's, so the event system's drag does nothing
+        /// here (it still keeps a drag from clicking a button); the wheel and the glide after a release stay the ScrollRect's.</summary>
+        sealed class ListScroll : ScrollRect
+        {
+            public bool byHand;
+            public override void OnInitializePotentialDrag(PointerEventData eventData) { if (!byHand) base.OnInitializePotentialDrag(eventData); }
+            public override void OnBeginDrag(PointerEventData eventData) { if (!byHand) base.OnBeginDrag(eventData); }
+            public override void OnDrag(PointerEventData eventData) { if (!byHand) base.OnDrag(eventData); }
+            public override void OnEndDrag(PointerEventData eventData) { if (!byHand) base.OnEndDrag(eventData); }
+        }
+
+        /// <summary>The picker's list follows a press and drag anywhere on it (on a button too) and glides on after the release
+        /// (ScrollRect's inertia), so every weapon can be reached at any window size. A press that turned into a drag picks nothing.</summary>
+        void DragList()
+        {
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse == null || !scroll) return;
+            Vector2 pointer = mouse.position.ReadValue();
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                dragging = RectTransformUtility.RectangleContainsScreenPoint(viewportRect, pointer, null);
+                dragMoved = false;
+                dragStartY = dragLastY = pointer.y;
+                dragSpeed = 0f;
+                if (dragging) scroll.StopMovement();
+                return;
+            }
+            if (!dragging) return;
+            if (!mouse.leftButton.isPressed)
+            {
+                dragging = false;
+                if (dragMoved) scroll.velocity = new Vector2(0f, dragSpeed);
+                return;
+            }
+            float step = (pointer.y - dragLastY) / Mathf.Max(.01f, rootCanvas ? rootCanvas.scaleFactor : 1f);
+            dragLastY = pointer.y;
+            if (!dragMoved && Mathf.Abs(pointer.y - dragStartY) < (EventSystem.current ? EventSystem.current.pixelDragThreshold : 10)) return;
+            dragMoved = true;
+            var at = list.anchoredPosition;
+            at.y = Mathf.Clamp(at.y + step, 0f, Mathf.Max(0f, list.rect.height - viewportRect.rect.height));
+            list.anchoredPosition = at;
+            float dt = Mathf.Max(.0001f, Time.unscaledDeltaTime);
+            dragSpeed = Mathf.Lerp(dragSpeed, step / dt, Mathf.Clamp01(dt * 10f));
         }
 
         void OnDestroy()
@@ -179,9 +244,31 @@ namespace AnomalyArena
 
         public void Open()
         {
+            pick = null;
+            held = null;
+            Present();
+        }
+
+        /// <summary>The enemy lab's weapon picker (EnemyLab): the weapons page with every weapon listed as met and both of its anomalies
+        /// written out, each anomaly with a button that closes the page and hands it to choose (inHand marks the ones held now). The tabs
+        /// are hidden, and nothing is written to the collection.</summary>
+        public void OpenWeaponPicker(Action<WeaponForm, int> choose, Func<WeaponForm, int, bool> inHand)
+        {
+            pick = choose;
+            held = inHand;
+            page = Page.Weapons;
+            Present();
+        }
+
+        void Present()
+        {
             if (!root) return;
             shown = this;
             root.SetActive(true);
+            // The picker scrolls by hand (DragList) and with a wheel step the other lists of the game use; the collection keeps its own.
+            scroll.byHand = pick != null;
+            scroll.scrollSensitivity = pick != null ? PickerWheel : listWheel;
+            dragging = dragMoved = false;
             // The art can only be switched on the title, so the page takes the look of the art on show when it opens.
             DressPlate(header, Art.Enabled, 16f, true);
             Canvas.ForceUpdateCanvases(); // the list's width is known before its entries are written
@@ -189,12 +276,16 @@ namespace AnomalyArena
             V2Audio.Instance?.PlayUI(ArenaUiSound.Confirm);
         }
 
-        public void Close()
+        public void Close() => Hide(ArenaUiSound.Cancel);
+
+        void Hide(ArenaUiSound sound)
         {
             if (!IsOpen) return;
             root.SetActive(false);
             closedFrame = Time.frameCount;
-            V2Audio.Instance?.PlayUI(ArenaUiSound.Cancel);
+            pick = null;
+            held = null;
+            V2Audio.Instance?.PlayUI(sound);
         }
 
         void Show(Page selected)
@@ -204,20 +295,24 @@ namespace AnomalyArena
             foreach (var (tab, (plate, label)) in tabs)
             {
                 if (!plate) continue;
+                plate.gameObject.SetActive(pick == null); // the picker shows the weapons alone
                 plate.Chosen = tab == page;
                 label.color = tab == page ? V5TitleKit.Chosen : V5TitleKit.Ink2;
             }
-            title.text = ArenaText.Pair("图鉴", "Collection");
+            title.text = pick != null ? ArenaText.Pair("武器实验室 · 选择武器", "Weapon lab · choose a weapon") : ArenaText.Pair("图鉴", "Collection");
             int found = 0, total = 0;
             switch (page)
             {
                 case Page.Weapons:
                     foreach (var form in ListedWeapons())
                     {
-                        bool met = ArenaCodexProgress.WeaponDiscovered(form);
+                        // The lab's picker counts every weapon as met.
+                        bool met = pick != null || ArenaCodexProgress.WeaponDiscovered(form);
                         total++; if (met) found++;
-                        AddEntry(met, ArenaTerms.WeaponForm(form), met ? WeaponDetail(form) : "",
+                        // The picker's entry is its picture, its name and its anomalies' buttons; the lab's panel explains the weapon picked.
+                        var row = AddEntry(met, ArenaTerms.WeaponForm(form), pick == null && met ? WeaponDetail(form) : "",
                             Art.Enabled ? SpriteAt(hud.art ? hud.art.weaponSprites : null, (int)form) : WhiteboxIcons.Weapon((int)form));
+                        if (pick != null) AddPicks(row, form);
                     }
                     break;
                 case Page.Skills:
@@ -239,8 +334,9 @@ namespace AnomalyArena
                     }
                     break;
             }
-            count.text = ArenaText.Pair($"已发现 <color=#ECE7DC>{found}</color> / <color=#ECE7DC>{total}</color>",
-                $"Found <color=#ECE7DC>{found}</color> / <color=#ECE7DC>{total}</color>");
+            count.text = pick != null ? ArenaText.Pair("点一种异常形态即可装备", "Click an anomaly to equip it")
+                : ArenaText.Pair($"已发现 <color=#ECE7DC>{found}</color> / <color=#ECE7DC>{total}</color>",
+                    $"Found <color=#ECE7DC>{found}</color> / <color=#ECE7DC>{total}</color>");
             list.anchoredPosition = Vector2.zero;
         }
 
@@ -265,6 +361,37 @@ namespace AnomalyArena
             }
             if (missing > 0) lines.Add(MissingAnomalies(missing));
             return string.Join("\n", lines);
+        }
+
+        /// <summary>The picker's buttons on a weapon's row, under its name: one for each anomaly (the Pistol's one attack), orange while
+        /// it is held. A click closes the picker and equips it.</summary>
+        void AddPicks(GameObject row, WeaponForm form)
+        {
+            int count = RunWeapon.IsAnomalousForm(form) ? 2 : 1;
+            for (int variant = 0; variant < count; variant++)
+            {
+                int chosen = variant;
+                var plate = V5Plate.Make(row.transform, $"Pick.{form}.{variant}", V5Plate.Look.Plate, 9f, () => Pick(form, chosen));
+                plate.Place(128f + variant * 158f, 60f, 150f, 42f);
+                bool inHand = held != null && held(form, variant);
+                plate.Chosen = inHand;
+                var label = Label("PickLabel", plate.transform, 16, TextAnchor.MiddleCenter);
+                Stretch(label.rectTransform);
+                label.rectTransform.offsetMin = new Vector2(6f, 0f);
+                label.rectTransform.offsetMax = new Vector2(-6f, 0f);
+                label.horizontalOverflow = HorizontalWrapMode.Wrap;
+                label.fontStyle = FontStyle.Bold;
+                label.text = ArenaTerms.WeaponAnomaly(form, variant);
+                label.color = inHand ? V5TitleKit.Chosen : V5TitleKit.Ink;
+            }
+        }
+
+        void Pick(WeaponForm form, int variant)
+        {
+            if (dragMoved) return; // the press scrolled the list
+            var choose = pick;
+            Hide(ArenaUiSound.Confirm);
+            choose?.Invoke(form, variant);
         }
 
         /// <summary>The anomalies of a weapon that have turned up (RunWeapons.Reveal keeps them), each by name with how it fights and its
@@ -369,7 +496,7 @@ namespace AnomalyArena
             return false;
         }
 
-        void AddEntry(bool found, string entryName, string detail, Sprite sprite, Color? blockColour = null)
+        GameObject AddEntry(bool found, string entryName, string detail, Sprite sprite, Color? blockColour = null)
         {
             var row = Node("Entry", list, typeof(Image), typeof(LayoutElement));
             // A plate of the title's, darker for an entry not met yet.
@@ -390,6 +517,7 @@ namespace AnomalyArena
             body.color = V5TitleKit.Ink2;
             // A longer entry (two anomalies, a long skill) grows to fit its words.
             row.GetComponent<LayoutElement>().preferredHeight = Mathf.Max(116f, body.preferredHeight + 36f);
+            return row;
         }
 
         /// <summary>A monster's picture in the art set, if it has one.</summary>

@@ -8,7 +8,7 @@ namespace AnomalyArena
     /// texel (192 x 108, refreshed 30 times a second, bilinear-scaled to the screen). Light circles cut it away. A lamp's light and the
     /// base's are flat discs: evenly lit up to their radius (where the campaign draws a ring on the ground), with only a dim band past it,
     /// so what looks lit is lit. Nothing is painted over lit ground: there the scene shows as its own lights light it, so no film lies
-    /// over it. The player's glow and the glints of nodes and shadow eyes fade softly. Regions crowded with shadows are a
+    /// over it. The player's glow and the glints of nodes fade softly. Regions crowded with shadows are a
     /// little darker. It needs no shader, so it behaves the same in the editor and on the web. The void trial lies off
     /// the map, where no night falls: while it runs the darkness is not drawn (since 2026-11-06, when the trial opened in the campaign).
     /// </summary>

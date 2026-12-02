@@ -162,6 +162,22 @@ namespace AnomalyArena
             if(slot<0||slot>=Auto.Length||!RunWeapon.IsAutoForm(form))return null;
             var old=Auto[slot];Auto[slot]=CreateWeapon(form,UnityEngine.Random.Range(0,2),1);return old;
         }
+        /// <summary>The enemy lab's weapon picker (EnemyLab.Equip): a weapon of this form and anomaly at Mk 1 with a full clip, known at
+        /// once so nothing is written to the collection, put into the hand in use (a hand weapon) or an auto slot (an auto weapon: the one
+        /// holding its form, else the first empty one, else the first). What the weapons had going (shots in the air, a hook, a rocket
+        /// flight, a charge) ends first, so the new weapon starts clean. Null while a void trial holds the battlefield's weapons.</summary>
+        public RunWeapon LabEquip(WeaponForm form,int variant)
+        {
+            if(trialWeaponStates.Count>0)return null;
+            ClearWaveEffects();
+            var w=CreateWeapon(form,variant,1);
+            // CreateWeapon makes every Energy Ring a Deflect until the energy bar is unlocked; the lab takes the anomaly it asks for.
+            if(w.IsAnomalous)w.variant=Mathf.Clamp(variant,0,1);
+            w.rounds=ClipSize(w.form,w.variant);w.revealed=true;w.mk=1;
+            if(!w.IsAuto){Hand[ActiveIndex]=w;return w;}
+            int slot=Array.FindIndex(Auto,x=>x!=null&&x.form==form);if(slot<0)slot=Array.FindIndex(Auto,x=>x==null);
+            Auto[Mathf.Max(0,slot)]=w;return w;
+        }
         /// <summary>The weapon is in one of the hand or auto slots.</summary>
         public bool Holds(RunWeapon w)=>w!=null&&(Array.IndexOf(Hand,w)>=0||Array.IndexOf(Auto,w)>=0);
         RunWeapon Roll(WeaponForm form,int wave)

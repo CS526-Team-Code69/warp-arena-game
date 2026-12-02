@@ -60,8 +60,8 @@ namespace AnomalyArena
         public float fodderSeconds = .375f;
         [Tooltip("EnemyKind order (14 kinds, Chanter last). Seconds to kill an ordinary monster, at the day's reference DPS (the game's own ratios between kinds). The plain melee monster, the Skitter and the Splitter take .375 s; the Brute and the Spitter twice that, so the Brute is the one to deal with first and a far Spitter falls in a few shots. The boss entries are not read.")]
         public float[] functionSeconds = { .375f, .75f, .375f, .75f, 1.96f, 1.31f, 1.88f, .375f, 2.45f, 2.29f, 1.15f, 0f, 0f, 1.88f };
-        [Tooltip("EnemyKind order (14 kinds, Chanter last). Seconds to kill an elite, at the day's reference DPS (the game's own ratios, averaging 6 s). Only the specials become elites; the other entries are not read.")]
-        public float[] eliteSeconds = { 6f, 6f, 6f, 6f, 6.21f, 5.38f, 6f, 6f, 6.62f, 6.62f, 4.97f, 0f, 0f, 6.21f };
+        [Tooltip("EnemyKind order (14 kinds, Chanter last). Seconds to kill an elite, at the day's reference DPS (the game's own ratios, averaging 6 s; the Spire 4.5 s, since it cannot be moved, slammed or fed to a hole, so damage alone fells it). Only the specials become elites; the other entries are not read.")]
+        public float[] eliteSeconds = { 6f, 6f, 6f, 6f, 6.21f, 5.38f, 6f, 6f, 4.5f, 6.62f, 4.97f, 0f, 0f, 6.21f };
 
         [Header("Each day's monster damage")]
         [Tooltip("Days 1, 2, 3 ...: every monster's attack damage is its definition's times this (an elite's x1.5 on top, WaveManager.enemyDamageScale over all), in place of the classic wave's damage growth; a day past the table takes its last entry and day 0 takes day 1's. It eases in as p(d) = p1 + (p7 - p1) x ((d - 1) / 6)^2 with p1 = .6 and p7 = 1.25, so the first days hurt little while the build and the controls are still new, and the last day hits as the definitions say. The Tyrant's fight keeps the classic factors; an empty table keeps them every day.")]

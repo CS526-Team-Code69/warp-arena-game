@@ -11,10 +11,14 @@ namespace AnomalyArena
     /// designer can edit an EnemyDefinition asset (V2/Data/Enemies) in the Inspector and feel the change at once. The panel on the
     /// right lists the kinds, the switches, the player's output and the live numbers of the selected kind. Keys: F5 spawn, F6 respawn
     /// (clear first), F7 clear, F8 player invulnerable, F9 slow motion, F10 elite, PageUp / PageDown select the kind, [ and ] step the
-    /// scale on the player's damage (PlayerOutput), whose rolling DPS and time to kill the panel shows. The Hollow is fought only in the
+    /// scale on the player's damage (PlayerOutput), whose rolling DPS and time to kill the panel shows, and , and . play as a given day.
+    /// The weapon lab (EnemyLab.Weapons.cs, the panel on the left) puts any weapon of the game in the player's hands: F4 opens and closes
+    /// the weapon picker (the collection's weapons page), F3 selects the weapon's numbers (the roster asset) in the Inspector (editor
+    /// only); the panel sets its Mk, Tame, Twist and infusion, explains it, steps its numbers and its feel while it fires, puts them back
+    /// and writes them to work/weapon-lab. The Hollow is fought only in the
     /// void trial, so spawning it enters the trial on its platform; clearing kills it and ends the trial as a win.
     /// </summary>
-    public sealed class EnemyLab : MonoBehaviour
+    public sealed partial class EnemyLab : MonoBehaviour
     {
         [Tooltip("Cells from the player, in the aim direction, where a spawned enemy appears.")] public float spawnDistance = 10f;
         [Tooltip("Spawned enemies give experience and pickups only when this is on.")] public bool rewards;
@@ -74,9 +78,17 @@ namespace AnomalyArena
         readonly List<(Text label, System.Func<string> text)> liveLabels = new();
         Enemy last;
 
-        void Start() => BuildPanel();
+        void Start()
+        {
+            BuildPanel();
+            BuildWeaponPanel();
+        }
 
-        void OnDisable() => PlayerOutput.Scale = 1f;
+        void OnDisable()
+        {
+            PlayerOutput.Scale = 1f;
+            ReleaseFireGate();
+        }
 
         void Update()
         {
@@ -111,7 +123,10 @@ namespace AnomalyArena
                 if (kb.rightBracketKey.wasPressedThisFrame) StepOutput(1);
                 if (kb.commaKey.wasPressedThisFrame) StepDay(-1);
                 if (kb.periodKey.wasPressedThisFrame) StepDay(1);
+                if (kb.f4Key.wasPressedThisFrame) TogglePicker();
+                if (kb.f3Key.wasPressedThisFrame) SelectWeaponData(WeaponData.Numbers);
             }
+            TickWeaponLab();
             RefreshPanel();
         }
 
@@ -210,9 +225,10 @@ namespace AnomalyArena
             layout.childControlHeight = true;
             layout.childControlWidth = true;
             panel.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            labPanel = panel;
             Live(MakeLabel(panel, "", 20, FontStyle.Bold), () => ArenaText.Pair("敌人实验室", "ENEMY LAB"));
-            Live(MakeLabel(panel, "", 13), () => ArenaText.Pair("F5 生成一只，F6 清场后重新生成，F7 清场，PgUp 和 PgDn 切换怪物，[ 和 ] 调整玩家输出，, 和 . 按天数模拟。",
-                "F5 spawns one, F6 clears and spawns again, F7 clears, PgUp and PgDn switch the monster, [ and ] change the player's output, and , and . play as a given day."));
+            Live(MakeLabel(panel, "", 13), () => ArenaText.Pair("F5 生成一只，F6 清场后重新生成，F7 清场，PgUp 和 PgDn 切换怪物，[ 和 ] 调整玩家输出，, 和 . 按天数模拟。F4 选择武器，F3 选中武器数值（见左边的武器实验室）。",
+                "F5 spawns one, F6 clears and spawns again, F7 clears, PgUp and PgDn switch the monster, [ and ] change the player's output, and , and . play as a given day. F4 chooses a weapon and F3 selects its numbers (the weapon lab on the left)."));
             foreach (var kind in Kinds)
             {
                 var chosen = kind;

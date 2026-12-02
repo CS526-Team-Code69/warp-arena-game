@@ -62,7 +62,7 @@ namespace AnomalyArena.EditorTools
         const float FacingAspect = 1.3f;
         // The maps the Blender step delivers are 2K; the web build caps textures at 1024 itself (WebGLBuild.MaxTextureSize).
         const int MapSize = 2048;
-        static readonly string[] Kinds = { "Grunt", "Brute", "Skitter", "Spitter", "Rammer", "Bloater", "Warden", "Splitter", "Spire", "Stomper", "Shade", "Tyrant", "Hollow" };
+        static readonly string[] Kinds = { "Grunt", "Brute", "Skitter", "Spitter", "Rammer", "Bloater", "Warden", "Splitter", "Spire", "Stomper", "Shade", "Tyrant", "Hollow", "Chanter" };
         // The player hero: only when named (-kinds PlayerV2); its own folders, extra clips and controller (see the class summary).
         const string PlayerKind = "PlayerV2";
         const string PlayerSourceFolder = "Assets/AnomalyArena/Art/V6/Player/";

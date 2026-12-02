@@ -14,6 +14,8 @@ namespace AnomalyArena
         public float fuelTankDamage = 4f, fuelTankSelfFire = 3f, fuelTankCooldown = 1.5f;
         [Min(0f), Tooltip("Stream Tame: the fuel-tank burst knocks enemies in its ring back this far (scaled by knockback stats; large enemies and elites by their own factor). Bosses are not knocked back.")]
         public float fuelTankTamePush = 4f;
+        [Min(0f), Tooltip("Stream: how far ahead of your centre, in cells, the drawn flame starts, so it leaves the gun's muzzle and not your body (the art's flames and the whitebox cone alike; never more than half the flame's reach). Only the picture moves: the burn still reaches from your centre, so an enemy touching you is hit.")]
+        public float streamDrawOffset = 1.2f;
         [Min(0f), Tooltip("Wildfire Twist: two of your fire patches whose centres are at most this far apart, with no wall between, are joined by a fire fence.")]
         public float wildfireFenceRange = 9f;
         [Min(0f), Tooltip("Wildfire Twist: half the fence width; a body whose edge comes this close to the line between the two centres is touched.")]
@@ -754,9 +756,16 @@ namespace AnomalyArena
             }
         }
 
+        /// <summary>Where the last Stream flame was drawn from, streamDrawOffset ahead of the player; its burn starts at the player (the enemy
+        /// lab and the tests read it).</summary>
+        public Vector3 StreamDrawnFrom { get; private set; }
+
         void StreamSegment(RunWeapon w,Vector3 origin,Vector3 dir,float range,float hit)
         {
-            Fx.Cone(origin,dir,range,40,w.element);
+            // The picture starts beyond the muzzle; the hit area below still starts at origin.
+            float lead=Mathf.Min(Mathf.Max(0f,upgrades.streamDrawOffset),range*.5f);
+            StreamDrawnFrom=origin+Query.Flat(dir).normalized*lead;
+            Fx.Cone(StreamDrawnFrom,dir,range-lead,40,w.element);
             foreach(var body in Combatant.All)
             {
                 if(body==player||!body.IsAlive||upgradeHits.Contains(body))continue;

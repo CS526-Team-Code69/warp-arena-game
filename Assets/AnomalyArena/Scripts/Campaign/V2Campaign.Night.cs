@@ -1302,9 +1302,7 @@ namespace AnomalyArena
                 float pulse = .25f + .2f * Mathf.Sin(node.glint * (node.kind == NodeKind.Ore ? 2.3f : 1.6f));
                 darkness.AddLight(node.position, node.kind == NodeKind.Ore ? 1f : 1.4f, node.kind == NodeKind.Core ? .9f : pulse);
             }
-            // The shadows' eyes glint faintly in the dark; one that has noticed the player shows more of itself.
-            foreach (var s in shadows)
-                if (Query.Flat(s.position - eye).sqrMagnitude <= DarknessLightReach * DarknessLightReach) darkness.AddLight(s.position, s.alert ? 1.4f : .55f, s.alert ? .55f : .28f);
+            // Shadows cut no light into the dark: outside a light only their dim eyes show (V2Campaign.Shadows.cs).
             if (regionDarkness == null || regionDarkness.Length != RegionCount) regionDarkness = new float[RegionCount];
             var extra = regionDarkness;
             for (int r = 0; r < extra.Length; r++) extra[r] = rules.crowdedDarkness * Mathf.Clamp01(ShadowsIn(r) / (float)rules.overrunShadows);

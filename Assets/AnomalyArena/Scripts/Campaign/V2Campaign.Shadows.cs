@@ -41,7 +41,10 @@ namespace AnomalyArena
 
         /// <summary>The morning's kills by region in the order they fell: the shadows those kills raise there copy their looks.</summary>
         readonly Dictionary<int, List<EnemyKind>> regionKindKills = new();
-        static readonly Color ShadowBody = new(.035f, .02f, .06f), ShadowGlow = new(.3f, .1f, .5f), ShadowEye = new(.75f, .3f, 1f);
+        // A shadow is the colour of the night outside a light: a black body with no glow. Only its two eyes show, dimly (ShadowEyeDim), so
+        // the dark gives away little until a lamp is down. ShadowEye stays the bright violet of the lamp warnings and a burning shadow.
+        static readonly Color ShadowBody = new(.008f, .008f, .016f), ShadowGlow = Color.black, ShadowEye = new(.75f, .3f, 1f),
+            ShadowEyeDim = new(.3f, .12f, .42f);
         static readonly int ShadowBaseColorId = Shader.PropertyToID("_BaseColor"), ShadowEmissionId = Shader.PropertyToID("_EmissionColor");
         static readonly int ShadowRunState = Animator.StringToHash("Base Layer.Run"), ShadowIdleState = Animator.StringToHash("Base Layer.Idle");
         // A crowd inside a lamp's light wears the lamp down this fast per shadow (lampHp is the seconds one shadow needs at rate 1).
@@ -143,7 +146,7 @@ namespace AnomalyArena
         }
 
         /// <summary>The dark double of a day monster: its whitebox look, or with the art on a copy of its model running as it ran, every
-        /// surface turned near black with a faint violet glow. False when that kind has no look to copy (the plain shadow stands in).</summary>
+        /// surface turned the night's black, with two dim eyes. False when that kind has no look to copy (the plain shadow stands in).</summary>
         bool BuildKindShadow(Transform root, EnemyKind kind, Shadow s)
         {
             if (!Art.Enabled)
@@ -182,6 +185,7 @@ namespace AnomalyArena
                 s.animator.Play(ShadowIdleState, 0, Random.value);
             }
             Darken(root);
+            AddEyes(root);
             return true;
         }
 
@@ -194,11 +198,15 @@ namespace AnomalyArena
                 var model = Instantiate(look, root);
                 StripColliders(model);
                 FitHeight(model.transform, Random.Range(1.8f, 2.2f));
+                Darken(root);
+                AddEyes(root);
             }
             else if (!Art.Enabled)
             {
                 // The whitebox table's three shadows: a tall thin one, a squat broad one, a small quick-looking one.
-                Whitebox.Build(Random.Range(0, 3) switch { 0 => "shadow.a", 1 => "shadow.b", _ => "shadow.c" }, root, "ShadowWhitebox");
+                var shape = Whitebox.Build(Random.Range(0, 3) switch { 0 => "shadow.a", 1 => "shadow.b", _ => "shadow.c" }, root, "ShadowWhitebox")
+                    .GetComponent<WhiteboxLook>();
+                if (shape) { shape.SetColour("shadow", ShadowBody); shape.SetColour("eye", ShadowEyeDim); }
             }
             else
             {
@@ -207,13 +215,13 @@ namespace AnomalyArena
                 Vector3 size = lookIndex switch { 0 => new Vector3(.75f, 1.9f, .75f), 1 => new Vector3(1.15f, 1.3f, 1.15f), _ => new Vector3(.6f, 1.2f, .6f) };
                 Color tint = lookIndex switch { 0 => new Color(.04f, .03f, .07f), 1 => new Color(.09f, .03f, .12f), _ => new Color(.02f, .05f, .09f) };
                 Box(root, "Body", new Vector3(0f, size.y * .5f, 0f), size, tint);
-                Box(root, "EyeL", new Vector3(-.15f, size.y - .3f, size.z * .5f + .01f), new Vector3(.12f, .06f, .05f), ShadowEye);
-                Box(root, "EyeR", new Vector3(.15f, size.y - .3f, size.z * .5f + .01f), new Vector3(.12f, .06f, .05f), ShadowEye);
+                Box(root, "EyeL", new Vector3(-.15f, size.y - .3f, size.z * .5f + .01f), new Vector3(.12f, .06f, .05f), ShadowEyeDim);
+                Box(root, "EyeR", new Vector3(.15f, size.y - .3f, size.z * .5f + .01f), new Vector3(.12f, .06f, .05f), ShadowEyeDim);
             }
         }
 
-        /// <summary>Turns every surface under root near black with a faint violet glow, through property blocks: the shared materials stay
-        /// as the day's monsters use them.</summary>
+        /// <summary>Turns every surface under root the night's black with no glow, through property blocks: the shared materials stay as
+        /// the day's monsters use them.</summary>
         void Darken(Transform root)
         {
             shadowBlock ??= new MaterialPropertyBlock();
@@ -228,7 +236,7 @@ namespace AnomalyArena
             }
         }
 
-        /// <summary>Two violet eyes on the front of a whitebox double, a little under its top, so that it reads as a shadow in the dark.</summary>
+        /// <summary>Two dim violet eyes on the front of a shadow, a little under its top: in the dark they are all that shows of it.</summary>
         void AddEyes(Transform root)
         {
             bool any = false;
@@ -239,8 +247,8 @@ namespace AnomalyArena
             }
             if (!any) return;
             float top = bounds.max.y - root.position.y, front = bounds.max.z - root.position.z, gap = Mathf.Clamp(bounds.extents.x * .35f, .1f, .3f);
-            Box(root, "EyeL", new Vector3(-gap, Mathf.Max(.2f, top - .3f), front + .03f), new Vector3(.2f, .1f, .06f), ShadowEye);
-            Box(root, "EyeR", new Vector3(gap, Mathf.Max(.2f, top - .3f), front + .03f), new Vector3(.2f, .1f, .06f), ShadowEye);
+            Box(root, "EyeL", new Vector3(-gap, Mathf.Max(.2f, top - .3f), front + .03f), new Vector3(.2f, .1f, .06f), ShadowEyeDim);
+            Box(root, "EyeR", new Vector3(gap, Mathf.Max(.2f, top - .3f), front + .03f), new Vector3(.2f, .1f, .06f), ShadowEyeDim);
         }
 
         void TickShadows(float dt)

@@ -106,7 +106,7 @@ namespace AnomalyArena
             [EnemyKind.Chanter] = new[] { 50, 68, 168, 366, 714, 1428, 3602 },
             [EnemyKind.Rammer] = new[] { 50, 68, 168, 366, 714, 1428, 3602 },
             [EnemyKind.Bloater] = new[] { 43, 59, 145, 317, 619, 1237, 3120 },
-            [EnemyKind.Spire] = new[] { 53, 73, 179, 391, 761, 1523, 3840 },
+            [EnemyKind.Spire] = new[] { 36, 50, 122, 266, 518, 1035, 2610 },
             [EnemyKind.Stomper] = new[] { 31, 42, 104, 228, 444, 888, 2240 },
             [EnemyKind.Shade] = new[] { 40, 55, 134, 293, 572, 1143, 2883 },
         };
