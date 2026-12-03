@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: V2CampaignRules
   m_EditorClassIdentifier: AnomalyArena::AnomalyArena.CampaignRules
   days: 7
+  crateMimicChance: 0.5
+  crateMimicFirstDaySure: 1
   wavesPerDay: 1
   waveStride: 2
   lullSeconds: 4

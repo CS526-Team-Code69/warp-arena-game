@@ -47,7 +47,7 @@ namespace AnomalyArena
             MilestoneProphet = "prophet", MilestoneVoidPurchase = "void_purchase", MilestoneVoidCrystal = "void_crystal";
         public const string HoleCheckStart = "start", HoleCheckPassed = "passed", HoleCheckFailedTimeout = "failed_timeout",
             HoleCheckFailedDeath = "failed_death", HoleCheckFailedNight = "failed_night";
-        public const string CrateLeft = "left", CrateEmpty = "empty", CrateNoRoom = "no_room";
+        public const string CrateLeft = "left", CrateEmpty = "empty", CrateNoRoom = "no_room", CrateMimic = "mimic";
 
         internal static void RaiseDayStarted(int day, bool overtime) => DayStarted?.Invoke(day, overtime);
         internal static void RaisePhase(string phase, int day) => PhaseChanged?.Invoke(phase, day);

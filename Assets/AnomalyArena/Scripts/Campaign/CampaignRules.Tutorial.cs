@@ -34,5 +34,19 @@ namespace AnomalyArena
         public float crateTrailShare = .6f;
         [Min(0f), Tooltip("Cells an afternoon crate keeps from every ore node, so E at it never mines and E at ore never opens it.")]
         public float crateNodeClearance = 3.2f;
+
+        [Header("Weapon crates: the mimic")]
+        [Range(0f, 1f), Tooltip("Chance that an afternoon crate is a mimic: E at it bites the player and it becomes a monster, whose death leaves the real crate. 0 turns mimics off.")]
+        public float crateMimicChance = .5f;
+        [Min(1), Tooltip("The first day whose afternoon crate may be a mimic.")]
+        public int crateMimicFromDay = 2;
+        [Tooltip("The afternoon crate of crateMimicFromDay is always a mimic, so every player meets one; the days after roll crateMimicChance.")]
+        public bool crateMimicFirstDaySure = true;
+        [Tooltip("The monster a mimic becomes.")]
+        public EnemyKind crateMimicKind = EnemyKind.Grunt;
+        [Min(0f), Tooltip("The mimic's bite as it is opened: damage to the player.")]
+        public float crateMimicBiteDamage = 6f;
+        [Min(0f), Tooltip("The mimic's bite as it is opened: cells the player is pushed away from the crate.")]
+        public float crateMimicBiteKnockback = 3f;
     }
 }

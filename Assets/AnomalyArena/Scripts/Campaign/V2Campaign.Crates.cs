@@ -24,6 +24,8 @@ namespace AnomalyArena
         sealed class Crate
         {
             public CrateKind kind; public Vector3 position; public Transform view;
+            /// <summary>The real crate a mimic left (V2Campaign.Mimic.cs): never a mimic itself.</summary>
+            public bool fromMimic;
         }
 
         readonly List<Crate> crates = new();
@@ -368,6 +370,7 @@ namespace AnomalyArena
                 TickLateTeaching();
                 var p = gm.player;
                 if (!p) continue;
+                TickMimic(); // once a mimic is gone, the real crate (V2Campaign.Mimic.cs)
                 foreach (var c in crates)
                     if (Random.value < Time.deltaTime * 2.5f && Query.Flat(c.position - p.Position).sqrMagnitude < 1600f)
                         Fx.Pop(c.position + new Vector3(Random.Range(-.6f, .6f), Random.Range(.8f, 1.6f), Random.Range(-.6f, .6f)), new Color(1f, .82f, .4f), Random.Range(.4f, .7f));
@@ -385,6 +388,8 @@ namespace AnomalyArena
                 bool open = CrateUse(near, out string text);
                 ui.OverridePrompt(text);
                 // A hand weapon taken is tried out with a hint once its card is dismissed (after the right button's, should that come).
+                // From Day 2 an afternoon crate may be a mimic: it bites and becomes a monster instead (V2Campaign.Mimic.cs).
+                if (open && TrySpringMimic(near)) { ui.OverridePrompt(""); continue; }
                 if (open) OpenCrate(near, taken => { if (taken) QueueTryWeapon(crateWeaponTaken); });
             }
         }
