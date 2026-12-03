@@ -192,7 +192,7 @@ namespace AnomalyArena
         void PlaceHolesAtAnchors()
         {
             // Null-safe since 2026-11-06: RestoreLayout (WorldMap.Campaign.cs) also calls this, possibly while the scene is going away.
-            // A map hole pulls a little faster than the player walks (BlackHole.PullOverWalk), in the open mode as in the story.
+            // A map hole pulls as fast as the player walks (BlackHole.PullOverWalk), in the open mode as in the story.
             float pull = BlackHole.MapPull(PlayerWalkSpeed());
             foreach (var hole in holes) if (hole) { hole.ResetHole(); hole.pullSpeed = pull; }
             if (layout && layout.holeAnchors != null && layout.holeAnchors.Length >= 2 && holes.Length >= 2 && holes[0] && holes[1])

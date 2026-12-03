@@ -473,8 +473,8 @@ namespace AnomalyArena
                 default:
                     foreach (var part in c.ShipParts()) lines.Add(Done(part.done) + part.name + (part.done ? "" : ArenaText.Pair($"　合金 {part.price.alloy}", $"   {part.price.alloy} alloy")));
                     lines.Add(Done(c.FuelFull) + ArenaText.Pair($"燃料 {c.Fuel} / {c.FuelTop}", $"Fuel {c.Fuel} / {c.FuelTop}"));
-                    if (r) lines.Add(Small(ArenaText.Pair($"矿灯每盏 {r.lampCost} 合金。夜里放下矿灯，就能在它的光里采矿；用不完的会留到下一晚。",
-                        $"Mining lamps cost {r.lampCost} alloy each. Set one down at night to mine in its light; unused lamps carry over to the next night."), Faint));
+                    if (r) lines.Add(Small(ArenaText.Pair($"每天有 {r.dailyFreeLamps} 盏免费矿灯，用不完的不留到第二天。再造一盏今天要 {c.LampPrice.alloy} 合金，造出来的会一直留着。",
+                        $"You get {r.dailyFreeLamps} free lamps a day; unused free lamps are not kept. Crafting one costs {c.LampPrice.alloy} alloy today, and crafted lamps are kept until used."), Faint));
                     lines.Add(Small(ArenaText.Pair("修好三个部件、加满燃料，就能点火。点火后将迎来决战。", "Repair all three parts and fill the tank to unlock ignition. Ignition starts the final battle."), Faint));
                     break;
             }

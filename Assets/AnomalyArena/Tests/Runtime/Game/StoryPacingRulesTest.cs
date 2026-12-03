@@ -4,7 +4,7 @@ using UnityEngine;
 namespace AnomalyArena
 {
     /// <summary>
-    /// The story's pacing rules that need no scene: the kill energy's chance and pity, the lamps' alloy by day, a map hole's wider ring and
+    /// The story's pacing rules that need no scene: the kill energy's chance and pity, a crafted lamp's price by day, the portals' shares, a map hole's wider ring and
     /// its pull against the player's walk, and the monsters' walk under that pull.
     /// </summary>
     [TestFixture]
@@ -40,22 +40,56 @@ namespace AnomalyArena
         }
 
         [Test]
-        public void LampAlloy_NoneOnDayZero_WholeLampsRisingByDay()
+        public void LampPrice_AShareOfTheAfternoonsAlloy_RisingEachDay_NeverUnderTheLeastPrice()
         {
-            Assert.That(rules.LampAlloyOn(0), Is.Zero, "day 0's tutorial night has its lamps in the store");
-            Assert.That(rules.dailyFreeLamps, Is.GreaterThan(0), "since 2026-11-24 the base hands out lamps every day");
+            Assert.That(rules.dailyFreeLamps, Is.EqualTo(5), "five free lamps a day");
+            int[] prices = { 5, 8, 12, 18, 27, 40, 60 };
             int previous = 0;
             for (int day = 1; day <= 7; day++)
             {
-                int alloy = rules.LampAlloyOn(day);
-                Assert.That(alloy % rules.lampCost, Is.Zero, $"day {day}: alloy for whole lamps");
-                Assert.That(alloy, Is.GreaterThanOrEqualTo(previous), $"day {day}: never fewer lamps than the day before");
-                previous = alloy;
+                int price = rules.LampCostOn(day);
+                Assert.That(price, Is.EqualTo(prices[day - 1]), $"day {day}: a quarter of the afternoon's alloy, rounded up");
+                Assert.That(price, Is.GreaterThan(previous), $"day {day}: a lamp costs more than the day before");
+                previous = price;
             }
-            Assert.That(rules.LampAlloyOn(7), Is.GreaterThan(rules.LampAlloyOn(1)), "more lamps on the last day than on the first");
-            int[] nights = { 3, 3, 4, 4, 5, 5, 6 };
+            Assert.That(rules.LampCostOn(0), Is.EqualTo(rules.LampCostOn(1)), "Day 0 takes day 1's price");
+            Assert.That(rules.LampCostOn(9), Is.EqualTo(rules.LampCostOn(7)), "a day past the table takes its last entry");
+            rules.lampCostShare = 0f;
+            Assert.That(rules.LampCostOn(4), Is.EqualTo(rules.lampCost), "with no share the least price stands");
+        }
+
+        [Test]
+        public void Portals_MoreByDay_TheirSharesAddUpToOne_AndShareTheNightsDarkMatterWhole()
+        {
+            Assert.That(rules.PortalsOn(0), Is.Zero, "Day 0 has no portal");
+            int previous = 0;
             for (int day = 1; day <= 7; day++)
-                Assert.That(rules.NightLampsOn(day), Is.EqualTo(nights[day - 1]), $"day {day}: the gift and the crafted lamps make the night's lamps as before");
+            {
+                int portals = rules.PortalsOn(day);
+                Assert.That(portals, Is.GreaterThanOrEqualTo(previous), $"day {day}: never fewer portals than the day before");
+                previous = portals;
+                float[] shares = CampaignRules.PortalShares(portals, rules.portalShareStep);
+                float sum = 0f;
+                for (int i = 0; i < shares.Length; i++)
+                {
+                    sum += shares[i];
+                    if (i > 0) Assert.That(shares[i], Is.LessThan(shares[i - 1]), $"day {day}: each portal is smaller than the one before");
+                }
+                Assert.That(sum, Is.EqualTo(1f).Within(1e-4f), $"day {day}: the shares add up to one");
+                int night = CampaignRules.ByDay(rules.nightDark, day), given = 0;
+                int[] dark = CampaignRules.SplitByShare(night, shares);
+                for (int i = 0; i < dark.Length; i++)
+                {
+                    given += dark[i];
+                    Assert.That(dark[i], Is.GreaterThan(0), $"day {day}: every site holds dark matter");
+                    if (i > 0) Assert.That(dark[i], Is.LessThanOrEqualTo(dark[i - 1]), $"day {day}: a smaller portal leaves no more than a bigger one");
+                    int nodes = rules.SiteNodes(shares[i], portals, dark[i]);
+                    Assert.That(nodes, Is.InRange(1, 6).And.LessThanOrEqualTo(dark[i]), $"day {day}: a site's nodes each hold dark matter");
+                }
+                Assert.That(given, Is.EqualTo(night), $"day {day}: the sites hold the night's dark matter, no more and no less");
+            }
+            Assert.That(rules.PortalsOn(7), Is.GreaterThan(rules.dailyFreeLamps), "the last night has more sites than the day's free lamps light");
+            Assert.That(rules.PortalsOn(1), Is.LessThanOrEqualTo(rules.dailyFreeLamps), "the first night's sites can all be lit");
         }
 
         [Test]
@@ -75,11 +109,11 @@ namespace AnomalyArena
 
         [TestCase(6f, TestName = "At the starting walk")]
         [TestCase(7.5f, TestName = "At a faster walk")]
-        public void Pull_FasterThanAWalk_SlowerThanASprint_FasterThanEveryMonster(float walk)
+        public void Pull_AsFastAsAWalk_SlowerThanASprint_FasterThanEveryMonster(float walk)
         {
             float pull = BlackHole.MapPull(walk);
 
-            Assert.That(pull, Is.GreaterThan(walk), "walking out of the ring loses ground");
+            Assert.That(pull, Is.GreaterThanOrEqualTo(walk), "walking out of the ring gains no ground");
             Assert.That(pull, Is.LessThan(walk * 2f), "a sprint (twice the walk) gets out");
             Assert.That(rules.monsterWalkCap * walk, Is.LessThan(pull), "no monster walks out of the pull");
         }

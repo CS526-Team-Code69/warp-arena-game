@@ -7,9 +7,9 @@ namespace AnomalyArena
     /// <summary>
     /// Weapon crates (implementation spec 2026-11-10, sections A and B). Day 0 has two on the way to the base: the first is the starting
     /// weapon (taught with the spotlight, never left; the pick goes into the main hand and the pistol stays in the other hand), the second
-    /// may be left and its weapon replaces the pistol. From day 1 every afternoon puts one crate on the day's ore trail, about six tenths
-    /// of the way from the base to the trail's farthest node (CampaignRules.crateTrailShare), so following the ore always meets it; a
-    /// crate not opened is gone when the next afternoon brings a new one.
+    /// may be left and its weapon replaces the pistol. From day 1 every afternoon puts one crate on the line from the base toward the black hole, about six tenths
+    /// of the way out to the day's reach (CampaignRules.crateTrailShare), where the hole's purple shards lead (the afternoon's goal says
+    /// so); a crate not opened is gone when the next afternoon brings a new one.
     /// E at a crate opens it at once (no lock, spec A): one of three new anomaly weapons the player does not own,
     /// rolled the way the open mode's armory rolls them (RunWeapons.RollArmory, new weapons only), on the crate's own panel
     /// (V2CratePanel; on every page but the English Alpha's the fifth pass's window, V5PickCrate, over it) while the run holds still. The weapon goes where the base's research puts one (CrateSlots: a free hand, else the
@@ -47,7 +47,7 @@ namespace AnomalyArena
         public WeaponForm[] CrateOfferForms => crateOpen == null ? System.Array.Empty<WeaponForm>() : crateOffers.ConvertAll(w => w.form).ToArray();
 
         /// <summary>Called as each afternoon begins, after the day's ore is placed (BeginDusk): yesterday's crate goes, today's lies on the
-        /// ore trail, and on Days 1 and 2 the hero says it is time to look for ore and for crates that survived (subtitles only, after the base's line).</summary>
+        /// line toward the black hole, and on Days 1 and 2 the hero says it is time to look for ore and for crates that survived (subtitles only, after the base's line).</summary>
         partial void AfternoonCrates()
         {
             RemoveCrates(CrateKind.Afternoon);
@@ -57,8 +57,10 @@ namespace AnomalyArena
             if (day is 1 or 2) SayWhenQuiet(Line.D02, () => Day == day && Stage is CampaignStage.Dusk or CampaignStage.Base);
         }
 
-        /// <summary>A point on the day's ore trail about crateTrailShare of the way out (from the base to the trail's farthest node), on open
-        /// ground clear of the ore. Without a trail (no black hole on the map) there is no crate.</summary>
+        /// <summary>A point on the line from the base toward the black hole (or where it stood), rules.crateTrailShare of the way out to
+        /// the day's reach (rules.trailReach + trailReachPerDay x (day - 1), never into the hole's pull), on open ground clear of the
+        /// ore and of the morning's sites: the hole's purple shards lie along that line. Without a black hole on the map there is no
+        /// crate.</summary>
         bool TryAfternoonCrateSpot(out Vector3 at)
         {
             at = Vector3.zero;
@@ -68,11 +70,7 @@ namespace AnomalyArena
             float distance = toHole.magnitude;
             if (distance < 1f) return false;
             Vector3 dir = toHole / distance, side = new(-dir.z, 0f, dir.x);
-            var trail = new List<Vector3>();
-            foreach (var node in nodes) if (node.trailIndex >= 0) trail.Add(node.position);
-            float reach = SpotlightTutorial.Reach(trail, BaseCentre, dir);
-            // No trail node could be placed: the trail's planned reach (V2Campaign.Night.cs PlanTrail) stands in for it.
-            if (reach <= 0f) reach = Mathf.Min(rules.trailReach + rules.trailReachPerDay * Mathf.Max(0, Day - 1), distance - TrailHoleKeepOut);
+            float reach = Mathf.Min(rules.trailReach + rules.trailReachPerDay * Mathf.Max(0, Day - 1), distance - TrailHoleKeepOut);
             Vector3 p = BaseCentre + dir * Mathf.Max(rules.nodeBaseClearance, reach * rules.crateTrailShare);
             for (float r = 0f; r <= 10f; r += 1f)
                 foreach (var candidate in new[] { p + side * r, p - side * r, p - dir * r, p + dir * r })

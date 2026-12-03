@@ -5,7 +5,7 @@ namespace AnomalyArena
     /// <summary>
     /// The V2 campaign's own map (since 2026-11-06): CampaignRules.mapSize cells, with the base in the middle, terrain laid out afresh each
     /// run from a random seed (CampaignTerrain: ridges, broken walls, rock forests, outcrops, boulders and a few quicksand pools) and one
-    /// black hole far out in a corner, which the day's minerals lead toward (the afternoon's ore trail reads HoleCentre; the hole has no
+    /// black hole far out in a corner, which purple shards on the ground lead toward (V2Campaign.Guide.cs; the hole has no
     /// marker of its own). The ground the campaign needs stays open: round the base and the ship, the crash site, the Day 0 walk to the
     /// base and its glowing corner, the first night's dark matter, the black hole and a band from the base to it. Every open cell is
     /// checked to be reachable on foot from the base door. The black hole's side quest is in V2Campaign.Hole.cs; the arena side in
@@ -103,8 +103,8 @@ namespace AnomalyArena
         }
 
         /// <summary>Where the campaign's black hole stands (null while there is none: before the campaign map, or once the hidden boss is
-        /// beaten and the hole has turned into ground). At night it is hidden but keeps its place, so this still answers. Mineral trails
-        /// lead toward it.</summary>
+        /// beaten and the hole has turned into ground). At night it is hidden but keeps its place, so this still answers. The afternoon's
+        /// weapon crate lies on the line toward it.</summary>
         internal Vector3? HoleCentre
         {
             get

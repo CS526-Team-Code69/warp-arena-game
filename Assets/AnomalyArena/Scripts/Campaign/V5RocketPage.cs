@@ -295,7 +295,10 @@ namespace AnomalyArena
             return null;
         }
 
-        /// <summary>The mining lamps: the lamp's medal, "lamps ×n", what they are for, and the price over the button that makes one.</summary>
+        static int FreeLampsADay(V2Campaign c) => c && c.rules ? c.rules.dailyFreeLamps : 0;
+
+        /// <summary>The mining lamps: the lamp's medal, "lamps ×n", how many are free each day and that a crafted one is kept, and today's
+        /// price over the button that makes one.</summary>
         void LayLamps5(V2Campaign c, bool art)
         {
             float w = R5RightW, h = B5Floor - R5PartsTop;
@@ -319,7 +322,7 @@ namespace AnomalyArena
             StoryText(r5LampTitle, ArenaText.Pair("矿灯", "Lamps") + $"  <size={V5StoryKit.FontSize(32f)}><color=#{HexOf(V5TitleKit.Gold)}>×{c.LampStock}</color></size>");
             B5Rect(r5LampTitle.rectTransform, textLeft, h * .5f - 46f, textW, 44f);
             V5TitleKit.FitWidth(r5LampTitle, V5StoryKit.FontSize(28f), V5StoryKit.FontSize(18f));
-            StoryText(r5LampLine, ArenaText.Pair("夜里采暗物质要用", "For mining dark matter at night"));
+            StoryText(r5LampLine, ArenaText.Pair($"每天免费 {FreeLampsADay(c)} 盏，另造的一直留着", $"{FreeLampsADay(c)} free a day; crafted ones are kept"));
             B5Rect(r5LampLine.rectTransform, textLeft, h * .5f + 6f, textW, 30f);
             V5TitleKit.FitWidth(r5LampLine, V5StoryKit.FontSize(19f), V5StoryKit.FontSize(13f));
         }

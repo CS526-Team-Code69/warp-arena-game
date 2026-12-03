@@ -61,7 +61,7 @@ namespace AnomalyArena
         [Min(1), Tooltip("Alloy from one ore node: oreYield on days 1-2, + oreYieldStep every oreYieldStepDays days.")] public int oreYield = 3;
         [Min(0)] public int oreYieldStep = 1;
         [Min(1)] public int oreYieldStepDays = 2;
-        [Min(0), Tooltip("Dark matter clusters that surface each night, at most one per region. Since 2026-11-06 (big map, no clock) every cluster can be mined, so they are the night's dark matter ceiling.")] public int darkClusters = 2;
+        [Min(0), Tooltip("Only while no portal opens in the morning (dayPortals empty): dark matter clusters that surface each night, at most one per region. Since 2026-11-06 (big map, no clock) every cluster can be mined, so they are the night's dark matter ceiling.")] public int darkClusters = 2;
         [Min(1), Tooltip("Dark matter nodes in one cluster (4 since 2026-11-06, up from 3); the Day 0 night's cluster has as many.")] public int nodesPerCluster = 4;
         [Min(1), Tooltip("Dark matter from one node.")] public int darkPerNode = 1;
         [Min(0f), Tooltip("Seconds of holding E to mine a node.")] public float mineSeconds = 1.1f;
@@ -78,8 +78,8 @@ namespace AnomalyArena
         [Min(1f), Tooltip("Radius of a placed mining lamp, in cells.")] public float lampRadius = 6.5f;
         [Min(1f), Tooltip("Radius of the base's light at night, in cells: its floodlights light this circle; shadows keep out of it, and one caught inside burns (shadowLightSeconds) until it is out.")] public float baseLightRadius = 15f;
         [Min(0f), Tooltip("The player's own faint glow: shows the feet, neither scares nor burns shadows, does not allow mining.")] public float playerGlowRadius = 2.4f;
-        [Min(0), Tooltip("Mining lamps in the base's store for the tutorial night (day 0). From day 1 on the base adds dailyFreeLamps at each dusk and the rest are crafted (lampCost).")] public int freeLampsPerNight = 3;
-        [Min(0), Tooltip("Mining lamps the base adds to its store at each dusk from day 1 on (2 since 2026-11-24, with dayLampsToCraft 2 lower each day, so a night's lamps and the alloy stay as they were). 0: every later lamp is crafted, from the alloy dayLampsToCraft adds to the afternoon's ore.")] public int dailyFreeLamps = 2;
+        [Min(0), Tooltip("Mining lamps in the base's store for the tutorial night (day 0). From day 1 on the base hands out dailyFreeLamps each afternoon and more are crafted (LampCostOn).")] public int freeLampsPerNight = 3;
+        [Min(0), Tooltip("Free mining lamps the player holds at the start of each afternoon from day 1 on: the base makes the free ones up to this number again, so a free lamp left unused is not kept for the next day. Lamps the player crafted come on top and are kept until used. 0: every lamp is crafted.")] public int dailyFreeLamps = 5;
         [Min(1f), Tooltip("How long a lamp lasts once a crowd of shadows has gone into its light: this many seconds against two of them, less against more. The light burns the crowd meanwhile (shadowLightSeconds), so only a crowd that wears the lamp out first puts it out.")] public float lampHp = 4f;
 
         [Header("Night: shadow monsters")]
@@ -156,7 +156,7 @@ namespace AnomalyArena
         [Header("Big map, open-ended afternoon and night, mineral trails")]
         [Tooltip("The campaign map's size in cells (x, z). The classic arena is 180 x 120 (WreckField and DustFlats maps).")] public Vector2Int mapSize = new(200, 140);
         [Tooltip("No clock in the afternoon (dusk) or at night: the player goes into the night and on to the next day from the base door (its panel's Into the night and Wait for dawn). Off: both run on duskSeconds and NightLength as before.")] public bool openEndedEvenings = true;
-        [Min(0f), Tooltip("The far spawn ring: day monsters are born on a ring this many cells from the base centre (not on the far rim of the big map), then walk in. nearSpawnShare of them come from the near ring instead.")] public float daySpawnRing = 56f;
+        [Min(0f), Tooltip("Only while no portal is open (dayPortals empty, or no ground for one): the far spawn ring. Day monsters are born on a ring this many cells from the base centre (not on the far rim of the big map), then walk in. nearSpawnShare of them come from the near ring instead.")] public float daySpawnRing = 56f;
         [Min(0f), Tooltip("Cells from the base centre of the near spawn ring, which brings part of each morning close at once.")] public float nearSpawnRing = 30f;
         [Range(0f, 1f), Tooltip("Share of a morning's monsters born on the near ring; the rest come from the far one (daySpawnRing).")] public float nearSpawnShare = .4f;
         [Min(0f), Tooltip("Seconds monsters keep coming each morning, the same every day (the open mode keeps its wave table's).")] public float morningSeconds = 60f;
@@ -166,14 +166,27 @@ namespace AnomalyArena
         [Min(0f), Tooltip("Monsters walk at their table speed times this in the story (the open mode keeps WaveManager.movementSpeedMultiplier): a Grunt then walks at 0.85 of the player's 6 cells a second.")] public float monsterWalkScale = .944f;
         [Range(.1f, 1f), Tooltip("No monster walks faster than this share of the player's walking speed, so a black hole (BlackHole.PullOverWalk of it) always takes it.")] public float monsterWalkCap = .95f;
         [Min(0), Tooltip("Ore nodes among each night's nodes, each beside one of the night's dark matter clusters; the rest of the night's nodes are dark matter. 0 since 2026-11-06 (it was 1): its alloy went to the afternoon's scattered nodes (scatterNodes), and afternoon ore left unmined still lies there at night.")] public int nightOreNodes = 0;
-        [Min(0), Tooltip("How many of each afternoon's ore nodes lie on the trail toward the black hole (newly seen minerals point the way). At least OreNodes(days) puts every afternoon node on the trail (once the hidden boss has turned the hole into ground, the trail still leads to where it stood); the rest lie at random over the map.")] public int trailNodes = 10;
-        [Min(0f), Tooltip("Cells from the base that the trail's farthest node reaches on day 1.")] public float trailReach = 36f;
-        [Min(0f), Tooltip("Cells the trail reaches further each later day, until it ends at the black hole.")] public float trailReachPerDay = 25f;
-        [Min(1), Tooltip("Trail nodes up at once (2 since 2026-11-06): the next one toward the black hole shows while the nearer one is still there, and mining a trail node brings up the next hidden one, always further toward the hole.")] public int trailShown = 2;
-        [Range(.2f, 1f), Tooltip("The trail's last gap (nearest the black hole) as a share of its first (nearest the base); the gaps in between shrink evenly, so the ore lies closer together the nearer the hole. 1 = evenly spaced. Where the nodes lie, not how many: the day's alloy stays the same.")] public float trailEndGap = .5f;
-        [Min(0), Tooltip("Afternoon ore nodes off the trail, in the map's other directions: shown from the start, at random on open ground well off the line from the base to the black hole and within scatterReach cells of the base. They come on top of OreNodes(day) and replace the night's own ore node (nightOreNodes 0), so the day's alloy ceiling stays about where it was.")] public int scatterNodes = 2;
-        [Min(1), Tooltip("Alloy from one scattered node, the same every day (a trail node gives OreYield(day)).")] public int scatterYield = 2;
-        [Min(0f), Tooltip("Cells from the base within which the scattered nodes lie.")] public float scatterReach = 60f;
+        [Min(0), Tooltip("No longer read: the afternoon's ore is scattered round the base (oreReach) and no trail is laid. It was how many of each afternoon's ore nodes lie on the trail toward the black hole (newly seen minerals point the way). At least OreNodes(days) puts every afternoon node on the trail (once the hidden boss has turned the hole into ground, the trail still leads to where it stood); the rest lie at random over the map.")] public int trailNodes = 10;
+        [Min(0f), Tooltip("With trailReachPerDay, how far out the afternoon's weapon crate lies on the line from the base to the black hole: crateTrailShare of trailReach + trailReachPerDay x (day - 1), never past the hole. The ore trail it once measured is gone.")] public float trailReach = 36f;
+        [Min(0f), Tooltip("Cells further out each later day for the weapon crate's line (trailReach).")] public float trailReachPerDay = 25f;
+        [Min(1), Tooltip("No longer read (no ore trail). It was the trail nodes up at once (2 since 2026-11-06): the next one toward the black hole shows while the nearer one is still there, and mining a trail node brings up the next hidden one, always further toward the hole.")] public int trailShown = 2;
+        [Range(.2f, 1f), Tooltip("No longer read (no ore trail). It was the trail's last gap (nearest the black hole) as a share of its first (nearest the base); the gaps in between shrink evenly, so the ore lies closer together the nearer the hole. 1 = evenly spaced. Where the nodes lie, not how many: the day's alloy stays the same.")] public float trailEndGap = .5f;
+        [Min(0), Tooltip("Ore nodes each afternoon on top of OreNodes(day): the afternoon scatters OreNodes(day) + scatterNodes nodes round the base (oreReach), and the day's alloy is shared by all of them.")] public int scatterNodes = 2;
+        [Min(1), Tooltip("No longer read: every node takes its share of the day's alloy.")] public int scatterYield = 2;
+        [Min(0f), Tooltip("No longer read: the afternoon's ore lies within oreReach + oreReachPerDay x (day - 1) cells of the base.")] public float scatterReach = 60f;
+        [Min(0f), Tooltip("Cells from the base centre within which day 1's afternoon ore is scattered (from nodeBaseClearance out), one node in each direction; oreReachPerDay more each later day.")] public float oreReach = 42f;
+        [Min(0f), Tooltip("Cells the afternoon's ore reaches further each later day, as its nodes grow by one a day.")] public float oreReachPerDay = 5f;
+
+        [Header("The morning's portals and the night's sites")]
+        [Tooltip("Days 1, 2, 3 ...: the alien portals each morning's raid comes out of; later days use the last entry. Each leaves a site where that night's dark matter crystallises, so this is also the number of sites a night's lamps are spread over (the free lamps are dailyFreeLamps). Empty: no portals, the morning is born on the spawn rings and the night's dark matter lies in darkClusters clusters.")]
+        public int[] dayPortals = { 3, 4, 5, 5, 6, 6, 7 };
+        [Min(8f), Tooltip("Nearest a portal opens to the base centre, in cells: beyond the base's own ground and its night light.")] public float portalDistanceMin = 26f;
+        [Min(8f), Tooltip("Farthest a portal opens from the base centre, in cells.")] public float portalDistanceMax = 34f;
+        [Min(4f), Tooltip("Portals keep at least this many cells from one another, so each site is a place of its own: a lamp set at one does not light the next.")] public float portalSpacing = 16f;
+        [Min(1f), Tooltip("Radius of the morning's biggest portal, in cells; its monsters are born inside it. A portal with a smaller share is smaller, down to 0.6 of this.")] public float portalRadius = 4.5f;
+        [Range(.3f, 1f), Tooltip("Each next portal's share as a part of the one before; 1 makes them alike. A portal's share is its part of the morning's monsters and of the night's dark matter: at 0.8 three portals hold 41, 33 and 26 in a hundred, seven hold 25 down to 7.")] public float portalShareStep = .8f;
+        [Min(1), Tooltip("Dark matter nodes at an average site; a bigger share has more, 2 to 6 (SiteNodes). The site's dark matter is shared by its nodes.")] public int siteNodes = 3;
+        [Min(1f), Tooltip("How near a site's centre the player stands in the afternoon, in cells, for the goal panel's prompt to say what the site is.")] public float siteNoteReach = 9f;
         [Header("Black hole side quest")]
         [Min(1), Tooltip("Monsters fed to the campaign's black hole to open the hidden boss portal; the three of its first sight count.")] public int holeFeedsToOpen = 20;
         [Min(.5f), Tooltip("Seconds between side-quest monsters while the player is near the black hole and the portal is not open.")] public float holeQuestSpawnSeconds = 3f;
@@ -226,7 +239,8 @@ namespace AnomalyArena
         public CampaignCost armorRepair = new(9);
         [Min(1)] public int fuelUnits = 6;
         [Min(1)] public int darkPerFuelUnit = 5;
-        [Min(0)] public int lampCost = 3;
+        [Min(0), Tooltip("The least a mining lamp costs to craft, in alloy. The day's price is lampCostShare of that afternoon's alloy when that is more (LampCostOn).")] public int lampCost = 3;
+        [Range(0f, 1f), Tooltip("A crafted mining lamp costs this share of the day's afternoon alloy (afternoonAlloy, before the ship's ore bonus), rounded up and never under lampCost: 5, 8, 12, 18, 27, 40, 60 alloy on days 1 to 7 at 0.25. The free lamps (dailyFreeLamps) light the early nights' sites; a crafted one pays only for a site holding about a quarter of the night's dark matter.")] public float lampCostShare = .25f;
         [Min(0), Tooltip("Room repair, alloy: this + roomRepairPerLevel x level + roomRepairPerDay x day.")] public int roomRepair = 2;
         [Min(0)] public int roomRepairPerLevel = 2;
         [Min(0)] public int roomRepairPerDay = 1;
@@ -252,6 +266,69 @@ namespace AnomalyArena
         public float NightLength(int day) => day <= 0 ? tutorialNightSeconds : nightSeconds + nightSecondsPerDay * (day - 1);
         public int OreYield(int day) => oreYield + oreYieldStep * ((Mathf.Max(1, day) - 1) / Mathf.Max(1, oreYieldStepDays));
         public int OreNodes(int day) => oreNodes + Mathf.Max(0, day - 1);
+        /// <summary>Ore nodes an afternoon scatters round the base: OreNodes(day) and the scatterNodes on top.</summary>
+        public int AfternoonOreNodes(int day) => OreNodes(day) + Mathf.Max(0, scatterNodes);
+        /// <summary>How far from the base centre an afternoon's ore may lie, in cells: oreReach on day 1, oreReachPerDay more each later day.</summary>
+        public float OreReachOn(int day) => Mathf.Max(nodeBaseClearance + 4f, oreReach + oreReachPerDay * Mathf.Max(0, day - 1));
+        /// <summary>One crafted mining lamp's price on a day, in alloy: lampCostShare of that afternoon's alloy rounded up, never under
+        /// lampCost. Day 0 takes day 1's.</summary>
+        public int LampCostOn(int day) => Mathf.Max(lampCost, Mathf.CeilToInt(lampCostShare * ByDay(afternoonAlloy, Mathf.Max(1, day)) - 1e-4f));
+        /// <summary>The portals a day's morning opens, which are that night's sites: the table's entry, a day past it its last; none on
+        /// Day 0 or with an empty table.</summary>
+        public int PortalsOn(int day) => ByDay(dayPortals, day);
+
+        /// <summary>The shares of count portals, biggest first: each is step of the one before, and they add up to 1.</summary>
+        public static float[] PortalShares(int count, float step)
+        {
+            if (count <= 0) return new float[0];
+            var shares = new float[count];
+            float weight = 1f, sum = 0f;
+            step = Mathf.Clamp(step, .05f, 1f);
+            for (int i = 0; i < count; i++) { shares[i] = weight; sum += weight; weight *= step; }
+            for (int i = 0; i < count; i++) shares[i] /= sum;
+            return shares;
+        }
+
+        /// <summary>total shared out by shares in whole numbers that add up to total: each part gets its share rounded down, and what
+        /// is left goes one each to the parts the rounding took the most from (the earlier part on a tie). Evenly when no share counts.</summary>
+        public static int[] SplitByShare(int total, float[] shares)
+        {
+            int count = shares?.Length ?? 0;
+            var parts = new int[count];
+            if (count == 0) return parts;
+            total = Mathf.Max(0, total);
+            float sum = 0f;
+            foreach (float share in shares) sum += Mathf.Max(0f, share);
+            if (sum <= 0f) return Split(total, count);
+            var lost = new float[count];
+            int given = 0;
+            for (int i = 0; i < count; i++)
+            {
+                float exact = total * Mathf.Max(0f, shares[i]) / sum;
+                parts[i] = Mathf.FloorToInt(exact + 1e-4f);
+                lost[i] = exact - parts[i];
+                given += parts[i];
+            }
+            for (; given < total; given++)
+            {
+                int most = 0;
+                for (int i = 1; i < count; i++) if (lost[i] > lost[most] + 1e-5f) most = i;
+                parts[most]++; lost[most] -= 1f;
+            }
+            for (; given > total; given--)
+            {
+                int least = -1;
+                for (int i = 0; i < count; i++) if (parts[i] > 0 && (least < 0 || lost[i] < lost[least])) least = i;
+                if (least < 0) break;
+                parts[least]--; lost[least] += 1f;
+            }
+            return parts;
+        }
+
+        /// <summary>The dark matter nodes of a site that holds dark of the night's dark matter with this share among count sites:
+        /// siteNodes at an average site and more at a bigger one, 2 to 6, never more than its dark matter.</summary>
+        public int SiteNodes(float share, int count, int dark) =>
+            dark <= 0 ? 0 : Mathf.Clamp(Mathf.FloorToInt(siteNodes * count * share + .5f), Mathf.Min(2, dark), Mathf.Min(6, dark));
         /// <summary>A story morning's concurrent monsters as a factor on the wave table's target (WaveManager rounds the product up):
         /// morningCrowd times the day's morningCrowdByDay (its last entry past the table, 1 with the table empty or on Day 0).</summary>
         public float MorningCrowdOn(int day) => morningCrowd * Mathf.Max(0f, ByDay(morningCrowdByDay, day, 1f));

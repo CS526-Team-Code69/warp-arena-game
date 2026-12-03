@@ -35,7 +35,7 @@ namespace AnomalyArena
         public int twistOpenDay = 4;
 
         [Header("Alloy income")]
-        [Min(0f), Tooltip("Multiplies the alloy of each afternoon's ore (afternoonAlloy, with the engine's bonus once it is repaired); 1 keeps the table's numbers. It does not multiply Day 0's alloy (dayZeroAlloy) nor the part of the afternoon's ore that pays for its mining lamps (dayLampsToCraft x lampCost); the scattered nodes take their share of the same total.")]
+        [Min(0f), Tooltip("Multiplies the alloy of each afternoon's ore (afternoonAlloy, with the engine's bonus once it is repaired); 1 keeps the table's numbers. It does not multiply Day 0's alloy (dayZeroAlloy); every node of the afternoon takes its share of the same total.")]
         public float alloyIncomeScale = 1f;
 
         [Header("Base fortification and armor")]

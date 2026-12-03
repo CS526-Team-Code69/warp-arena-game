@@ -66,6 +66,7 @@ namespace AnomalyArena
             s.earnedDark = EarnedDark;
             // Lamps standing count as in the stock: only the afternoon's can stand at a save (the night's are gone by dawn).
             s.lampStock = lampStock + lamps.Count;
+            s.craftedLamps = craftedLamps;
             s.nightAlloy = nightAlloy;
             s.nightDark = nightDark;
             s.voidEnergy = voidEnergy;
@@ -121,6 +122,10 @@ namespace AnomalyArena
             s.voidLineSaid = voidLineSaid;
             s.dashTaught = dashTaught;
             s.shadowFireSaid = shadowFireSaid;
+            s.siteHintSeen = siteHintSeen;
+            s.siteNightTaught = siteNightTaught;
+            s.dayLampSaid = dayLampSaid;
+            s.oreScatterTaught = oreScatterTaught;
             s.buyGuideDone = BuyGuideDone;
 
             var map = WorldMap.Active;
@@ -229,6 +234,7 @@ namespace AnomalyArena
             EarnedEnergy = s.earnedEnergy;
             EarnedDark = s.earnedDark;
             lampStock = Mathf.Max(0, s.lampStock);
+            craftedLamps = s.craftedLamps < 0 ? lampStock : Mathf.Min(s.craftedLamps, lampStock);
             nightAlloy = s.nightAlloy;
             nightDark = s.nightDark;
             voidEnergy = Mathf.Max(0, s.voidEnergy);
@@ -275,6 +281,10 @@ namespace AnomalyArena
             dashTaught = s.dashTaught;
             dashTeachPending = false;
             shadowFireSaid = s.shadowFireSaid;
+            siteHintSeen = s.siteHintSeen;
+            siteNightTaught = s.siteNightTaught;
+            dayLampSaid = s.dayLampSaid;
+            oreScatterTaught = s.oreScatterTaught;
             BuyGuideDone = s.buyGuideDone;
 
             regionKills.Clear();

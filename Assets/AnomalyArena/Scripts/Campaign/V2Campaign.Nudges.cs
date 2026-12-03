@@ -6,8 +6,8 @@ namespace AnomalyArena
     /// What the afternoon reminds the player of before the night, so that the lamps and the base's fortification are found: the
     /// afternoon's goal adds a sentence for each while it is wanted (AfternoonObjective, V2Campaign.Night.cs), and on the base page the
     /// lamp button and the fortify button breathe while they are wanted and the stock pays (V2CampaignUi.Nudges.cs).
-    /// Lamps are wanted from Day 1 while the ship's room can make them and the stock holds fewer than the day's lamps
-    /// (rules.dayLampsToCraft). A fortification is wanted from Day 1 below the top level, until the base has been fortified once,
+    /// Lamps are wanted from Day 1, once the first night at the sites has been played, while the ship's room can make them and the
+    /// player has fewer lamps than tonight has sites (V2Campaign.Portals.cs). A fortification is wanted from Day 1 below the top level, until the base has been fortified once,
     /// while the base has lost more than FortifyHurtShare of its HP, or while the last morning cost it more than MorningLossShare of
     /// its max HP: the afternoon's repair hides a morning's loss, and the raids grow faster than the base, so a reminder that waited
     /// for the HP to stay down came a morning too late, and the next morning could not be won from its save.
@@ -35,9 +35,13 @@ namespace AnomalyArena
         /// <summary>Checks: the last morning took this much from the base.</summary>
         public void DebugMorningLoss(float hp) => lastMorningLoss = Mathf.Max(0f, hp);
 
-        /// <summary>The night's lamps are short: from Day 1, while the ship's room can make them and the stock holds fewer than the night's
-        /// lamps (rules.NightLampsOn: the base's gift at dusk and those the afternoon's alloy pays for).</summary>
-        public bool LampsWanted => Running && rules && Day >= 1 && LampsCraftable && lampStock < rules.NightLampsOn(Day);
+        /// <summary>The night's lamps are short: from Day 1, once the first night at the sites has been played (the player knows what
+        /// a site is), while the ship's room can make lamps and tonight has more sites than the player has lamps, in hand and set down
+        /// (V2Campaign.Portals.cs: each of the morning's portals leaves a site).</summary>
+        public bool LampsWanted => Running && rules && Day >= 1 && LampsCraftable && siteNightTaught && LampsHeld < sites.Count;
+
+        /// <summary>The lamps the player has for tonight: in hand and already set down.</summary>
+        public int LampsHeld => lampStock + lamps.Count;
 
         /// <summary>A fortification is worth pointing at: from Day 1 below the top level, until the base is fortified once, while it
         /// has lost more than FortifyHurtShare of its HP, or while the last morning cost it more than MorningLossShare of its max HP.</summary>
@@ -57,15 +61,12 @@ namespace AnomalyArena
         {
             goalNamesLamps = LampsWanted;
             goalNamesFortify = FortifyWanted;
-            goalLampStock = lampStock;
+            goalLampStock = LampsHeld;
             goalFortifyLevel = FortifyLevel;
             var sentences = new System.Collections.Generic.List<string>();
             if (goalNamesLamps)
-                sentences.Add(rules.dailyFreeLamps > 0
-                    ? ArenaText.Pair($"夜里要靠矿灯才能采暗物质：基地每天送 {rules.dailyFreeLamps} 盏，不够就回基地，在火箭页造矿灯，每盏 {rules.lampCost} 合金（现有 {lampStock} 盏）。",
-                        $"Mining dark matter at night takes lamps: the base gives you {rules.dailyFreeLamps} a day; make more on the rocket page, {rules.lampCost} alloy each (you have {lampStock}).")
-                    : ArenaText.Pair($"夜里要靠矿灯才能采暗物质：回基地，在火箭页造矿灯，每盏 {rules.lampCost} 合金（现有 {lampStock} 盏）。",
-                        $"Mining dark matter at night takes lamps: make them on the rocket page, {rules.lampCost} alloy each (you have {lampStock})."));
+                sentences.Add(ArenaText.Pair($"今晚有 {sites.Count} 处会结出暗物质，现有 {LampsHeld} 盏矿灯。想多照几处，就回基地在火箭页造矿灯，今天每盏 {LampPrice.alloy} 合金。",
+                    $"{sites.Count} sites will form dark matter tonight and you have {LampsHeld} lamps. To light more, craft lamps on the rocket page: {LampPrice.alloy} alloy each today."));
             if (goalNamesFortify && FortifyPrice is CampaignCost price)
                 sentences.Add(ArenaText.Pair($"基地可以加固：在整备页顶部花 {price.alloy} 合金，基地生命上限 {FortifyHpNow:0} → {FortifyHpNext:0}。",
                     $"The base can be fortified at the workshop page's top: {price.alloy} alloy for max HP {FortifyHpNow:0} → {FortifyHpNext:0}."));
@@ -77,6 +78,6 @@ namespace AnomalyArena
 
         /// <summary>TickDusk: the lamps were made or the base fortified (or the other way round), so the goal is written again.</summary>
         bool AfternoonNudgesChanged => goalNamesLamps != LampsWanted || goalNamesFortify != FortifyWanted
-                                       || goalNamesLamps && goalLampStock != lampStock || goalNamesFortify && goalFortifyLevel != FortifyLevel;
+                                       || goalNamesLamps && goalLampStock != LampsHeld || goalNamesFortify && goalFortifyLevel != FortifyLevel;
     }
 }

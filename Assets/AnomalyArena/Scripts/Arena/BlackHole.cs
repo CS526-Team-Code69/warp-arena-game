@@ -39,9 +39,9 @@ namespace AnomalyArena
         /// <summary>A map hole's pull ring (the open mode's two, the story's one) is this many times gravityCells wide, so a step into it
         /// leaves room to turn back. A hole made for a moment (a skill's, the Nash Prophet's) keeps its own width.</summary>
         public const float MapRingScale = 2.5f;
-        /// <summary>A map hole pulls this many times as fast as the player walks: walking out of its ring loses ground slowly, a sprint
+        /// <summary>A map hole pulls this many times as fast as the player walks: a walking player is held where they are, a sprint
         /// gets out, and every monster, which walks slower than the player, is taken.</summary>
-        public const float PullOverWalk = 1.1f;
+        public const float PullOverWalk = 1f;
         public float GravityRadius=>KillRadiusNominal+gravityCells*(Temporary?1f:MapRingScale);
         /// <summary>A map hole's pull for a player who walks at walkSpeed cells a second.</summary>
         public static float MapPull(float walkSpeed) => Mathf.Max(.1f, PullOverWalk * walkSpeed);

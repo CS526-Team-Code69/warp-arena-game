@@ -13,7 +13,8 @@ namespace AnomalyArena
     /// Done: over.</summary>
     public enum BuyGuideStep { None, Rocket, Done }
 
-    /// <summary>What Day 1's guide leads to: the rocket page, where the mining lamps are made (Lamp), or nothing.</summary>
+    /// <summary>What Day 1's guide leads to: the rocket page, where the ship is repaired and fuelled and more mining lamps are made
+    /// (Lamp), or nothing.</summary>
     public enum BuyGuideAim { None, Lamp }
 
     /// <summary>What Day 1's guide reads to tell whether its step is done: whether the base page is open and shows the rocket page.</summary>
@@ -145,7 +146,7 @@ namespace AnomalyArena
 
     /// <summary>
     /// The rules of the guide of Day 1's first base visit, apart from the scene so they can be tested: one step, the workshop's button to
-    /// the rocket page, where the mining lamps the night needs are made. It uses the base tour's plate and highlight
+    /// the rocket page, where the ship is repaired and fuelled and more mining lamps are made. It uses the base tour's plate and highlight
     /// (V2CampaignUi.BaseTour.cs). A visit that shows the rocket page already needs no guide. Esc skips it.
     /// </summary>
     public static class BuyGuide
@@ -177,7 +178,7 @@ namespace AnomalyArena
         /// <summary>What a step says, in Chinese and in English; nothing for None and Done.</summary>
         public static (string chinese, string english) Words(BuyGuideStep step) => step switch
         {
-            BuyGuideStep.Rocket => ("夜里要用的矿灯在火箭这边造。", "The mining lamps you need at night are made on the rocket page."),
+            BuyGuideStep.Rocket => ("修飞船、加燃料都在火箭页；矿灯不够时，也在这里造。", "The rocket page is where you repair and fuel the ship, and craft more lamps when you run short."),
             _ => ("", "")
         };
 

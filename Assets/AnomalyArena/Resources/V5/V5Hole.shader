@@ -68,11 +68,8 @@ Shader "AnomalyArena/V5/Hole"
                 // Soft dark vignette, so the ground sinks toward the hole.
                 float sink = pow(1. - out01, 1.6) * .6;
                 a = max(a, sink);
-                // Thin edge of the pull: this is where the danger starts, so it stays readable.
-                float edge = smoothstep(.965, .985, r) * smoothstep(1., .992, r);
-                float pulse = .6 + .4 * sin(_Clock * 3.2);
-                c += _EdgeColor.rgb * edge * pulse;
-                a = max(a, edge * .6);
+                // No line marks where the pull starts: the field fades out softly, and the matter drawn in from its edge (V5Vfx.HoleTick)
+                // shows where the danger begins.
                 // The kill edge: pure black inside, a thin burning rim right on the line.
                 float rimWidth = .012 + .018 * kill;
                 float rim = exp(-pow((r - kill) / rimWidth, 2.));

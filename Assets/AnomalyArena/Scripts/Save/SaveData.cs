@@ -145,6 +145,9 @@ namespace AnomalyArena
         // the currencies, the drops lying on the ground counted as picked up
         public int alloy, energy, dark, earnedAlloy, earnedEnergy, earnedDark;
         public int lampStock, nightAlloy, nightDark;
+        /// <summary>Lamps of lampStock that the player crafted (kept from day to day; the rest are the day's free ones). -1 in a save
+        /// made before the two were told apart: every lamp it holds is kept.</summary>
+        public int craftedLamps = -1;
         public int voidEnergy, voidAlloy;
         public bool voidWalletSeen, prophetBeaten, voidArmor;
         public bool hasVoidOreCentre;
@@ -184,6 +187,9 @@ namespace AnomalyArena
 
         // lines said and hints given once in a run
         public bool changedWeaponSaid, switchTaught, skillTaught, skillTeachPending, voidLineSaid, dashTaught, shadowFireSaid;
+        /// <summary>The portal sites' lessons (V2Campaign.Portals.cs): a site found in the afternoon, the first night at the sites played
+        /// to its first crystal, a lamp set down by day, the first afternoon's scattered ore found. False in a save made before them.</summary>
+        public bool siteHintSeen, siteNightTaught, dayLampSaid, oreScatterTaught;
         /// <summary>The guide to a first purchase has had its turn (V2Campaign.BuyGuideDone); false in a save made before it was kept.</summary>
         public bool buyGuideDone;
 
@@ -193,7 +199,7 @@ namespace AnomalyArena
         public HoleCheckState checkState;
         public float checkRequired, checkSeconds, checkDealt, checkElapsed;
         public HoleSave hole = new();
-        /// <summary>Where the ore trail heads: the black hole, or where it stood once it is gone.</summary>
+        /// <summary>Where the black hole stands, or where it stood once it is gone: the weapon crate's line heads there.</summary>
         public bool hasTrailTarget;
         public Vector3 trailTarget;
 

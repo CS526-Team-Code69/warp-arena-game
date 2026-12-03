@@ -6,8 +6,8 @@ using UnityEngine;
 
 namespace AnomalyArena
 {
-    /// <summary>The afternoon's reminders (V2Campaign.Nudges.cs): from Day 1 the goal names the night's lamps while the stock is short of
-    /// the day's lamps, and the base's fortification until it has been fortified once; each sentence goes once that is done. The
+    /// <summary>The afternoon's reminders (V2Campaign.Nudges.cs): from Day 1 the goal names the night's lamps while tonight has more sites
+    /// than the player has lamps (once the first night at the sites is behind the player), and the base's fortification until it has been fortified once; each sentence goes once that is done. The
     /// afternoon is opened by the campaign's own call for checks, so the test need not play a morning.</summary>
     [TestFixture]
     public class CampaignNudgesTest
@@ -31,12 +31,16 @@ namespace AnomalyArena
             }
             await Until(() => campaign.Stage == CampaignStage.Tutorial && game.State == GameState.Playing, 15f, "Day 0's walk begins");
 
-            campaign.DebugBeginAfternoon(1);
+            // A day whose night has more sites than the day's free lamps light, with the first night at the sites behind the player.
+            int day = 1;
+            while (day < campaign.rules.days && campaign.rules.PortalsOn(day) <= campaign.rules.dailyFreeLamps) day++;
+            campaign.SiteNightTaught = true;
+            campaign.DebugBeginAfternoon(day);
             Assume.That(campaign.Stage, Is.EqualTo(CampaignStage.Dusk), "the afternoon has begun");
             await Awaitable.NextFrameAsync();
-            int wanted = campaign.rules.NightLampsOn(1);
-            Assume.That(campaign.LampsCraftable, Is.True, "the rocket can make lamps on Day 1");
-            Assume.That(campaign.LampStock, Is.LessThan(wanted), "the stock starts short of the day's lamps");
+            int wanted = campaign.SiteCount;
+            Assume.That(campaign.LampsCraftable, Is.True, "the rocket can make lamps");
+            Assume.That(campaign.LampsHeld, Is.LessThan(wanted), $"day {day}'s night has more sites than the player has lamps");
 
             string lamp = ArenaText.Pair("火箭页造矿灯", "rocket page"), fortify = ArenaText.Pair("基地可以加固", "can be fortified");
             Assert.That(campaign.LampsWanted, Is.True, "the lamps are wanted");
@@ -45,12 +49,12 @@ namespace AnomalyArena
             Assert.That(campaign.ObjectiveText, Does.Contain(fortify), "the afternoon's goal says the base can be fortified");
             Assert.That(campaign.ObjectiveText, Does.Not.Contain("..").And.Not.Contain("。。"), "no sentence ends twice: " + campaign.ObjectiveText);
 
-            // Enough alloy for the day's lamps and a fortification.
-            campaign.DebugGrant(campaign.rules.lampCost * wanted + 2000, 0, 0);
-            while (campaign.LampStock < wanted) Assert.That(campaign.TryCraftLamp(), Is.True, "a lamp is made");
+            // Enough alloy for a lamp to every site and a fortification.
+            campaign.DebugGrant(campaign.LampPrice.alloy * wanted + 20000, 0, 0);
+            while (campaign.LampsHeld < wanted) Assert.That(campaign.TryCraftLamp(), Is.True, "a lamp is made");
             await Awaitable.NextFrameAsync();
             await Awaitable.NextFrameAsync();
-            Assert.That(campaign.LampsWanted, Is.False, "with the day's lamps made none is wanted");
+            Assert.That(campaign.LampsWanted, Is.False, "with a lamp to every site none is wanted");
             Assert.That(campaign.ObjectiveText, Does.Not.Contain(lamp), "and the goal no longer names them");
             Assert.That(campaign.ObjectiveText, Does.Contain(fortify), "the fortification is still named");
 
@@ -59,49 +63,6 @@ namespace AnomalyArena
             await Awaitable.NextFrameAsync();
             Assert.That(campaign.FortifyWanted, Is.False, "fortified once and unhurt, it is not pointed at again");
             Assert.That(campaign.ObjectiveText, Does.Not.Contain(fortify), "and the goal no longer names it");
-        }
-
-        /// <summary>Since 2026-11-24 the base gives rules.dailyFreeLamps at each dusk, and lamps go down only after dark: the lamp key
-        /// sets none down in the afternoon and one at night.</summary>
-        [Test, LoadScene(Scene), Category("Integration"), Timeout(90000)]
-        public async Task Lamps_TheBaseGivesSomeAtDusk_AndTheyGoDownOnlyAfterDark()
-        {
-            await Awaitable.NextFrameAsync();
-            await Until(() => GameManager.Instance && ArenaText.Ready, 12f, "scene and localization");
-            var game = GameManager.Instance;
-            Assume.That(game.TryGetComponent(out V2Campaign campaign) && campaign.isActiveAndEnabled && campaign.rules, Is.True, "the scene has the V2 campaign");
-            Assume.That(campaign.rules.dailyFreeLamps, Is.GreaterThan(0), "the rules give lamps each day");
-
-            float deadline = Time.realtimeSinceStartup + 5f;
-            while (!game.CampaignRunning)
-            {
-                if (Time.realtimeSinceStartup > deadline) Assert.Fail($"StartCampaign timed out in {game.RunPhase}");
-                game.ExecuteUiCommand(ArenaUiCommand.StartCampaign, -1);
-                await Awaitable.NextFrameAsync();
-            }
-            await Until(() => campaign.Stage == CampaignStage.Tutorial && game.State == GameState.Playing, 15f, "Day 0's walk begins");
-
-            int before = campaign.LampStock;
-            campaign.DebugBeginAfternoon(1);
-            Assume.That(campaign.Stage, Is.EqualTo(CampaignStage.Dusk), "the afternoon has begun");
-            Assert.That(campaign.LampStock, Is.EqualTo(before + campaign.rules.dailyFreeLamps), "the base gives its lamps at dusk");
-            await Awaitable.NextFrameAsync();
-
-            int stock = campaign.LampStock;
-            campaign.debugPressF = true;
-            for (int i = 0; i < 5; i++) await Awaitable.NextFrameAsync();
-            Assert.That(campaign.debugPressF, Is.False, "the afternoon read the lamp key");
-            Assert.That(campaign.LampStock, Is.EqualTo(stock), "and set no lamp down");
-
-            campaign.DebugBeginNight(1, Array.Empty<Vector3>(), Array.Empty<int>(), Array.Empty<EnemyKind>(), 2);
-            Assume.That(campaign.Stage, Is.EqualTo(CampaignStage.Night), "the night has begun");
-            float pressing = Time.realtimeSinceStartup + 5f;
-            while (campaign.LampStock == 2 && Time.realtimeSinceStartup < pressing)
-            {
-                campaign.debugPressF = true;
-                await Awaitable.NextFrameAsync();
-            }
-            Assert.That(campaign.LampStock, Is.EqualTo(1), "at night the lamp key sets one down");
         }
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(90000)]

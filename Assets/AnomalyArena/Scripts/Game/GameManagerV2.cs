@@ -485,7 +485,7 @@ namespace AnomalyArena
                 case "black_hole":
                 {
                     string key=ArenaKeys.SprintKey;
-                    return ArenaText.Pair($"你掉进了黑洞。{gap}它的引力比走路快，被拉住时要按住 {key} 朝外冲刺。",$"You fell into the black hole.{gap}Its pull is faster than your walk; when it catches you, hold {key} and sprint outward.");
+                    return ArenaText.Pair($"你掉进了黑洞。{gap}它的引力和走路一样快，被拉住时要按住 {key} 朝外冲刺。",$"You fell into the black hole.{gap}Its pull is as fast as your walk; when it catches you, hold {key} and sprint outward.");
                 }
                 case "backfire":
                 {
@@ -718,7 +718,7 @@ namespace AnomalyArena
         void WriteHint()
         {
             string lead="",key="",tail="",line;
-            // In a black hole's pull the way out comes first, over the card-pick prompt (the pull is faster than a walk).
+            // In a black hole's pull the way out comes first, over the card-pick prompt (a walk cannot get out of the pull).
             if(InHolePull(out bool exhausted))
             {
                 key=ArenaKeys.SprintKey;

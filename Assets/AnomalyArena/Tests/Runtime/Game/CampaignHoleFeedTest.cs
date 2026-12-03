@@ -53,8 +53,8 @@ namespace AnomalyArena
 
             Assert.That(campaign.HoleAwake, Is.False, "met, the hole is not awake yet");
             Assert.That(campaign.HoleFed, Is.Zero, "the cutscene's own three do not count");
-            Assert.That(hole.pullSpeed, Is.EqualTo(game.player.moveSpeed * campaign.rules.holePullFactor).Within(.01f), "it pulls a little faster than the player walks");
-            Assert.That(hole.pullSpeed, Is.GreaterThan(game.player.moveSpeed).And.LessThan(game.player.moveSpeed * 2f), "faster than a walk, slower than a sprint");
+            Assert.That(hole.pullSpeed, Is.EqualTo(game.player.moveSpeed * campaign.rules.holePullFactor).Within(.01f), "it pulls as fast as the player walks");
+            Assert.That(hole.pullSpeed, Is.GreaterThanOrEqualTo(game.player.moveSpeed - .01f).And.LessThan(game.player.moveSpeed * 2f), "no slower than a walk, slower than a sprint");
 
             Assume.That(campaign.HoleTarget, Is.Not.Null, "the hole has its body for hits");
             campaign.HoleTarget.ReceiveDamage(new DamageInfo { amount = 50f, dealer = game.player, source = DamageSource.Hit });

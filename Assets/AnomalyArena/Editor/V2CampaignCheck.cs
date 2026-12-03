@@ -197,7 +197,7 @@ public static class V2CampaignCheck
     {
         if (campaign.Stage != lastStage) { Note($"stage {lastStage} -> {campaign.Stage} (day {campaign.Day}, phase {gm.RunPhase}, wallet {Wallet}, base {campaign.BaseHp:0}/{campaign.BaseMaxHp:0}, {campaign.HomeStepsLeft} steps from home)"); lastStage = campaign.Stage; }
         if (gm.RunPhase != lastPhase) { lastPhase = gm.RunPhase; }
-        // Since 2026-11-06 the ore trail leads to the black hole: note the day it is first met (its cutscene, then the side quest's line),
+        // The shards on the ground and the weapon crate's line lead to the black hole: note the day it is first met (its cutscene, then the side quest's line),
         // with its shards on the ground and its hum (above 0 within rules.holeHumReach of the hole, louder the nearer).
         if (!holeNoted && campaign.HoleSeen)
         {
@@ -554,7 +554,7 @@ public static class V2CampaignCheck
                     if (!shots.Contains(baseShot)) { Shot(baseShot); wait = Time.realtimeSinceStartup + .6f; return; }
                     if (act)
                     {
-                        // Lamps are crafted (none are handed out after the tutorial night): a player makes them before going out.
+                        // The day's free lamps are in hand; were there fewer than three, lamps would be made before going out.
                         while (campaign.LampStock < 3 && campaign.TryCraftLamp()) Note("crafted a lamp before the night");
                         Note($"afternoon {day}: into the night from the base (ore left today {campaign.NodesLeft(V2Campaign.NodeKind.Ore)}, lamps {campaign.LampStock}, wallet {Wallet})");
                         campaign.EnterNight();
@@ -581,14 +581,14 @@ public static class V2CampaignCheck
                     if (Held("crate" + day, 1.2f)) { campaign.DebugTakeCrate(0); Note($"afternoon {day} crate: took the first weapon, hands {Hands(gm)}, autos {gm.runWeapons.Auto[0]?.Label} / {gm.runWeapons.Auto[1]?.Label}"); }
                     return;
                 }
-                // The black hole's side quest sends monsters in the afternoon when the ore trail comes near it: cleared like the day's.
+                // The black hole's side quest sends monsters in the afternoon when the player comes near it: cleared like the day's.
                 foreach (var e in new List<Enemy>(gm.waves.Alive)) if (e && e.IsAlive && !e.IsBoss) e.Kill(gm.player);
                 if (campaign.PickupCount > 0) campaign.DebugCollectPickups();
-                // The trail shows two nodes at a time and the next surfaces as one is mined; the few scattered nodes off the trail are mined
-                // too, the nearest first. With every node mined (or after a while) the door is next.
+                // The day's ore lies scattered round the base, all of it up from the start: it is mined the nearest first, wherever it
+                // lies. With every node mined (or after a while) the door is next.
                 if (InStep < 45f && MineNearest(gm, V2Campaign.NodeKind.Ore)) return;
                 campaign.debugHoldE = false;
-                // The day's weapon crate lies on the ore trail: E opens it.
+                // The day's weapon crate lies on the line toward the black hole: E opens it.
                 if (InStep < 70f && campaign.TryNearestCrate(gm.player.Position, out var crateAt))
                 {
                     Teleport(gm, crateAt + new Vector3(1.4f, 0f, 0f));

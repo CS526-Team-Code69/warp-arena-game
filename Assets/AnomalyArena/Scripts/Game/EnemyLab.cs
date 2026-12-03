@@ -15,7 +15,7 @@ namespace AnomalyArena
     /// The weapon lab (EnemyLab.Weapons.cs, the panel on the left) puts any weapon of the game in the player's hands: F4 opens and closes
     /// the weapon picker (the collection's weapons page), F3 selects the weapon's numbers (the roster asset) in the Inspector (editor
     /// only); the panel sets its Mk, Tame, Twist and infusion, explains it, steps its numbers and its feel while it fires, puts them back
-    /// and writes them to work/weapon-lab. The Hollow is fought only in the
+    /// and writes them to work/weapon-lab. The panel's mimic button puts down a weapon crate that is a mimic (EnemyLab.Mimic.cs). The Hollow is fought only in the
     /// void trial, so spawning it enters the trial on its platform; clearing kills it and ends the trial as a win.
     /// </summary>
     public sealed partial class EnemyLab : MonoBehaviour
@@ -127,6 +127,7 @@ namespace AnomalyArena
                 if (kb.f3Key.wasPressedThisFrame) SelectWeaponData(WeaponData.Numbers);
             }
             TickWeaponLab();
+            TickLabMimic();
             RefreshPanel();
         }
 
@@ -162,6 +163,7 @@ namespace AnomalyArena
         {
             if (gm && gm.waves) gm.waves.ClearLab();
             last = null;
+            ForgetLabMimic();
         }
 
         void Step(int delta)
@@ -234,6 +236,7 @@ namespace AnomalyArena
                 var chosen = kind;
                 kindLabels[chosen] = Live(MakeButton(panel, "", () => { selected = chosen; Clear(); Spawn(); }), () => Name(chosen));
             }
+            BuildMimicButton(panel);
             eliteLabel = MakeButton(panel, "", () => elite = !elite);
             rewardsLabel = MakeButton(panel, "", () => rewards = !rewards);
             invulnerableLabel = MakeButton(panel, "", () => invulnerable = !invulnerable);

@@ -12,7 +12,7 @@ namespace AnomalyArena
     /// The V2 day campaign (the V2 design document): waves become days. In the morning (CampaignStage.Day) the player fights
     /// the day's wave of the wave table (one wave a day since 2026-11-06; CampaignRules.wavesPerDay still allows more) and guards the base;
     /// kills drop alien energy only. The afternoon (CampaignStage.Dusk) is rest and mining time: the day's limited alloy ore surfaces on the
-    /// campaign's large map, part of it a trail that leads toward the black hole. The night cannot be fought: lamps light the ground for
+    /// campaign's large map, scattered round the base; each of the morning's portals has left a site where the night's dark matter will form (V2Campaign.Portals.cs). The night cannot be fought: lamps light the ground for
     /// mining, mostly dark matter, while shadow monsters, more of them where the morning's kills were, hunt the player in the dark.
     /// Since 2026-11-06 the afternoon and the night have no clock (CampaignRules.openEndedEvenings): the base panel at the door leads into
     /// the night and on to the next day. In the base the three currencies buy rooms, repairs, the ship and the upgrades the rooms sell, each
@@ -140,7 +140,7 @@ namespace AnomalyArena
             // Since 2026-11-06 the campaign plays on its own large map with terrain and a far black hole (V2Campaign.Map.cs). It is put in
             // place before the base and the ship are built on it.
             SetupCampaignMap(); mapSetUp = true;
-            trailTarget = HoleCentre; // the afternoon's ore trail heads here (V2Campaign.Night.cs PlanTrail)
+            trailTarget = HoleCentre; // the weapon crate's line heads here and the portals keep clear of it (V2Campaign.Night.cs)
             BuildWorld();
             return true;
         }
@@ -156,7 +156,8 @@ namespace AnomalyArena
             Enemy.RaidProvokeSeconds = rules.raiderProvokeSeconds;
             // Since 2026-11-24 the player's max HP grows by day with the monsters' damage (V2Campaign.Days.cs RaiseDayHp).
             GameManager.MaxHpBonusRule = () => Running ? DayHpBonus : 0f;
-            // ...and the morning's monsters are born on a ring round the base instead of appearing around the player.
+            // ...and the morning's monsters are born in the day's portals (on a ring round the base without one) instead of appearing
+            // around the player.
             WaveManager.SpawnPointOverride = CampaignSpawnPoint;
             RunWeapons.AxisAllowed = axis => axis switch
             {
@@ -256,6 +257,7 @@ namespace AnomalyArena
                     break;
             }
             TickBaseVisuals(unscaled);
+            if (Stage != CampaignStage.Base) TickSiteViews(); // the morning's portals and the sites they leave (V2Campaign.Portals.cs)
             ui.Refresh();
         }
 
@@ -295,6 +297,7 @@ namespace AnomalyArena
                 if (Day > rules.days) Overtime = true;
                 CampaignEvents.RaiseDayStarted(Day, Overtime);
                 regionKills.Clear(); regionKindKills.Clear();
+                OpenPortals(); // the day's alien portals open and the morning's monsters come out of them (V2Campaign.Portals.cs)
                 BeginDayNumbers(); // the energy bar fills, the day's kill energy is ready (V2Campaign.Days.cs)
                 RaiseDayHp(); // the max HP grows with the monsters' damage, and the HP is full (V2Campaign.Days.cs)
                 ApplyDaylight();
@@ -302,7 +305,7 @@ namespace AnomalyArena
                 // The first morning says how the monsters behave; later mornings say what the way home still needs (MorningGoal,
                 // V2Campaign.Days.cs).
                 Objective(Day <= 1
-                    ? ArenaText.Pair("守住基地。倒计时结束前，怪物会从四面八方涌向基地，靠近你或被你打中的怪物会冲向你。时间到后，清掉剩余的怪物。", "Hold the base. Until the countdown ends, monsters attack from all sides. Monsters near you or hit by you will charge you. When time runs out, clear the survivors.")
+                    ? ArenaText.Pair("守住基地。倒计时结束前，怪物会从基地外的几座传送门里涌向基地，靠近你或被你打中的怪物会冲向你。时间到后，清掉剩余的怪物。", "Hold the base. Until the countdown ends, monsters pour out of the portals round the base and attack it. Monsters near you or hit by you will charge you. When time runs out, clear the survivors.")
                     : MorningGoal(), null);
             }
             // The table's wave for today (rules.WaveNumber: since 2026-11-06 day d fights wave 2d, so day 7 is wave 14 before the Tyrant);
@@ -497,7 +500,8 @@ namespace AnomalyArena
 
         const float SpawnPlayerClearance = 9f, SpawnRingMapMargin = 3f;
 
-        /// <summary>WaveManager.SpawnPointOverride while a campaign runs. Since 2026-11-06 a morning wave's monsters are born on a ring
+        /// <summary>WaveManager.SpawnPointOverride while a campaign runs. From day 1 a morning wave's monsters are born inside the day's
+        /// portals (PortalSpawnPoint, V2Campaign.Portals.cs). Without a portal (rules.dayPortals empty, or no ground for one) they are born on a ring
         /// rules.daySpawnRing cells round the base (not on the far rim of the large map) and walk in, so the player can meet them on the
         /// way: the point lies the way the wave's own pick lies from the base, kept inside the map and pulled onto open ground. A point
         /// that ends up next to the player moves round the ring; one that finds no open ground keeps the wave's pick. Off by night, in the
@@ -506,6 +510,7 @@ namespace AnomalyArena
         {
             var map = WorldMap.Active;
             if (!Running || !map || map.TrialActive || Stage is not (CampaignStage.Day or CampaignStage.Lull)) return picked;
+            if (PortalSpawnPoint() is Vector3 fromPortal) return fromPortal;
             Vector3 d = Query.Flat(picked - BaseCentre);
             float angle = d.sqrMagnitude > .01f ? Mathf.Atan2(d.z, d.x) : Random.value * Mathf.PI * 2f;
             // Part of the morning is born on the near ring, the rest on the far one (rules.nearSpawnShare).
@@ -628,12 +633,12 @@ namespace AnomalyArena
         /// fifth pass's page.</summary>
         void TickBuyGuide()
         {
-            // Day 1's first visit only: the one step to the rocket page, where the night's lamps are made.
+            // Day 1's first visit only: the one step to the rocket page, where the ship is repaired and fuelled and more lamps are made.
             if (workshopNoticeDay != Day || buyGuideDone || !ui || !V5HudKit.On || Day != 1 || !OutdoorVisit || SpeechBusy || !ui.BuyGuideCanStart) return;
             if (Time.unscaledTime < buyGuideCheckAt) return;
             buyGuideCheckAt = Time.unscaledTime + 1f;
-            bool lampBuyable = LampsCraftable && CanAfford(new CampaignCost(rules.lampCost));
-            var aim = BuyGuide.Aim(Day, lampStock, rules.NightLampsOn(Day), lampBuyable, false);
+            bool lampBuyable = LampsCraftable && CanAfford(LampPrice);
+            var aim = BuyGuide.Aim(Day, lampStock, sites.Count, lampBuyable, false);
             if (aim == BuyGuideAim.None) return;
             buyGuideDone = true; // once begun it never comes again, followed or skipped
             ui.StartBuyGuide(aim, CampaignRoom.Ship);

@@ -6,16 +6,19 @@ namespace AnomalyArena
 {
     /// <summary>
     /// Afternoon and night (V2 doc section 4; the stages keep the names Dusk and Night in code, the screen says afternoon and night since
-    /// 2026-11-06). Afternoon: rest and mining time, the light fades, and the day's alloy ore surfaces across the campaign map: a limited
-    /// amount each day (kills drop none), most of it a trail that leads from the base toward the black hole a node or two at a time and
-    /// lies closer together the nearer the hole, and a few small nodes scattered sparsely in the map's other directions. Night: the
+    /// 2026-11-06). Afternoon: rest and mining time, the light fades, and the day's alloy ore surfaces round the base: a limited
+    /// amount each day (kills drop none), scattered one node to each direction within rules.OreReachOn cells and with no marker on it,
+    /// so the player looks for it. The morning's portals have closed into sites of leftover energy (V2Campaign.Portals.cs), and mining
+    /// lamps can already be set down: one set by day stands dark and lights at nightfall. Night: the
     /// ground is dark except in lights (placed mining lamps, the base, the player's own faint glow); a lamp's light and the base's end at
     /// a ring drawn on the ground, and what stands inside the ring is lit. Weapons and skills work but hurt no shadow; only light does.
     /// Every region holds shadow monsters, more where the morning's kills fell (V2Campaign.Shadows.cs): light burns them away within
     /// rules.shadowLightSeconds, so they wait at a light's edge; they hunt a player in the dark a little faster than the player walks, and
     /// a crowd of them goes into a lamp's light and puts it out before the light has burned it away, so a player who killed a lot
-    /// somewhere cannot mine there. The night's nodes are dark matter (and rules.nightOreNodes ore nodes, 0 since
-    /// 2026-11-06), mined only in lamp light; afternoon ore left unmined lies there too and needs the light as well.
+    /// somewhere cannot mine there. The night's nodes are dark matter, crystallised at the morning's sites (and rules.nightOreNodes
+    /// ore nodes, 0 since 2026-11-06), mined only in lamp light; afternoon ore left unmined lies there too and needs the light as well.
+    /// Lamps: each afternoon from day 1 the free ones in hand are made up to rules.dailyFreeLamps again; lamps crafted at the rocket
+    /// (rules.LampCostOn) come on top and are kept until used.
     /// The base door opens in the afternoon and at night. With CampaignRules.openEndedEvenings (the rule since 2026-11-06) neither has a
     /// clock: the base panel's "into the night" ends the afternoon and its "wait for dawn" ends the night, and mining everything out moves
     /// nothing on. Without it both run on their clocks, which wait while the base panel is open. Dawn starts the next day at once: no dawn
@@ -31,10 +34,8 @@ namespace AnomalyArena
             public NodeKind kind; public Vector3 position; public int amount; public bool mined; public Transform view; public float glint;
             /// <summary>Alien energy a dark matter node carries besides its dark matter (the night's share of rules.nightEnergy).</summary>
             public int energy;
-            /// <summary>Not surfaced yet (no view, cannot be mined): a later node of the ore trail.</summary>
+            /// <summary>Not surfaced yet (no view, cannot be mined). No node is laid hidden any more; what skips one stays.</summary>
             public bool hidden;
-            /// <summary>Place on today's ore trail toward the black hole (0 nearest the base), or -1 for a node off the trail.</summary>
-            public int trailIndex = -1;
             /// <summary>The height of the top of its view (world units), where its name stands (V2WorldLabels).</summary>
             public float top;
         }
@@ -44,6 +45,8 @@ namespace AnomalyArena
             public Vector3 position; public float hp; public int region; public Transform view; public Light light; public LightWaveRing ring;
             /// <summary>Shadows at its edge or inside it now, and whether a crowd of them has gone in (it shelters no more).</summary>
             public int crowd; public bool smothered;
+            /// <summary>It gives light: always at night. A lamp set down in the afternoon stands dark until nightfall (LightLamps).</summary>
+            public bool lit;
             /// <summary>When a crowd first stood at it (it goes in a moment later), or 0 while there is none.</summary>
             public float crowdSince;
             /// <summary>The lamp radius its ring and light were last drawn for (the ship's night light can widen it during a night).</summary>
@@ -58,6 +61,9 @@ namespace AnomalyArena
         readonly Dictionary<int, int> regionKills = new();
         readonly Dictionary<int, int> regionShadows = new();
         int lampStock, nightAlloy, nightDark;
+        // Lamps in hand that the player crafted at the rocket: kept from day to day. The rest of lampStock are the day's free lamps,
+        // made up to rules.dailyFreeLamps again each afternoon. A lamp set down is taken from the free ones first.
+        int craftedLamps;
         bool knockedOut;
         Node mining; float mineProgress;
         string prompt = "";
@@ -69,7 +75,8 @@ namespace AnomalyArena
         {
             ClearNight(true);
             regionKills.Clear(); regionKindKills.Clear(); regionShadows.Clear();
-            lampStock = 0; nightAlloy = nightDark = 0; knockedOut = false;
+            lampStock = craftedLamps = 0; nightAlloy = nightDark = 0; knockedOut = false;
+            siteHintSeen = siteNightTaught = dayLampSaid = oreScatterTaught = false;
             baseVisitFrom = CampaignStage.Off;
             touchSaidNight = -1;
         }
@@ -161,13 +168,23 @@ namespace AnomalyArena
             gm.CampaignSetPhase(ArenaUiState.Night);
             NoteMorningLoss(); // before the repair, which would hide it
             NightlyBaseUpkeep();
-            lampStock += rules.dailyFreeLamps; // from day 1 the base gives these at each dusk; more are crafted from the alloy the afternoon's ore carries for them
+            // From day 1 the free lamps are made up to rules.dailyFreeLamps again each afternoon: a free lamp left over is not kept,
+            // a crafted one is.
+            craftedLamps = Mathf.Clamp(craftedLamps, 0, lampStock);
+            lampStock = craftedLamps + rules.dailyFreeLamps;
             nightAlloy = nightDark = 0; knockedOut = false;
             BankHaul();
+            // The morning's portals have closed into sites of leftover energy, where tonight's dark matter will form
+            // (V2Campaign.Portals.cs). They are settled before the ore, which keeps off them.
+            SettleSites();
+            ShowSitesAsResidue();
             SpawnAfternoonOre(Day);
             // Each afternoon's extra finds, in their own files (the partial methods compile away where a part is missing).
             AfternoonCrates();
             AfternoonVoidOre();
+            // Tonight's shadows are settled now and rise at nightfall, so a site can say in the afternoon how many will hunt there.
+            PlanShadows();
+            NoteSiteShadows();
             darkness.SetActive(true);
             enhancementPulse = 1.4f;
             // V2 doc 4.3 (VIS-V07): the nightly strengthening has text and a visual. The numbers are the wave curve's own step from today
@@ -237,31 +254,39 @@ namespace AnomalyArena
             return string.Join(ArenaText.Pair("、", ", "), names.GetRange(0, names.Count - 1)) + ArenaText.Pair("和", " and ") + names[names.Count - 1];
         }
 
-        /// <summary>The afternoon's goal: how much of today's ore is left, with a marker on the ore trail's next node (the trail leads toward
-        /// the black hole; the hole itself never gets a marker), or once the trail is mined, on the nearest ore left. Once all of it is
-        /// mined: back to the base for nightfall, the marker on the base door. While the day's weapon crate lies on the trail, a second
-        /// sentence says so.</summary>
+        /// <summary>The afternoon's goal: how much of today's ore is left. The ore has no marker: it lies scattered round the base and
+        /// the player looks for it (the first afternoon says so, until its first node is mined). Once all of it is mined: back to the
+        /// base for nightfall, the marker on the base door. While the day's weapon crate lies out, a sentence says which way: the way
+        /// the black hole's purple shards lead (V2Campaign.Guide.cs), or without them only that one lies out.</summary>
         void AfternoonObjective()
         {
             if (Stage != CampaignStage.Dusk) return;
             int left = OreLeftToday;
             // The goal says what to do; the keys are on the hint line and the prompts.
-            Vector3? next = TrailFrontier();
-            if (next == null && left > 0 && gm.player && TryNearestNode(NodeKind.Ore, gm.player.Position, out var nearest)) next = nearest;
-            if (left <= 0) next = DoorPoint;
             string goal = left > 0 ? ArenaText.Pair($"采集合金矿（还剩 {left} 处）", $"Mine the alloy ore ({left} left)")
                 : ArenaText.Pair("合金矿采完了，可以回基地入夜", "The alloy ore is mined out. Head back to the base for nightfall");
-            // The crate's sentence stands after a full stop, so the goal plate shows it as the body under the goal (V5StoryGoal).
+            // What follows the goal's own sentence stands after a full stop, so the goal plate shows it as the body under the goal
+            // (V5StoryGoal).
+            goalTeachesOre = left > 0 && Day >= 1 && !oreScatterTaught;
+            if (goalTeachesOre) goal += ArenaText.Pair("。矿石散在基地四周，会微微发亮，自己去找。", ". The ore lies scattered round the base and glints. Go and look for it.");
             goalNamesCrate = AfternoonCrateOnMap;
-            if (goalNamesCrate) goal += ArenaText.Pair("。矿脉上还有一个武器箱。", ". A weapon crate is on the ore trail.");
+            goalCrateByShards = ShardsLeadOut;
+            if (goalNamesCrate)
+                goal += (goalTeachesOre ? ArenaText.Pair("", " ") : ArenaText.Pair("。", ". "))
+                    + (goalCrateByShards ? ArenaText.Pair("朝地上紫色碎晶指的方向走，有一个武器箱。", "A weapon crate lies the way the purple shards on the ground lead.")
+                        : ArenaText.Pair("外面还有一个武器箱。", "A weapon crate lies out there."));
             goal = WithAfternoonNudges(goal); // the night's lamps and the base's fortification, while wanted (V2Campaign.Nudges.cs)
-            Objective(goal, next);
+            Objective(goal, left <= 0 ? DoorPoint : (Vector3?)null);
         }
 
-        // The afternoon's goal names the day's weapon crate (one lay on the trail when it was last written): TickDusk writes the goal
-        // again once the crate is opened or left.
-        bool goalNamesCrate;
+        // What the afternoon's goal said when it was last written: it names the day's weapon crate (one lay out), by the black hole's
+        // shards or without them, and still says that the ore is scattered. TickDusk writes the goal again once the crate is opened
+        // or left or the shards go; mining a node writes it anyway.
+        bool goalNamesCrate, goalCrateByShards, goalTeachesOre;
         bool AfternoonCrateOnMap => crates.Exists(c => c.kind == CrateKind.Afternoon);
+        /// <summary>The black hole's purple shards lie out this afternoon and lead toward it (V2Campaign.Guide.cs): the hole stands and
+        /// has not been put away for the day.</summary>
+        bool ShardsLeadOut => guideShards && HoleCentre != null && !HoleFailedToday;
 
         void TickDusk(float dt)
         {
@@ -278,8 +303,10 @@ namespace AnomalyArena
             LerpLighting(t);
             TickPickups(dt);
             TickMining(dt, true);
-            RefuseLampByDay(); // since 2026-11-24 lamps go down only after dark
-            if (goalNamesCrate != AfternoonCrateOnMap || AfternoonNudgesChanged) AfternoonObjective(); // the crate opened or left, lamps made, base fortified
+            TickSitePrompt(); // standing at one of the morning's sites says what it is (V2Campaign.Portals.cs)
+            TickLampPlacement(); // a lamp may be set down by day; it lights at nightfall
+            // The crate opened or left (or the shards that lead to it went), lamps made, the base fortified.
+            if (goalNamesCrate != AfternoonCrateOnMap || goalNamesCrate && goalCrateByShards != ShardsLeadOut || AfternoonNudgesChanged) AfternoonObjective();
             if (TickBaseDoor() || TickShipDoor()) return; // in the base the afternoon waits
             if (!EveningsOpenEnded && stageClock >= stageLength) BeginNight();
         }
@@ -322,28 +349,42 @@ namespace AnomalyArena
             LerpLighting(1f);
             darknessLevel = rules.nightDarkness;
             SetBaseLights(true);
+            SettleSites(); // a night entered without its afternoon (a continued save, a check) has its sites all the same
+            LightLamps(); // the lamps set down by day come on
             SpawnShadows();
-            SpawnNightOre(Day, SpawnDarkClusters());
+            SpawnNightOre(Day, CrystalliseSites()); // tonight's dark matter forms at the morning's sites (V2Campaign.Portals.cs)
             Say(Line.S02);
             NightObjective();
         }
 
-        /// <summary>The night's goal (from day 1; the tutorial night has its own), with a marker on the nearest dark matter left (the night's
-        /// clusters lie in regions that touch, PlaceDarkClusters). Once it is all mined, or no lamp is lit on the ground and none is left
-        /// in hand, the goal sends the player back to the base to wait for dawn and the marker points to the base door.</summary>
+        /// <summary>The night's goal (from day 1; the tutorial night has its own), with a marker on the nearest dark matter left (it
+        /// stands at the morning's sites, a short walk from the base). The first night at the sites the goal also says where the dark
+        /// matter formed and to set a lamp beside it, while the dark matter the marker is on stands unlit (SiteLessonGoal,
+        /// V2Campaign.Portals.cs). Once it is all mined, or no lamp is lit on the ground and none is left in hand, the goal sends the
+        /// player back to the base to wait for dawn and the marker points to the base door.</summary>
         void NightObjective()
         {
             if (Stage != CampaignStage.Night || Day <= 0) return;
             Vector3 from = gm.player ? gm.player.Position : DoorPoint;
             nightGoalUnlit = NoLampLeft;
             if (!nightGoalUnlit && TryNearestNode(NodeKind.Dark, from, out var dark))
-                Objective(ArenaText.Pair("在灯光里采集暗物质", "Mine dark matter in the lamplight"), dark);
+            {
+                nightGoalDark = dark;
+                nightGoalDarkLit = InLampLight(dark);
+                Objective(SiteLessonRuns && !nightGoalDarkLit ? SiteLessonGoal() : ArenaText.Pair("在灯光里采集暗物质", "Mine dark matter in the lamplight"), dark);
+            }
             else
+            {
+                nightGoalDark = null;
                 Objective(ArenaText.Pair("可以回基地等天亮", "You can head back to the base and wait for dawn"), DoorPoint);
+            }
         }
 
-        // The night's goal was last written with no lamp lit and none in hand (TickNight writes it again when that changes).
-        bool nightGoalUnlit;
+        // The night's goal was last written with no lamp lit and none in hand; and the dark matter its marker is on, with whether
+        // that stood in a lamp's light. TickNight writes the goal again when the first changes, and during the first night's lesson
+        // when the last does.
+        bool nightGoalUnlit, nightGoalDarkLit;
+        Vector3? nightGoalDark;
 
         /// <summary>No lamp is left to mine by: none in hand and none lit on the ground (one a crowd of shadows has gone into lights nothing).</summary>
         bool NoLampLeft => lampStock <= 0 && !lamps.Exists(l => !l.smothered);
@@ -358,7 +399,9 @@ namespace AnomalyArena
             TickLamps(dt);
             TickMining(dt, false);
             TickLampPlacement();
-            if (Day > 0 && nightGoalUnlit != NoLampLeft) NightObjective(); // the last lamp went out, or one was set down again
+            // The last lamp went out, or one was set down again; during the first night's lesson, the dark matter the goal points at
+            // came into a lamp's light or lost it.
+            if (Day > 0 && (nightGoalUnlit != NoLampLeft || SiteLessonRuns && nightGoalDark is Vector3 marked && nightGoalDarkLit != InLampLight(marked))) NightObjective();
             if (TickBaseDoor() || TickShipDoor()) return; // in the base the night waits
             if (Day == 0) TickTutorialNight(dt);
             if (!EveningsOpenEnded && stageClock >= stageLength) EndNight(false);
@@ -376,7 +419,7 @@ namespace AnomalyArena
             baseVisitFrom = CampaignStage.Off;
             CampaignEvents.RaisePhase("dawn", Day);
             CampaignEvents.RaiseDawn(Day, new CampaignCost(alloy, energy, dark), new CampaignCost(EarnedAlloy, EarnedEnergy, EarnedDark));
-            ClearNight(false);
+            ClearNight(false); // the day's sites go with its night; the new morning opens its own portals
             DismissStragglers(); // a death in the afternoon skips the night: the side quest's monsters may still stand
             ApplyDaylight();
             Objective("", null);
@@ -403,8 +446,10 @@ namespace AnomalyArena
             for (int i = nodes.Count - 1; i >= 0; i--)
                 if (everything || nodes[i].kind != NodeKind.Core) { if (nodes[i].view) Destroy(nodes[i].view.gameObject); nodes.RemoveAt(i); }
             regionShadows.Clear();
+            shadowPlan.Clear(); shadowsPlanned = false;
+            ClearSites(); // an afternoon or a night entered after this plans the day's sites again, where they stood (SettleSites)
             mining = null; mineProgress = 0f;
-            if (everything) { ClearPickups(); lampStock = 0; }
+            if (everything) { ClearPickups(); lampStock = craftedLamps = 0; }
         }
 
         /// <summary>What the ship still needs before the ignition, in a list (the engine, the hull, the fuel tank, the fuel x/100; a step
@@ -503,20 +548,17 @@ namespace AnomalyArena
             if (!FPressed || WorldMap.Active && WorldMap.Active.TrialActive) return;
             var p = gm.player;
             if (!p || !p.IsAlive) return;
-            if (lampStock <= 0) { ui.Flash(ArenaText.Pair("矿灯用完了。可以回基地，在火箭那边用合金造。", "You're out of lamps. Craft more with alloy at the rocket, back at the base.")); return; }
+            if (lampStock <= 0)
+            {
+                ui.Flash(ArenaText.Pair($"矿灯用完了。回基地，在火箭页还能造，今天每盏 {LampPrice.alloy} 合金。",
+                    $"You're out of lamps. Craft more on the rocket page at the base: {LampPrice.alloy} alloy each today."));
+                return;
+            }
             Vector3 at = Query.Flat(p.Position + p.AimDirection.normalized * .8f);
             if (WorldMap.Active && (WorldMap.Active.IsWall(at, .4f) || !WorldMap.Active.Contains(at, .5f))) at = Query.Flat(p.Position);
             PlaceLamp(at);
             lampStock--;
-        }
-
-        /// <summary>The afternoon (since 2026-11-24): lamps are set down only after dark, so the lamp key says so instead.</summary>
-        void RefuseLampByDay()
-        {
-            if (!FPressed || WorldMap.Active && WorldMap.Active.TrialActive) return;
-            var p = gm.player;
-            if (!p || !p.IsAlive) return;
-            ui.Flash(ArenaText.Pair("天黑以后才能放矿灯。", "Lamps can only be set down after dark."), 2.5f);
+            craftedLamps = Mathf.Min(craftedLamps, lampStock); // the free lamps go first
         }
 
         /// <summary>A lamp's light radius: rules.lampRadius, larger by the ship's night light (lampRadiusScale, since 2026-11-10). Its light,
@@ -547,12 +589,32 @@ namespace AnomalyArena
             lightGo.transform.localPosition = new Vector3(0f, 2.2f, 0f);
             lamp.light = lightGo.AddComponent<Light>();
             lamp.light.type = LightType.Point; lamp.light.range = LampRadius * 1.15f; lamp.light.intensity = LampLightFull; lamp.light.color = new Color(1f, .9f, .7f);
+            // At night a lamp gives light from the moment it is set down (the tutorial night's too). One set down in the afternoon
+            // stands dark, its reach drawn faintly, and comes on at nightfall (LightLamps).
+            lamp.lit = Stage != CampaignStage.Dusk;
+            lamp.light.enabled = lamp.lit;
             lamp.view = root;
             lamps.Add(lamp);
             lamp.ring = LightWaveRing.Create(root, "LampEdge");
             lamp.ring.sparkleRate = 0f;
             DrawLampEdge(lamp);
-            Fx.Ring(at, LampRadius, new Color(1f, .9f, .6f), .45f);
+            Fx.Ring(at, LampRadius, new Color(1f, .9f, .6f, lamp.lit ? 1f : .5f), .45f);
+            if (lamp.lit || dayLampSaid) return;
+            dayLampSaid = true;
+            ui.Flash(ArenaText.Pair("矿灯放下了，天黑后它会自己亮起来。", "The lamp is set. It lights by itself at nightfall."), 3.5f);
+        }
+
+        /// <summary>Nightfall: the lamps set down in the afternoon come on.</summary>
+        void LightLamps()
+        {
+            foreach (var lamp in lamps)
+            {
+                if (lamp.lit) continue;
+                lamp.lit = true;
+                if (lamp.light) lamp.light.enabled = true;
+                DrawLampEdge(lamp);
+                Fx.Ring(lamp.position, LampRadius, new Color(1f, .9f, .6f), .6f);
+            }
         }
 
         // A lamp's own light only warms the ground round it (the darkness cut away is what shows its reach): full and worn down.
@@ -565,7 +627,8 @@ namespace AnomalyArena
 
         /// <summary>The ring on the ground at the edge of a lamp's light: what stands inside it is lit, can be mined, and is out of the
         /// shadows' reach. It turns from its warm colour toward violet as shadows gather at the lamp (CampaignRules.LampCrowdShare), and
-        /// is violet and wider once a crowd stands at it or has gone in.</summary>
+        /// is violet and wider once a crowd stands at it or has gone in. A lamp set down by day and not lit yet shows its reach as a
+        /// faint line.</summary>
         void DrawLampEdge(Lamp lamp)
         {
             bool crowded = lamp.smothered || lamp.crowdSince > 0f;
@@ -573,7 +636,13 @@ namespace AnomalyArena
             lamp.drawnRadius = LampRadius;
             lamp.drawnCrowd = lamp.crowd;
             if (lamp.light) lamp.light.range = LampRadius * 1.15f;
-            if (lamp.ring) lamp.ring.Draw(lamp.position, LampRadius, crowded ? LightEdgeWidth * 2.2f : LightEdgeWidth * Mathf.Lerp(1f, LightEdgeGatherWidth, share),
+            if (!lamp.ring) return;
+            if (!lamp.lit)
+            {
+                lamp.ring.Draw(lamp.position, LampRadius, LightEdgeWidth, new Color(LampEdgeWarm.r, LampEdgeWarm.g, LampEdgeWarm.b, LightEdgeAlpha * .5f), LightEdgeGlow * .5f);
+                return;
+            }
+            lamp.ring.Draw(lamp.position, LampRadius, crowded ? LightEdgeWidth * 2.2f : LightEdgeWidth * Mathf.Lerp(1f, LightEdgeGatherWidth, share),
                 LampEdgeColour(share), crowded ? LightEdgeCrowdGlow : Mathf.Lerp(LightEdgeGlow, LightEdgeCrowdGlow, share));
         }
 
@@ -599,26 +668,28 @@ namespace AnomalyArena
 
         /// <summary>The ground point lies in a lamp's light or the base's: inside the ring drawn on the ground, where a node can be
         /// mined. A lamp a crowd of shadows has gone into is covered: it lights nothing to mine by and shelters no one, though it still
-        /// burns the shadows in it. The player's own glow does not count: it neither holds shadows back nor lets the player mine.</summary>
+        /// burns the shadows in it, and a lamp set down by day lights nothing until nightfall. The player's own glow does not count:
+        /// it neither holds shadows back nor lets the player mine.</summary>
         bool InLampLight(Vector3 p)
         {
             if (InBaseLight(p)) return true;
             float radius = LampRadius;
             foreach (var lamp in lamps)
-                if (!lamp.smothered && Query.Flat(p - lamp.position).sqrMagnitude <= radius * radius) return true;
+                if (lamp.lit && !lamp.smothered && Query.Flat(p - lamp.position).sqrMagnitude <= radius * radius) return true;
             return false;
         }
         bool InBaseLight(Vector3 p) => Query.Flat(p - BaseCentre).magnitude < rules.baseLightRadius;
 
         // ───── Nodes and mining ─────
 
-        // Nodes keep this far apart and this far inside the campaign map's edge; the ore trail's gaps average at least TrailMinSpacing (they
-        // shrink toward the hole, TrailShare) and each node lies at least half of it further along than the one before, its first node at
-        // least TrailBaseGap cells beyond the base's walls, its last HoleKeepOut cells short of the black hole's centre.
-        const float NodeSpacing = 2.6f, NodeEdgeMargin = 6f, TrailMinSpacing = 5f, TrailBaseGap = 3f, TrailSideSpread = 3.5f, HoleKeepOut = 7f, TrailRingGap = 3f;
+        // Nodes keep this far apart and this far inside the campaign map's edge. The weapon crate's line toward the black hole ends
+        // HoleKeepOut cells short of its centre and TrailRingGap outside its pull ring. A node's point is tried OreTriesPerSlice times
+        // within its slice of the circle round the base before it may lie anywhere on the map.
+        const float NodeSpacing = 2.6f, NodeEdgeMargin = 6f, HoleKeepOut = 7f, TrailRingGap = 3f;
+        const int OreTriesPerSlice = 30;
 
-        /// <summary>How far short of the black hole's centre the trail ends: outside its pull ring with TrailRingGap cells to spare, and
-        /// never nearer than HoleKeepOut.</summary>
+        /// <summary>How far short of the black hole's centre the crate's line ends: outside its pull ring with TrailRingGap cells to
+        /// spare, and never nearer than HoleKeepOut.</summary>
         float TrailHoleKeepOut
         {
             get
@@ -629,37 +700,45 @@ namespace AnomalyArena
             }
         }
 
-        /// <summary>Since 2026-11-06 every afternoon the day's alloy ore surfaces on the campaign map (kills drop none): rules.OreNodes(day)
-        /// nodes, so a day's alloy has a ceiling. rules.trailNodes of them lie on a trail from the base toward the black hole, its farthest
-        /// node trailReach + trailReachPerDay x (day - 1) cells out and never past the hole, closer together the nearer the hole
-        /// (rules.trailEndGap). rules.trailShown of them are up at once, and mining one brings up the next, always further toward the hole
-        /// (newly seen trail ore points the way; the hole itself has no marker). The rest lie at random on open ground across the map. On
-        /// top of these, rules.scatterNodes nodes lie sparsely in the map's other directions (SpawnScatteredOre). Since 2026-11-10 the
-        /// day's alloy is the spec's table (rules.afternoonAlloy, times the ship's afternoonOreScale) shared evenly by all of today's
-        /// nodes, the remainder one each to the nodes nearest the black hole (ShareAfternoonAlloy). Ore not mined stays into the night
-        /// (where it needs lamp light) and is gone at dawn: nothing carries over to the next day.</summary>
+        /// <summary>Every afternoon the day's alloy ore surfaces round the base (kills drop none): rules.AfternoonOreNodes(day) nodes,
+        /// so a day's alloy has a ceiling. They are scattered, one to each slice of the circle round the base so that every direction
+        /// holds some, between rules.nodeBaseClearance and rules.OreReachOn(day) cells out, all up from the start and none with a
+        /// marker: the player looks for them. A slice with no usable ground gives its node to open ground anywhere on the map. The
+        /// day's alloy is the table's (rules.afternoonAlloy, times the ship's afternoonOreScale), shared evenly by today's nodes with
+        /// the remainder one each to the nodes farthest from the base (ShareAfternoonAlloy). Ore not mined stays into the night (where
+        /// it needs lamp light) and is gone at dawn: nothing carries over to the next day.</summary>
         void SpawnAfternoonOre(int day)
         {
-            int count = rules.OreNodes(day), shown = Mathf.Max(1, rules.trailShown), first = nodes.Count;
-            var trail = PlanTrail(Mathf.Min(rules.trailNodes, count), day);
-            for (int k = 0; k < trail.Count; k++) AddNode(NodeKind.Ore, trail[k], 0, k >= shown).trailIndex = k;
-            // A trail cut short (a short trail, ground it could not use) leaves its share to the random nodes: the day's count stays.
-            for (int i = trail.Count; i < count; i++)
-                if (TryNodePoint(out var at)) AddNode(NodeKind.Ore, at, 0);
-            SpawnScatteredOre();
-            // The day's alloy (with the ship's ore bonus) and the alloy for its lamps (rules.dayLampsToCraft).
-            ShareAfternoonAlloy(first, CampaignRules.AfternoonAlloyTotal(rules.afternoonAlloy, day, afternoonOreScale) + rules.LampAlloyOn(day));
+            if (HoleCentre is Vector3 standing) trailTarget = standing;
+            int count = rules.AfternoonOreNodes(day), first = nodes.Count;
+            float near = rules.nodeBaseClearance, far = Mathf.Max(near + 4f, rules.OreReachOn(day));
+            float turn = Random.value * Mathf.PI * 2f, slice = Mathf.PI * 2f / Mathf.Max(1, count);
+            for (int i = 0; i < count; i++)
+            {
+                bool placed = false;
+                for (int attempt = 0; attempt < OreTriesPerSlice && !placed; attempt++)
+                {
+                    // Uniform over the slice's area, so the nodes are no thicker near the base than further out.
+                    float a = turn + (i + Random.value) * slice, r = Mathf.Sqrt(Random.Range(near * near, far * far));
+                    Vector3 at = BaseCentre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
+                    if (!OreSpotOk(at, 1.2f)) continue;
+                    AddNode(NodeKind.Ore, at, 0);
+                    placed = true;
+                }
+                if (!placed && TryNodePoint(out var free)) AddNode(NodeKind.Ore, free, 0);
+            }
+            // The day's alloy, with the ship's ore bonus.
+            ShareAfternoonAlloy(first, CampaignRules.AfternoonAlloyTotal(rules.afternoonAlloy, day, afternoonOreScale));
         }
 
-        /// <summary>The day's alloy over the ore nodes placed from index first on: evenly, the remainder one each to the nodes nearest the
-        /// black hole (or where it stood). A node left with nothing (more nodes than alloy) is taken away again.</summary>
+        /// <summary>The day's alloy over the ore nodes placed from index first on: evenly, the remainder one each to the nodes farthest
+        /// from the base, so the longer walk pays a little more. A node left with nothing (more nodes than alloy) is taken away again.</summary>
         void ShareAfternoonAlloy(int first, int total)
         {
             var today = new List<Node>();
             for (int i = first; i < nodes.Count; i++) if (nodes[i].kind == NodeKind.Ore) today.Add(nodes[i]);
             if (today.Count == 0) return;
-            if (trailTarget is Vector3 hole)
-                today.Sort((a, b) => Query.Flat(a.position - hole).sqrMagnitude.CompareTo(Query.Flat(b.position - hole).sqrMagnitude));
+            today.Sort((a, b) => Query.Flat(b.position - BaseCentre).sqrMagnitude.CompareTo(Query.Flat(a.position - BaseCentre).sqrMagnitude));
             var shares = CampaignRules.Split(total, today.Count);
             for (int i = 0; i < today.Count; i++)
             {
@@ -670,107 +749,20 @@ namespace AnomalyArena
             }
         }
 
-        // Where the ore trail heads: the black hole, and once the hidden boss has turned the hole into ground, the place where it stood, so
-        // the day's ore keeps lying along one line out from the base (the economy ledger counts the afternoon's walk that way). Set in Begin.
+        // Where the black hole stands, and once the hidden boss has turned the hole into ground, the place where it stood: the
+        // afternoon's weapon crate lies on the line from the base toward it (V2Campaign.Crates.cs), and the morning's portals keep
+        // clear of it. Set in StartRun and each afternoon while the hole stands (SpawnAfternoonOre); the story's save keeps it.
         Vector3? trailTarget;
 
-        /// <summary>Today's trail points from the base toward the black hole (or where it stood), nearest first: out to today's reach with
-        /// the gaps shrinking toward the hole (TrailShare), a little to either side by turns, each on open ground and each further toward
-        /// the hole than the one before. Empty when the map never had a black hole.</summary>
-        List<Vector3> PlanTrail(int count, int day)
-        {
-            var points = new List<Vector3>();
-            if (HoleCentre is Vector3 standing) trailTarget = standing;
-            if (count <= 0 || trailTarget is not Vector3 hole) return points;
-            Vector3 toHole = Query.Flat(hole - BaseCentre);
-            float holeDistance = toHole.magnitude;
-            float start = Mathf.Max(rules.nodeBaseClearance, BaseHalf + TrailBaseGap);
-            float reach = Mathf.Min(rules.trailReach + rules.trailReachPerDay * Mathf.Max(0, day - 1), holeDistance - TrailHoleKeepOut);
-            if (holeDistance < 1f || reach < start) return points;
-            Vector3 dir = toHole / holeDistance, side = new(-dir.z, 0f, dir.x);
-            // A short trail (day 1) holds fewer nodes, so its gaps average at least TrailMinSpacing; they shrink toward the hole (TrailShare),
-            // so the last is shorter, and a node that would lie less than half of it beyond the one before is left out (below).
-            count = Mathf.Min(count, Mathf.FloorToInt((reach - start) / TrailMinSpacing) + 1);
-            float last = float.MinValue;
-            for (int k = 0; k < count; k++)
-            {
-                float along = count == 1 ? reach : Mathf.Lerp(start, reach, TrailShare(k, count));
-                Vector3 p = BaseCentre + dir * along + side * ((k % 2 == 0 ? 1f : -1f) * Random.Range(.35f, 1f) * TrailSideSpread);
-                if (!TrailPoint(ref p, dir, side, points)) continue;
-                float progress = Vector3.Dot(p - BaseCentre, dir);
-                if (progress < last + TrailMinSpacing * .5f) continue;
-                last = progress;
-                points.Add(p);
-            }
-            return points;
-        }
-
-        /// <summary>Where node k of a trail of count nodes lies between its first (0) and its last (1). The gaps shrink evenly from the
-        /// first to the last, which is rules.trailEndGap of the first, so the ore lies closer together the nearer the black hole (more of
-        /// it in view near the hole). With trailEndGap 1 the nodes are evenly spaced.</summary>
-        float TrailShare(int k, int count)
-        {
-            int gaps = count - 1;
-            if (gaps <= 0) return 1f;
-            float end = Mathf.Clamp(rules.trailEndGap, .05f, 1f);
-            // Gap i (from 0) is 1 + (end - 1) x i / (gaps - 1); Sum(n) adds up the first n of them.
-            float Sum(int n) => gaps == 1 ? n : n + (end - 1f) * n * (n - 1) * .5f / (gaps - 1);
-            return Sum(Mathf.Clamp(k, 0, gaps)) / Sum(gaps);
-        }
-
-        /// <summary>Moves a trail point onto usable ground nearby, sideways first, then back toward the base; false when none is close.</summary>
-        bool TrailPoint(ref Vector3 p, Vector3 dir, Vector3 side, List<Vector3> planned)
-        {
-            if (TrailSpotOk(p, planned)) return true;
-            for (float r = 1f; r <= 8f; r += 1f)
-            {
-                if (TrailSpotOk(p + side * r, planned)) { p += side * r; return true; }
-                if (TrailSpotOk(p - side * r, planned)) { p -= side * r; return true; }
-                if (TrailSpotOk(p - dir * r, planned)) { p -= dir * r; return true; }
-            }
-            return false;
-        }
-
-        bool TrailSpotOk(Vector3 at, List<Vector3> planned)
-        {
-            if (!OreSpotOk(at, 1.2f)) return false;
-            foreach (var other in planned) if (Query.Flat(other - at).sqrMagnitude < NodeSpacing * NodeSpacing) return false;
-            return true;
-        }
-
-        /// <summary>The next ore of today's trail that has surfaced and is not mined (the one nearest the base), or null.</summary>
-        Vector3? TrailFrontier()
-        {
-            Node best = null;
-            foreach (var node in nodes)
-                if (node.trailIndex >= 0 && !node.hidden && !node.mined && (best == null || node.trailIndex < best.trailIndex)) best = node;
-            return best != null ? best.position : (Vector3?)null;
-        }
-
-        /// <summary>Mining a trail node brings up the next hidden one, further out toward the black hole, so rules.trailShown stay up
-        /// until the trail runs out.</summary>
-        void SurfaceNextTrailNode(int after)
-        {
-            Node next = null;
-            foreach (var node in nodes)
-                if (node.hidden && node.trailIndex > after && (next == null || node.trailIndex < next.trailIndex)) next = node;
-            if (next == null) return;
-            next.hidden = false;
-            BuildNodeView(next);
-            Fx.Ring(next.position, 2.4f, ResourceColours.Alloy, .6f);
-            V3WorldAudio.Instance?.Play(ArenaWorldCue.PickupEnergy, next.position, .7f, .7f);
-            ui.Flash(ArenaText.Pair("更远处又露出了一处合金矿", "More ore has surfaced further out"), 2f);
-        }
-
-        /// <summary>Ore nodes of today not mined yet, the trail's hidden ones included: what is left of the day's alloy.</summary>
+        /// <summary>Ore nodes of today not mined yet: what is left of the day's alloy.</summary>
         int OreLeftToday { get { int n = 0; foreach (var node in nodes) if (!node.mined && node.kind == NodeKind.Ore) n++; return n; } }
 
         // A night ore node lies this far from its cluster's centre: beside the dark matter, inside the light of a lamp set at the cluster.
         const float NightOreFromCluster = 4f;
 
         /// <summary>The night's few ore nodes (rules.nightOreNodes of rules.OreYield(day) alloy; the night's nodes are mostly dark matter):
-        /// each beside one of tonight's dark matter clusters by turns, inside the light of a lamp set there (as on the tutorial night), or at
-        /// random on open ground when no cluster has room.</summary>
+        /// each beside one of tonight's sites by turns (their centres; the clusters' on a night without sites), inside the light of a
+        /// lamp set there, or at random on open ground when none has room.</summary>
         void SpawnNightOre(int day, List<Vector3> clusters)
         {
             if (day <= 0) return; // the tutorial night places its own
@@ -794,7 +786,8 @@ namespace AnomalyArena
             }
         }
 
-        /// <summary>Tonight's dark matter: rules.darkClusters clusters of rules.nodesPerCluster nodes, at most one per region of the campaign
+        /// <summary>Only on a night without sites (no portal stood that morning; otherwise CrystalliseSites, V2Campaign.Portals.cs, lays
+        /// the night's dark matter). Tonight's dark matter: rules.darkClusters clusters of rules.nodesPerCluster nodes, at most one per region of the campaign
         /// map, on open ground clear of the base. Since 2026-11-10 the night's dark matter is the table's (rules.nightDark; a night past it
         /// takes its last entry), shared evenly by tonight's nodes (ShareNightDark). Returns the clusters' centres (none on the tutorial
         /// night, which places its own).</summary>
@@ -890,37 +883,8 @@ namespace AnomalyArena
             return false;
         }
 
-        // Scattered nodes keep at least this many degrees off the line from the base to the black hole: that way belongs to the trail,
-        // so the other directions get them.
-        const float ScatterOffTrailDegrees = 50f;
-
-        /// <summary>The afternoon's few scattered nodes (since 2026-11-06): rules.scatterNodes nodes, shown from the start, on open ground
-        /// between nodeBaseClearance and rules.scatterReach cells from the base and at least ScatterOffTrailDegrees off the line to the black
-        /// hole (or where it stood). The map's other directions hold a little ore too, while the hole's way stays the dense one. The goal's
-        /// marker points at the trail first and reaches them only once the trail is mined (AfternoonObjective). Since 2026-11-10 their alloy
-        /// is their share of the day's (ShareAfternoonAlloy; rules.scatterYield is no longer read).</summary>
-        void SpawnScatteredOre()
-        {
-            Vector3 away = trailTarget is Vector3 target ? Query.Flat(target - BaseCentre) : Vector3.zero;
-            away = away.sqrMagnitude > 1f ? away.normalized : Vector3.zero; // no black hole ever: any direction will do
-            float near = rules.nodeBaseClearance, far = Mathf.Max(near + 4f, rules.scatterReach);
-            float maxCos = Mathf.Cos(ScatterOffTrailDegrees * Mathf.Deg2Rad);
-            for (int i = 0; i < rules.scatterNodes; i++)
-                for (int attempt = 0; attempt < 40; attempt++)
-                {
-                    // Uniform over the ring's area, so the nodes are no thicker near the base than further out.
-                    float r = Mathf.Sqrt(Random.Range(near * near, far * far)), a = Random.value * Mathf.PI * 2f;
-                    var bearing = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                    if (Vector3.Dot(bearing, away) > maxCos) continue;
-                    Vector3 at = BaseCentre + bearing * r;
-                    if (!OreSpotOk(at, 1.2f)) continue;
-                    AddNode(NodeKind.Ore, at, 0);
-                    break;
-                }
-        }
-
         /// <summary>Ground a node may stand on: inside the campaign map, walkable (no terrain, hole or gravity ring), no quicksand, at least
-        /// nodeBaseClearance from the base centre and clear of the nodes already out.</summary>
+        /// nodeBaseClearance from the base centre, clear of the nodes already out and, while the morning's sites show, off them.</summary>
         bool OreSpotOk(Vector3 at, float radius)
         {
             Vector2 half = MapHalfSize;
@@ -932,6 +896,8 @@ namespace AnomalyArena
             // Nor on the sealed void ore of the hole's line (V2Campaign.Guide.cs).
             foreach (var sealedAt in sealedOre) if (Query.Flat(sealedAt - at).sqrMagnitude < NodeSpacing * NodeSpacing) return false;
             foreach (var sealedAt in sealedMapOre) if (Query.Flat(sealedAt - at).sqrMagnitude < NodeSpacing * NodeSpacing) return false;
+            // Nor on one of the morning's sites while its leftover energy shows: tonight's dark matter forms there (V2Campaign.Portals.cs).
+            foreach (var site in sites) if (site.view && Query.Flat(site.position - at).magnitude < site.radius + SiteKeepClear) return false;
             return true;
         }
 
@@ -1140,8 +1106,8 @@ namespace AnomalyArena
             {
                 prompt = lampStock > 0
                     ? ArenaText.Pair($"太黑了，先按 {ArenaKeys.LampKey} 放一盏矿灯", $"It's too dark. Press {ArenaKeys.LampKey} to set down a lamp first")
-                    : ArenaText.Pair($"太黑了，手里也没有矿灯。回基地，在火箭那边造一盏（{rules.lampCost} 合金）",
-                        $"It's too dark, and you have no lamps left. Craft one at the rocket, back at the base ({rules.lampCost} alloy)");
+                    : ArenaText.Pair($"太黑了，手里也没有矿灯。回基地，在火箭页造一盏（今天 {LampPrice.alloy} 合金）",
+                        $"It's too dark, and you have no lamps left. Craft one on the rocket page at the base ({LampPrice.alloy} alloy today)");
                 mining = null; mineProgress = 0f;
                 return;
             }
@@ -1174,7 +1140,7 @@ namespace AnomalyArena
             Fx.Burst(node.position + Vector3.up, Vector3.up, node.kind == NodeKind.Ore ? ResourceColours.Alloy : ResourceColours.Dark, 12, 7f, 360f, .35f);
             if (node.view) Destroy(node.view.gameObject);
             OnTutorialMined(node.kind);
-            if (node.trailIndex >= 0) SurfaceNextTrailNode(node.trailIndex);
+            NoteMinedForTeaching(node.kind); // the first afternoon's ore sentence, the first night's lesson (V2Campaign.Portals.cs)
             // The goal's count and marker move on to what is left (each returns at once outside its own stage).
             AfternoonObjective();
             NightObjective();
@@ -1290,10 +1256,14 @@ namespace AnomalyArena
             if (!show && enhancementPulse <= 0f) return;
             darkness.BeginFrame(darknessLevel, Mathf.Clamp01(enhancementPulse) * .35f);
             // A lamp's light and the base's are flat discs that end at their ring; a lamp a crowd wears down dims.
-            foreach (var lamp in lamps) darkness.AddLight(lamp.position, LampRadius, Mathf.Clamp01(.55f + .45f * lamp.hp / rules.lampHp), true);
+            // A lamp set down by day and not lit yet only shows where it stands.
+            foreach (var lamp in lamps)
+                if (lamp.lit) darkness.AddLight(lamp.position, LampRadius, Mathf.Clamp01(.55f + .45f * lamp.hp / rules.lampHp), true);
+                else darkness.AddLight(lamp.position, 1.2f, .35f);
             darkness.AddLight(BaseCentre, rules.baseLightRadius, 1f, true);
             Vector3 eye = gm.player ? Query.Flat(gm.player.Position) : BaseCentre;
             if (gm.player) darkness.AddLight(gm.player.Position, rules.playerGlowRadius, .7f);
+            AddSiteLights(eye); // the morning's sites glow through the afternoon's fading light (V2Campaign.Portals.cs)
             foreach (var node in nodes)
             {
                 if (node.mined || node.hidden) continue;

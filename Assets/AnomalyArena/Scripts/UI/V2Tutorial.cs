@@ -79,7 +79,7 @@ namespace AnomalyArena
         static (string title, string line, Func<Demo> demo)[] StoryPages()
         {
             var rules = StoryRules;
-            int lamps = rules ? rules.dailyFreeLamps : 2;
+            int lamps = rules ? rules.dailyFreeLamps : 5;
             int feeds = rules ? rules.holeFeedGoal : 10;
             int days = rules ? Mathf.Max(1, rules.days) : 7;
             return new (string, string, Func<Demo>)[]
@@ -94,10 +94,10 @@ namespace AnomalyArena
                     ArenaText.Pair($"在基地门口按 {ArenaKeys.InteractKey} 进整备页，用合金升级武器，用异星能量学技能。在飞船旁按同一个键修船、造矿灯。", $"Press {ArenaKeys.InteractKey} at the door for the workshop. Spend alloy on weapons and alien energy on skills. Use the same key beside the ship to repair it or craft lamps."),
                     () => new BaseDemo()),
                 (ArenaText.Pair("采矿与入夜", "ORE & LAMPLIGHT"),
-                    ArenaText.Pair($"下午按住 {ArenaKeys.InteractKey} 采合金。矿灯只能在夜里放，按 {ArenaKeys.LampKey} 照亮暗物质再采。从第 1 天起，基地每天送 {lamps} 盏灯。", $"Hold {ArenaKeys.InteractKey} to mine alloy in the afternoon. Place lamps only at night. Press {ArenaKeys.LampKey} to place one and mine dark matter in its light. From day 1 the base supplies {lamps} lamps a day."),
+                    ArenaText.Pair($"下午按住 {ArenaKeys.InteractKey} 采合金。夜里暗物质结在怪物出来的地方：按 {ArenaKeys.LampKey} 放矿灯，在灯光里采。每天 {lamps} 盏，下午就能先放。", $"Hold {ArenaKeys.InteractKey} to mine alloy in the afternoon. At night dark matter forms where the monsters came out: press {ArenaKeys.LampKey} to set a lamp and mine in its light. You get {lamps} lamps a day."),
                     () => new GatherDemo()),
                 (ArenaText.Pair("清晨守基地", "MORNING DEFENSE"),
-                    ArenaText.Pair("上午守住基地。倒计时归零后，清掉剩余的怪物才能进入下午。", "Defend the base through the morning countdown. Clear the survivors to reach afternoon."),
+                    ArenaText.Pair("上午怪物从基地外的传送门里出来。守住基地，倒计时归零后清掉剩余的怪物，才能进入下午。", "Each morning monsters come out of portals near the base. Defend it through the countdown, then clear the survivors to reach afternoon."),
                     () => new MorningDemo()),
                 (ArenaText.Pair("黑洞与试炼", "THE VOID TRIAL"),
                     rules && rules.holeCheckAfterFeed
@@ -1342,7 +1342,7 @@ namespace AnomalyArena
                     {
                         (ship, ArenaText.Pair("修飞船", "Repairs"), ArenaText.Pair("引擎、船体、燃料舱", "engine, hull, fuel tank")),
                         (ship, ArenaText.Pair("加注", "Refuel"), ArenaText.Pair("把暗物质加进燃料", "dark matter into the fuel")),
-                        (ship, ArenaText.Pair("矿灯", "Lamps"), ArenaText.Pair("夜里放下，在灯光里采暗物质", "set at night to mine dark matter")),
+                        (ship, ArenaText.Pair("矿灯", "Lamps"), ArenaText.Pair("在灯光里才能采暗物质", "dark matter is mined in their light")),
                     });
                 cursor = Ring(Soft, 24f, SheetAt);
                 cursorDot = Dot(Soft, 6f, SheetAt);

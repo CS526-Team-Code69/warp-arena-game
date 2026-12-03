@@ -100,6 +100,42 @@ namespace AnomalyArena
                 }
                 return;
             }
+            // The night's shadows rise where the afternoon settled them (PlanShadows); a night entered without its afternoon (a
+            // continued save, a check) settles them now.
+            if (!shadowsPlanned) PlanShadows();
+            NoteSiteShadows();
+            float lampKeepOut = LampRadius + 1.5f;
+            foreach (var planned in shadowPlan)
+            {
+                Vector3 at = planned.at;
+                // None rises inside the light of a lamp set down by day: it starts just outside that light.
+                foreach (var lamp in lamps)
+                {
+                    Vector3 fromLamp = Query.Flat(at - lamp.position);
+                    if (fromLamp.magnitude >= lampKeepOut) continue;
+                    at = lamp.position + (fromLamp.sqrMagnitude > .01f ? fromLamp.normalized : Vector3.right) * lampKeepOut;
+                    if (WorldMap.Active) at = WorldMap.Active.ClampPoint(at, 1f);
+                }
+                regionShadows[planned.region] = ShadowsIn(planned.region) + 1;
+                AddShadow(at, planned.kind).region = planned.region;
+            }
+            shadowPlan.Clear();
+            shadowsPlanned = false;
+        }
+
+        // Tonight's shadows as they will rise: where, the monster a kill's double copies (none for a plain shadow), and the region it
+        // is counted for. Settled as the afternoon begins, so that a site can say how many will hunt there (NoteSiteShadows,
+        // V2Campaign.Portals.cs), and raised at nightfall (SpawnShadows).
+        readonly List<(Vector3 at, EnemyKind? kind, int region)> shadowPlan = new();
+        bool shadowsPlanned;
+
+        /// <summary>Where tonight's shadows will rise (from day 1): rules.AmbientShadows in every region and rules.KillShadows more for
+        /// the morning's kills there, up to rules.maxShadows on the map, none in the base's light.</summary>
+        void PlanShadows()
+        {
+            shadowPlan.Clear();
+            shadowsPlanned = true;
+            if (Day <= 0) return;
             int total = 0, ambient = rules.AmbientShadows(Day);
             // The regions with the most kills first: the cap on all shadows then cuts the quiet regions' share, not theirs.
             var order = new List<int>();
@@ -112,7 +148,6 @@ namespace AnomalyArena
                 int fromKills = rules.KillShadows(KillsIn(region));
                 int count = Mathf.Min(fromKills + ambient, rules.maxShadows - total);
                 if (count <= 0) continue;
-                regionShadows[region] = count;
                 total += count;
                 var centre = RegionCentre(region, out var half);
                 for (int i = 0; i < count; i++)
@@ -127,7 +162,7 @@ namespace AnomalyArena
                     EnemyKind? kind = null;
                     if (i < fromKills && kinds != null && kinds.Count > 0)
                         kind = kinds[Mathf.Min(kinds.Count - 1, Mathf.FloorToInt(i * Mathf.Max(1f, rules.killsPerShadow)))];
-                    AddShadow(at, kind).region = region;
+                    shadowPlan.Add((at, kind, region));
                 }
             }
         }
@@ -582,7 +617,7 @@ namespace AnomalyArena
                 for (int k = 0; k < kills[i]; k++) list.Add(kind[i]);
             }
             BeginNight();
-            lampStock = lampCount;
+            lampStock = lampCount; craftedLamps = 0;
             PlacePlayer(DoorPoint);
         }
 
@@ -597,7 +632,9 @@ namespace AnomalyArena
             goneIn = there && lamps[index].smothered;
             return there;
         }
-        public void DebugPlaceLamp(Vector3 at) { if (Stage == CampaignStage.Night) PlaceLamp(Query.Flat(at)); }
+        /// <summary>A lamp set down at a point without the key or the stock: at night it gives light at once, in the afternoon it
+        /// stands dark until nightfall.</summary>
+        public void DebugPlaceLamp(Vector3 at) { if (Stage is CampaignStage.Night or CampaignStage.Dusk) PlaceLamp(Query.Flat(at)); }
 
         /// <summary>Raises one plain shadow at a point and gives back a probe that reads it: whether it is still there, where it stands and
         /// how many seconds of light it has taken.</summary>

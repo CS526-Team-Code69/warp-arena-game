@@ -14,7 +14,7 @@ namespace AnomalyArena
     /// for, is left out rather than holding the player. The tour ends at once when the base closes or the run ends. It is drawn on the
     /// fifth pass's pages only (V5HudKit.On).
     /// The same plate and highlight carry Day 1's guide, once a run on that day's first visit (BuyGuide holds its rule and words,
-    /// V2Campaign.TickBuyGuide starts it): one step at the workshop's button to the rocket page, where the night's mining lamps are made.
+    /// V2Campaign.TickBuyGuide starts it): one step at the workshop's button to the rocket page, where the ship is repaired and fuelled and more mining lamps are made.
     /// It holds the page's keys as the tour does, and Esc skips it.
     /// </summary>
     public sealed partial class V2CampaignUi

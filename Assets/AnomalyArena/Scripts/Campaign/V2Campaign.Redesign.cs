@@ -138,6 +138,10 @@ namespace AnomalyArena
         }
 
         int workshopNoticeDay;
+
+        /// <summary>For automated checks: today's new workshop features count as pointed out, so the day's first visit opens on the page
+        /// asked for (Day 1's first visit otherwise opens on the workshop page to point them out, OpenBase).</summary>
+        public void DebugWorkshopNoticesSeen() => workshopNoticeDay = Day;
         Coroutine workshopNotices;
 
         void StopCoroutineWorkshopNotices()
@@ -359,15 +363,16 @@ namespace AnomalyArena
 
         // ───── Mining lamps (the rocket page) ─────
 
-        /// <summary>One mining lamp's price (CampaignRules.lampCost alloy).</summary>
-        public CampaignCost LampPrice => new(rules ? rules.lampCost : 0);
+        /// <summary>One mining lamp's price today (CampaignRules.LampCostOn: a share of the day's afternoon alloy, so it rises by day).</summary>
+        public CampaignCost LampPrice => new(rules ? rules.LampCostOn(Day) : 0);
 
-        /// <summary>Crafts one mining lamp into the stock (LampStock). False when the stock does not pay for it.</summary>
+        /// <summary>Crafts one mining lamp into the stock (LampStock); a crafted lamp is kept from day to day until it is used, while the
+        /// free ones are made up to rules.dailyFreeLamps each afternoon. False when the stock does not pay for it.</summary>
         public bool TryCraftLamp()
         {
             var price = LampPrice;
             if (!LampsCraftable || !TrySpend(price)) return false;
-            lampStock++;
+            lampStock++; craftedLamps++;
             Bought("lamp", $"stock {lampStock}", CampaignRoom.Ship, price);
             return true;
         }

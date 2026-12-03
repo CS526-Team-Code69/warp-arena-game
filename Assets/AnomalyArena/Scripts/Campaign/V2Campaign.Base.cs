@@ -640,14 +640,14 @@ namespace AnomalyArena
             return group;
         }
 
-        static void StripColliders(GameObject go)
+        internal static void StripColliders(GameObject go)
         {
             foreach (var c in go.GetComponentsInChildren<Collider>()) Destroy(c);
         }
 
         /// <summary>Scales a model so its longest horizontal side equals size and centres its footprint on the parent; alongX first turns
         /// a model whose long side runs north-south a quarter turn.</summary>
-        static void FitFootprint(Transform model, float size, bool alongX = false)
+        internal static void FitFootprint(Transform model, float size, bool alongX = false)
         {
             var renderers = model.GetComponentsInChildren<Renderer>();
             if (renderers.Length == 0) return;

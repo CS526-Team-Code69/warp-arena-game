@@ -750,7 +750,7 @@ namespace AnomalyArena
             {
                 case TutorialStep.Lamp when !tutForced:
                     if (Apart(PlayerPoint(), tutCluster) >= rules.tutorialTeachReach + 1f) break;
-                    Objective(ArenaText.Pair($"矿灯只能在夜里放。现在把灯放在暗物质旁；从第 1 天起，基地每天送 {rules.dailyFreeLamps} 盏。", $"You can only place lamps after dark. Set one beside the dark matter. From day 1, the base gives you {rules.dailyFreeLamps} lamps each day."), tutCluster);
+                    Objective(ArenaText.Pair($"把矿灯放在暗物质旁。从第 1 天起，每天有 {rules.dailyFreeLamps} 盏免费矿灯。", $"Set a lamp beside the dark matter. From day 1 you get {rules.dailyFreeLamps} free lamps each day."), tutCluster);
                     Teach(TutorialStep.Lamp, () => tutCluster, 4.5f, ArenaKeys.LampKey, ArenaText.Pair("放下矿灯", "Set down a lamp"));
                     // The base explains the lamp here, at the dark matter, once the line said at nightfall is over (a few seconds at most).
                     SayWhenQuiet(Line.N01, () => Stage == CampaignStage.Night && Day == 0 && tutStep == TutorialStep.Lamp && tutForced, 3f);

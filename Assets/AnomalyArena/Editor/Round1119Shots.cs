@@ -84,7 +84,7 @@ namespace AnomalyArena.EditorTools
             await Seconds(1.8f);
             await Shot("t4-tour-leave");
 
-            // Day 1's afternoon: its crate on the ore trail, then an energy shard and the core put beside the player.
+            // Day 1's afternoon: its crate on the line toward the black hole, then an energy shard and the core put beside the player.
             // The afternoon begins at the base door, but the debug call leaves Day 0's base page up: it is closed as leaving would.
             campaign.DebugBeginAfternoon(1);
             ui.HideBase();

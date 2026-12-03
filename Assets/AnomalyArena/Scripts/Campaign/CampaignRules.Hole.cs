@@ -44,8 +44,8 @@ namespace AnomalyArena
         [Header("Black hole: fed first (since 2026-11-10)")]
         [Min(0), Tooltip("Monsters the black hole must swallow, lured into its pull by the player, before it can be attacked. 0 skips the feeding.")]
         public int holeFeedGoal = 10;
-        [Min(.1f), Tooltip("The campaign hole's pull as a share of the player's walking speed: a little above 1, so a walk loses ground slowly and a sprint gets out, and the player can stand in the pull to lure monsters in.")]
-        public float holePullFactor = 1.1f;
+        [Min(.1f), Tooltip("The campaign hole's pull as a share of the player's walking speed: 1 holds a walking player where they are and a sprint gets out, and it stays above monsterWalkCap, so every monster that follows the player into the pull is taken.")]
+        public float holePullFactor = 1f;
         [Min(0), Tooltip("In the afternoon no monsters are out, so the hole calls packs of this many while it is being fed and the player is near it.")]
         public int holeLurePack = 4;
         [Min(.5f), Tooltip("Seconds between two such packs.")]
@@ -76,11 +76,9 @@ namespace AnomalyArena
         public int voidArmorCost = 20;
 
         [Header("Mined each day (since 2026-11-10)")]
-        [Tooltip("Alloy in each afternoon's ore, days 1, 2, 3 ...; later days use the last entry. Shared evenly by the day's ore nodes (the remainder goes to the nodes nearest the black hole) and multiplied by alloyIncomeScale and, from the day after the engine is repaired, by 1 + shipOreBonus.")]
+        [Tooltip("Alloy in each afternoon's ore, days 1, 2, 3 ...; later days use the last entry. Shared evenly by the day's ore nodes (the remainder goes to the nodes farthest from the base) and multiplied by alloyIncomeScale and, from the day after the engine is repaired, by 1 + shipOreBonus.")]
         public int[] afternoonAlloy = { 20, 30, 45, 70, 105, 160, 240 };
-        [Tooltip("Days 1, 2, 3 ...: the mining lamps each afternoon's extra alloy pays for (lampCost each), added to afternoonAlloy after the ship's ore bonus; later days use the last entry. With the base's dailyFreeLamps they make the night's lamps (NightLampsOn: 3, 3, 4, 4, 5, 5, 6 since 2026-11-12), so this rises with the nights.")]
-        public int[] dayLampsToCraft = { 1, 1, 2, 2, 3, 3, 4 };
-        [Tooltip("Dark matter in each night's nodes, nights 1, 2, 3 ...; later nights use the last entry. Shared evenly by the night's dark matter nodes (Day 0's tutorial night places its own).")]
+        [Tooltip("Dark matter in each night's nodes, nights 1, 2, 3 ...; later nights use the last entry. Shared by the night's sites by their portals' shares (portalShareStep), each site's part evenly by its nodes (Day 0's tutorial night places its own).")]
         public int[] nightDark = { 10, 12, 15, 18, 28, 36, 45 };
 
         /// <summary>The table's entry for day (from 1); a day past the table takes its last entry, day 0 or a missing table 0.</summary>
@@ -93,13 +91,6 @@ namespace AnomalyArena
         /// <summary>The day's afternoon alloy: the table's entry times the ore bonus, rounded half up to whole alloy. 1 + 0.3 is
         /// 1.29999995 as a float, so 45 x 1.3 and 105 x 1.3 come out a hair under the half; the small margin makes them 59 and 137, as
         /// the V2 doc's ledger has them, where plain rounding gave 58 and 136.</summary>
-        /// <summary>The alloy a day's afternoon adds for its lamps: dayLampsToCraft lamps at lampCost each (none before day 1).</summary>
-        public int LampAlloyOn(int day) => day < 1 ? 0 : ByDay(dayLampsToCraft, day) * Mathf.Max(0, lampCost);
-
-        /// <summary>The lamps a night is meant to have from day 1 (since 2026-11-24): those the base gives at dusk (dailyFreeLamps) and those
-        /// the afternoon's extra alloy pays for (dayLampsToCraft). The afternoon's lamp reminder and the buy guide aim at it.</summary>
-        public int NightLampsOn(int day) => day < 1 ? 0 : ByDay(dayLampsToCraft, day) + Mathf.Max(0, dailyFreeLamps);
-
         public static int AfternoonAlloyTotal(int[] table, int day, float scale) =>
             Mathf.Max(0, Mathf.FloorToInt(ByDay(table, day) * Mathf.Max(0f, scale) + .5f + 1e-3f));
 

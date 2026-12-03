@@ -3,7 +3,7 @@ using UnityEngine;
 namespace AnomalyArena
 {
     /// <summary>
-    /// The mimic (Wednesday's draft, 2026-12-02): from rules.crateMimicFromDay, the first afternoon crate is always a mimic (rules.crateMimicFirstDaySure)
+    /// The mimic: from rules.crateMimicFromDay, the first afternoon crate is always a mimic (rules.crateMimicFirstDaySure)
     /// and the later ones are at rules.crateMimicChance.
     /// E at it does not open a panel: the crate bites the player (rules.crateMimicBiteDamage and a push of rules.crateMimicBiteKnockback
     /// away from it) and becomes a monster (rules.crateMimicKind): the crate bursts into splinters and the monster keeps its own look. Once that monster is gone (killed,
@@ -39,23 +39,26 @@ namespace AnomalyArena
             RemoveCrate(crate, false);
             mimic = new Mimic { body = body, version = body.SpawnVersion, lastSeen = body.Position };
 
-            // The bite: the hit through the usual damage rules (hit protection, shields), then a push of its own, since an ordinary
-            // monster's hit never pushes the player (Combatant.ReceiveDamage).
-            var p = gm.player;
-            Vector3 away = Query.Flat(p.Position - crate.position);
-            if (away.sqrMagnitude < .01f) away = -p.transform.forward;
-            away = Query.Flat(away).normalized;
-            p.ReceiveDamage(DamageInfo.Attack(rules.crateMimicBiteDamage, body, away, 0f, HitKind.Blunt));
-            if (p.IsAlive && rules.crateMimicBiteKnockback > 0f) p.Knockback(away, rules.crateMimicBiteKnockback, KnockKind.Push, body);
-
-            V3WorldAudio.Instance?.Play(ArenaWorldCue.NpcSwing, crate.position);
-            // The crate bursts into splinters as the monster comes out of it; the monster keeps its own look.
-            Fx.Burst(crate.position + Vector3.up * .8f, Vector3.up, new Color(.62f, .42f, .22f), 22, 8f, 360f, .45f);
-            Fx.Burst(crate.position + Vector3.up * .8f, away, new Color(.75f, .2f, .25f), 16, 7f, 120f, .35f);
+            MimicBite(gm.player, body, crate.position, rules);
             ui.Flash(ArenaText.Pair("是宝箱怪！打倒它，真正的武器箱才会出现", "A mimic! Defeat it to find the real crate"), 3f);
             CampaignEvents.RaiseMilestone(CampaignEvents.MilestoneCrate, crate.kind + ":" + CampaignEvents.CrateMimic, 0f, Day);
             AfternoonCombat = true; // weapons fire at once, rather than from TickDusk's next frame
             return true;
+        }
+
+        /// <summary>The bite as a mimic's crate at crateAt opens, the same in the story and in the enemy lab (EnemyLab.Mimic.cs): the hit
+        /// through the usual damage rules (hit protection, shields), then a push of its own, since an ordinary monster's hit never pushes
+        /// the player (Combatant.ReceiveDamage). The crate bursts into splinters as the monster comes out of it; the monster keeps its own look.</summary>
+        internal static void MimicBite(PlayerController p, Enemy body, Vector3 crateAt, CampaignRules rules)
+        {
+            Vector3 away = Query.Flat(p.Position - crateAt);
+            if (away.sqrMagnitude < .01f) away = -p.transform.forward;
+            away = Query.Flat(away).normalized;
+            p.ReceiveDamage(DamageInfo.Attack(rules.crateMimicBiteDamage, body, away, 0f, HitKind.Blunt));
+            if (p.IsAlive && rules.crateMimicBiteKnockback > 0f) p.Knockback(away, rules.crateMimicBiteKnockback, KnockKind.Push, body);
+            V3WorldAudio.Instance?.Play(ArenaWorldCue.NpcSwing, crateAt);
+            Fx.Burst(crateAt + Vector3.up * .8f, Vector3.up, new Color(.62f, .42f, .22f), 22, 8f, 360f, .45f);
+            Fx.Burst(crateAt + Vector3.up * .8f, away, new Color(.75f, .2f, .25f), 16, 7f, 120f, .35f);
         }
 
         /// <summary>Every frame of the crate loop: where the monster stands; once it is gone, the real crate is put down.</summary>

@@ -12,7 +12,7 @@ namespace AnomalyArena
     /// by themselves); they give nothing, and they leave when the player goes away, when the hole wakes, and at nightfall with the
     /// other stragglers. The afternoon is a fight meanwhile.
     /// A monster follows the player into the hole's pull and is drawn in, so the way to feed the hole is to stand in its pull oneself.
-    /// For that the campaign's hole pulls only a little faster than the player walks (rules.holePullFactor): a walk loses ground slowly
+    /// For that the campaign's hole pulls only as fast as the player walks (rules.holePullFactor): a walk holds its ground
     /// and a sprint gets out. With rules.holeFeedGoal swallowed the hole opens its portal at once (since 2026-11-24); with
     /// rules.holeCheckAfterFeed on it wakes instead for the rest of the run and is broken by the timed check of V2Campaign.Hole.cs. A goal
     /// of 0 skips the feeding.
@@ -55,7 +55,7 @@ namespace AnomalyArena
             lureAt = 0f;
         }
 
-        /// <summary>The campaign's hole pulls a little faster than the player walks; the classic run's holes keep their own pull.</summary>
+        /// <summary>The campaign's hole pulls as fast as the player walks; the classic run's holes keep their own pull.</summary>
         void ApplyCampaignHolePull(BlackHole hole)
         {
             if (!hole || !rules) return;

@@ -62,7 +62,9 @@ namespace AnomalyArena
                 Assert.That(plate.Find("Home/EngineCoin").gameObject.activeSelf, Is.False, "a part done shows no price");
             }
 
-            // E beside the ship opens the base on the rocket page.
+            // E beside the ship opens the base on the rocket page, once Day 1's new workshop features have been pointed out (the day's
+            // first visit opens on the workshop page for them, CampaignBaseRedesignTest).
+            campaign.DebugWorkshopNoticesSeen();
             var asked = new List<V2Campaign.BaseScreen>();
             campaign.BaseScreenRequested += asked.Add;
             campaign.DebugPlacePlayer(V2Campaign.ShipCentre + Vector3.back * (V2Campaign.ShipHalfWidth + 1.2f));

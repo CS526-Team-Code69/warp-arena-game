@@ -401,7 +401,7 @@ namespace AnomalyArena
             else if (world && world.holes != null)
             {
                 // The V2 day campaign's black hole (since 2026-11-06): its count over it, and over the hidden gate an E that says where it
-                // leads; no notice at the screen's edge (the afternoon's ore trail leads there). Its other labels stay hidden.
+                // leads; no notice at the screen's edge (the shards on the ground lead there). Its other labels stay hidden.
                 bool campaign = world.CampaignMapApplied;
                 for (int i = 0; i < Mathf.Min(holeLabels.Length, world.holes.Length); i++)
                 {

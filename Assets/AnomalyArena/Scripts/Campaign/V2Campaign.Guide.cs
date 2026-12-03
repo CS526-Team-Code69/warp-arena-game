@@ -5,9 +5,10 @@ using UnityEngine.Rendering;
 namespace AnomalyArena
 {
     /// <summary>
-    /// What leads the player to the campaign's black hole besides the afternoon's ore trail (since 2026-11-06): small glowing purple shards
-    /// of dark matter on the ground, and the hole's hum. The shards lie along the line from the base to the hole, a few far out and more
-    /// the nearer the hole, and thickest in a field round it. The hum is silent rules.holeHumReach cells from the hole and grows to
+    /// What leads the player to the campaign's black hole (since 2026-11-06): small glowing purple shards
+    /// of dark matter on the ground, and the hole's hum. The shards lie along the line from the base to the hole, an even row over its
+    /// first cells so the line can be picked up near the base (the afternoon's weapon crate lies on it), then more the nearer the hole,
+    /// and thickest in a field round it. The hum is silent rules.holeHumReach cells from the hole and grows to
     /// rules.holeHumVolume at its gravity ring. Both are there exactly when the hole is: by day and in the afternoon, never at night or
     /// on Day 0, and both go for good once the hole is gone (the hidden boss beaten; after the won trial the hole and its shards stay
     /// through the frozen moment of the return). The hum is also silent in the void trial and from its win on, in the base and in the
@@ -20,8 +21,10 @@ namespace AnomalyArena
         // Where the shards lie, in cells (presentation, not balance numbers): LineShards along the line from the base to the hole, from
         // LineStart cells out to the hole's gravity ring and spread LineSpread to either side (at most LineHalfWidth); FieldShards round
         // the hole, from FieldRingGap outside its gravity ring to FieldReach cells from its centre. A spot on a wall, on quicksand or in
-        // the hole's pull is tried again elsewhere, up to ShardTries times, then left out.
-        const int LineShards = 110, FieldShards = 140, ShardTries = 8;
+        // the hole's pull is tried again elsewhere, up to ShardTries times, then left out. LeadInShards more lie evenly over the line's
+        // first LeadInCells, where the line's own shards are still few.
+        const int LineShards = 110, FieldShards = 140, ShardTries = 8, LeadInShards = 26;
+        const float LeadInCells = 30f;
         const float LineStart = 22f, LineSpread = 2.4f, LineHalfWidth = 6f, FieldReach = 34f, FieldRingGap = 1.2f, ShardClearance = .35f;
         // Colours above 1 reach the bloom of the illustrated art, so there the shards glow; the whitebox has no bloom, and above 1 its
         // purple would only clip toward pink, so there they stay at 1. The glow breathes a little on the game's clock (Time.time), so it
@@ -208,6 +211,18 @@ namespace AnomalyArena
                     Vector3 at = centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
                     if (!ShardSpotOk(map, at)) continue;
                     AddShard(vertices, colours, triangles, rng, at, 1f - .3f * (r - ring) / Mathf.Max(1f, FieldReach - ring));
+                    break;
+                }
+            // The lead-in: an even row over the line's first cells. It is laid last, so the shards above lie where they always did
+            // on a given map.
+            float leadIn = Mathf.Min(LeadInCells, distance - ring - LineStart);
+            for (int i = 0; i < LeadInShards; i++)
+                for (int attempt = 0; attempt < ShardTries; attempt++)
+                {
+                    float along = LineStart + leadIn * (i + Unit(rng)) / LeadInShards;
+                    Vector3 at = BaseCentre + dir * along + side * Mathf.Clamp(Gaussian(rng) * LineSpread * .6f, -LineHalfWidth, LineHalfWidth);
+                    if (!ShardSpotOk(map, at)) continue;
+                    AddShard(vertices, colours, triangles, rng, at, Mathf.Max(.45f, along / distance));
                     break;
                 }
             if (vertices.Count == 0) return null;

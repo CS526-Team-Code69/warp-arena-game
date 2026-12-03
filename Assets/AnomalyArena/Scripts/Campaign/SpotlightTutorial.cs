@@ -65,7 +65,7 @@ namespace AnomalyArena
         /// down otherwise.</summary>
         public static bool Fired(float cooldownBefore, float cooldownNow) => cooldownNow > cooldownBefore + 1e-4f;
 
-        /// <summary>The farthest point of a trail along dir from origin (0 for no points): how far the day's ore trail reaches.</summary>
+        /// <summary>The farthest point of a trail along dir from origin (0 for no points): how far a row of points reaches along a line.</summary>
         public static float Reach(IEnumerable<Vector3> trail, Vector3 origin, Vector3 dir)
         {
             float reach = 0f;

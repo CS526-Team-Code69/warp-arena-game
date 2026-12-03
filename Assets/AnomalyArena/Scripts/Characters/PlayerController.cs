@@ -130,8 +130,9 @@ namespace AnomalyArena
             return true;
         }
 
-        /// <summary>Blink's look and sound for the dash: with the art on, the streak from the start to the end; in whitebox, the ring at
-        /// the end in Blink's colour.</summary>
+        /// <summary>Blink's look for the dash: with the art on, the streak from the start to the end; in whitebox, the ring at the end in
+        /// Blink's colour. Its sound is a whoosh of its own, the heavy whoosh played quicker and higher than the Tyrant's sweep and the
+        /// hook's fling; the pulse that other actions share stands in only where that sound is missing.</summary>
         void ShowVoidDash(Vector3 from, Vector3 to)
         {
             if (V5Vfx.On) V5Vfx.I.Blink(from, to);
@@ -140,7 +141,7 @@ namespace AnomalyArena
                 var blink = GM.skills && GM.skills.Catalog ? GM.skills.Catalog.Find(SkillId.Blink) : null;
                 Fx.Ring(to, .4f, blink ? ElementCombat.ColorFor(blink.element) : Color.white, .35f);
             }
-            V2Audio.Instance?.PlayWorld(ArenaSoundCue.Pulse, to);
+            if (!V5WeaponAudio.At(V5Sfx.HeavyWhoosh, to, .85f, 1.45f)) V2Audio.Instance?.PlayWorld(ArenaSoundCue.Pulse, to);
         }
 
         void UpdateAim()

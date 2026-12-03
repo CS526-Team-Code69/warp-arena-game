@@ -7,7 +7,7 @@ using UnityEngine;
 namespace AnomalyArena
 {
     /// <summary>The afternoon goal's reminders (V2Campaign.Nudges.cs) name numbers: the lamps held, and the fortification's price and
-    /// HP. While a reminder stays (the stock still short of the day's lamps after one more is made, a hurt base fortified one level) the
+    /// HP. While a reminder stays (the lamps still short of the night's sites after one more is made, a hurt base fortified one level) the
     /// goal is written again with the numbers as they are now. The afternoon is opened by the campaign's own call for checks.</summary>
     [TestFixture]
     public class CampaignNudgeNumbersTest
@@ -30,24 +30,26 @@ namespace AnomalyArena
             }
             await Until(() => campaign.Stage == CampaignStage.Tutorial && game.State == GameState.Playing, 15f, "Day 0's walk begins");
 
-            // A day whose lamps are at least two more than the stock, so one more made leaves the stock short still.
+            // A day whose night has at least two sites more than the day's free lamps light, so one more lamp made leaves the lamps
+            // short still; the first night at the sites is behind the player.
             int day = 1;
-            while (day < campaign.rules.days && campaign.rules.NightLampsOn(day) < campaign.LampStock + campaign.rules.dailyFreeLamps + 2) day++;
+            while (day < campaign.rules.days && campaign.rules.PortalsOn(day) < campaign.rules.dailyFreeLamps + 2) day++;
+            campaign.SiteNightTaught = true;
             campaign.DebugBeginAfternoon(day);
             Assume.That(campaign.Stage, Is.EqualTo(CampaignStage.Dusk), "the afternoon has begun");
             await Awaitable.NextFrameAsync();
-            int wanted = campaign.rules.NightLampsOn(day), stock = campaign.LampStock;
+            int wanted = campaign.SiteCount, stock = campaign.LampsHeld;
             Assume.That(campaign.LampsCraftable, Is.True, "the rocket can make lamps");
-            Assume.That(stock + 2, Is.LessThanOrEqualTo(wanted), $"day {day} wants two lamps more than the stock holds");
+            Assume.That(stock + 2, Is.LessThanOrEqualTo(wanted), $"day {day}'s night has two sites more than the player has lamps");
 
             string Held(int lamps) => ArenaText.Pair($"现有 {lamps} 盏", $"you have {lamps}");
             Assert.That(campaign.ObjectiveText, Does.Contain(Held(stock)), "the goal names the lamps held");
 
-            campaign.DebugGrant(campaign.rules.lampCost + 5000, 0, 0);
+            campaign.DebugGrant(campaign.LampPrice.alloy + 5000, 0, 0);
             Assert.That(campaign.TryCraftLamp(), Is.True, "one lamp is made");
             await Awaitable.NextFrameAsync();
             await Awaitable.NextFrameAsync();
-            Assert.That(campaign.LampsWanted, Is.True, "the stock is still short of the day's lamps");
+            Assert.That(campaign.LampsWanted, Is.True, "the lamps are still short of the night's sites");
             Assert.That(campaign.ObjectiveText, Does.Contain(Held(stock + 1)), "the goal names the lamps held now: " + campaign.ObjectiveText);
             Assert.That(campaign.ObjectiveText, Does.Not.Contain(Held(stock)), "and no longer the old count");
 

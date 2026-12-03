@@ -73,6 +73,7 @@ namespace AnomalyArena
             Assume.That((saved.empty, saved.day, saved.phase), Is.EqualTo((false, 1, SavePhase.Afternoon)), "the afternoon's save is in the slot");
             Assume.That(campaign.Day, Is.LessThan(campaign.rules.days), "long before the last planned day");
             MakeTheShipReady(campaign);
+            campaign.DebugWorkshopNoticesSeen(); // Day 1's new workshop features already pointed out, so the visit opens on the rocket page
             campaign.RequestBaseScreen(V2Campaign.BaseScreen.Rocket);
             var ui = campaign.Ui;
             await Until(() => ui.BaseScreenShown == V2Campaign.BaseScreen.Rocket && ui.DebugBaseParts().Contains("c.ignite"), 5f, "the rocket page with its ignition button");

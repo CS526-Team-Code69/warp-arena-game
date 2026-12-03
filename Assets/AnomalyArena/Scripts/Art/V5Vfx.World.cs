@@ -240,11 +240,30 @@ namespace AnomalyArena
             if (Random.value < .3f) spark.Emit(at, velocity, R(.05f, .09f), life, VoidTint);
         }
 
-        /// <summary>A hole's matter falling in; the ground near it glows a little.</summary>
+        /// <summary>A hole's matter falling in; the ground near it glows a little. The pull has no drawn edge: low dust caught at its rim
+        /// and thin streaks running in from there show where it starts, more of them the wider the pull.</summary>
         public void HoleTick(Vector3 centre, float gravityRadius, float killRadius, bool active)
         {
             if (!active) return;
             float span = gravityRadius - killRadius;
+            // Dust lifted at the rim and drawn in on a spiral.
+            if (Chance(Mathf.Clamp(gravityRadius * 1.4f, 6f, 18f)))
+            {
+                float a = R(0f, Mathf.PI * 2f);
+                Vector3 d = new(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                Vector3 at = centre + d * (gravityRadius * R(.9f, 1.02f)) + Vector3.up * R(.1f, .3f);
+                Vector3 v = -d * span * R(.5f, .8f) + new Vector3(-d.z, 0f, d.x) * span * R(.3f, .5f);
+                smokeLow.Emit(at, v, R(.8f, 1.4f), R(1f, 1.5f), new Color(.42f, .32f, .58f, R(.22f, .34f)), R(0f, 360f));
+            }
+            // Thin streaks of matter running in from the rim.
+            if (Chance(Mathf.Clamp(gravityRadius * 1.2f, 5f, 16f)))
+            {
+                float a = R(0f, Mathf.PI * 2f);
+                Vector3 d = new(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                Vector3 at = centre + d * (gravityRadius * R(.82f, .98f)) + Vector3.up * .2f;
+                Vector3 v = -d * span * R(1.4f, 2.2f) + new Vector3(-d.z, 0f, d.x) * span * R(.6f, 1f);
+                spark.Emit(at, v, R(.04f, .07f), R(.35f, .6f), new Color(.8f, .6f, 1f, .8f));
+            }
             if (Chance(Mathf.Clamp(gravityRadius * 3f, 7f, 18f)))
             {
                 float a = R(0f, Mathf.PI * 2f);

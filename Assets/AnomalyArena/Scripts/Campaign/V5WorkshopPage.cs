@@ -887,7 +887,7 @@ namespace AnomalyArena
         string W5TabName(W5Research research) =>
             research.locked ? "?" : MarkNew(research.key, research.name);
 
-        string MarkNew(string key, string name) => campaign.WorkshopNewToday(key) ? name + "  NEW" : name;
+        string MarkNew(string key, string name) => campaign.WorkshopNewToday(key) ? name + ArenaText.Pair("  新", "  NEW") : name;
 
         /// <summary>A tab's ink: the one shown light, a focused one warm, the others dimmer, one not open yet grey.</summary>
         static void W5MarkTab(W5Tab tab, bool focused)

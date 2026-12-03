@@ -162,15 +162,16 @@ namespace AnomalyArena
         }
 
         [Test]
-        public void HolePull_IsALittleFasterThanTheWalk_AndSlowerThanTheSprint()
+        public void HolePull_HoldsAWalk_AndIsSlowerThanTheSprint()
         {
             const float walk = 6f, sprint = walk * 2f;
             var rules = ScriptableObject.CreateInstance<CampaignRules>();
 
-            float pull = CampaignRules.HolePull(rules.holePullFactor, walk);
+            float pull = CampaignRules.HolePull(rules.holePullFactor, walk), cap = rules.monsterWalkCap;
             Object.DestroyImmediate(rules);
 
-            Assert.That(pull, Is.GreaterThan(walk), "a walking player in the pull loses ground");
+            Assert.That(pull, Is.GreaterThanOrEqualTo(walk), "a walking player in the pull gains no ground");
+            Assert.That(pull, Is.GreaterThan(cap * walk), "every monster in the pull is taken");
             Assert.That(pull, Is.LessThan(walk * 1.25f), "but slowly");
             Assert.That(pull, Is.LessThan(sprint), "and a sprint gets out");
         }

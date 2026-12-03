@@ -388,8 +388,8 @@ namespace AnomalyArena
         {
             if (!holeSeen)
                 return shown && Stage is CampaignStage.Lull or CampaignStage.Dusk
-                    ? WithThreat(ArenaText.Pair("矿脉的尽头有一个黑洞，沿着地上的矿石走过去就能找到它。",
-                        "A black hole waits at the end of the ore trail; follow the ore to find it."), PullThreat())
+                    ? WithThreat(ArenaText.Pair("远处有一个黑洞，沿着地上的紫色碎晶走过去就能找到它。",
+                        "A black hole waits far out; follow the purple shards on the ground to find it."), PullThreat())
                     : null;
             // The open portal needs no instruction: the line only says it is open; standing on it shows the E (V2WorldLabels).
             bool portal = hole.Phase != HolePhase.Active || HoleAwake && !rules.holeCheckAfterFeed;
@@ -416,12 +416,12 @@ namespace AnomalyArena
             ? ArenaText.Pair("你会被送回基地", "you wake at the base")
             : ArenaText.Pair("这一局就此结束", "the run ends");
 
-        /// <summary>The pull's threat: rules.holePullFactor keeps it a little faster than a walk, so only a sprint gets out.</summary>
+        /// <summary>The pull's threat: rules.holePullFactor keeps it as fast as a walk, so only a sprint gets out.</summary>
         string PullThreat()
         {
             string key = ArenaKeys.Name(GameAction.Sprint);
-            return ArenaText.Pair($"小心：它的引力比走路快，被拉住时按 {key} 冲刺才能逃开；掉进去会立刻倒下，{FallOutcome()}。",
-                $"Careful: it pulls faster than you walk; sprint ({key}) to escape. Falling in drops you at once, and {FallOutcome()}.");
+            return ArenaText.Pair($"小心：它的引力和走路一样快，光走路出不去，被拉住时按 {key} 冲刺才能逃开；掉进去会立刻倒下，{FallOutcome()}。",
+                $"Careful: it pulls as fast as you walk, so walking won't get you out; sprint ({key}) to escape. Falling in drops you at once, and {FallOutcome()}.");
         }
 
         /// <summary>The awake hole's answer: a void pillar warns with a circle for rules.holePillarWarning seconds, and a standing one kills

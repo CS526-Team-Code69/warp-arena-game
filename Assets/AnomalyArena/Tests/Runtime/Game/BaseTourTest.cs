@@ -230,7 +230,7 @@ namespace AnomalyArena
         public void BuyGuideWords_ItsStepIsItsOneSentence_AndNothingOutsideIt()
         {
             var (chinese, english) = BuyGuide.Words(BuyGuideStep.Rocket);
-            Assert.That(chinese, Is.EqualTo("夜里要用的矿灯在火箭这边造。"));
+            Assert.That(chinese, Is.EqualTo("修飞船、加燃料都在火箭页；矿灯不够时，也在这里造。"));
             Assert.That(english, Is.Not.Empty);
             Assert.That(BuyGuide.Words(BuyGuideStep.None).chinese, Is.Empty);
             Assert.That(BuyGuide.Words(BuyGuideStep.Done).english, Is.Empty);

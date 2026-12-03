@@ -205,8 +205,8 @@ namespace AnomalyArena
             string own = GameManager.ResultCauseLine("black_hole", null, DamageSource.Hit, null, 0, false, false, true);
             string map = GameManager.ResultCauseLine("black_hole", null, DamageSource.Hit, null, 0, false, false);
             Assert.That(own, Does.Contain(ArenaText.Pair("口袋虚空", "Pocket Void")).And.Contain(ArenaText.Pair("比走路慢", "slower than your walk")));
-            Assert.That(own, Does.Not.Contain(ArenaText.Pair("比走路快", "faster than your walk")));
-            Assert.That(map, Does.Contain(ArenaText.Pair("比走路快", "faster than your walk")), "the map's black hole keeps its line");
+            Assert.That(own, Does.Not.Contain(ArenaText.Pair("和走路一样快", "as fast as your walk")));
+            Assert.That(map, Does.Contain(ArenaText.Pair("和走路一样快", "as fast as your walk")), "the map's black hole keeps its line");
         }
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(90000)]
@@ -218,7 +218,7 @@ namespace AnomalyArena
             WorldMap.Active.CreateVoidHole(player.Position, 3f, 1f, 8f, player, false);
             await Until(() => game.State == GameState.Lost, 10f, "the player's own Pocket Void ends the run");
             Assert.That(WorldMap.Active.PlayerInOwnVoid, Is.True, "the map knows whose hole took the player");
-            Assert.That(game.ResultCauseLine(), Does.Contain(ArenaText.Pair("口袋虚空", "Pocket Void")).And.Not.Contain(ArenaText.Pair("比走路快", "faster")));
+            Assert.That(game.ResultCauseLine(), Does.Contain(ArenaText.Pair("口袋虚空", "Pocket Void")).And.Not.Contain(ArenaText.Pair("和走路一样快", "as fast as")));
         }
 
         // ───── Helpers ─────

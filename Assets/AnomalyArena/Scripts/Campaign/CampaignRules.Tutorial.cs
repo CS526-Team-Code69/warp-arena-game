@@ -3,7 +3,7 @@ using UnityEngine;
 namespace AnomalyArena
 {
     // Day 0's forced spotlight tutorial and the weapon crates (implementation spec 2026-11-10, sections A and B). The spec's own numbers
-    // are the step conditions (4 cells, 1 shot, 3 monsters, the 0.75 dim, the crate at six tenths of the ore trail); the rest are this
+    // are the step conditions (4 cells, 1 shot, 3 monsters, the 0.75 dim, the crate at six tenths of the way out); the rest are this
     // part's working values. None of these is in V2CampaignRules.asset yet, so the asset loads them at these defaults.
     public sealed partial class CampaignRules
     {
@@ -30,7 +30,7 @@ namespace AnomalyArena
         public float crateReach = 2.2f;
         [Min(1), Tooltip("The wave whose weapons Day 0's first crate offers (wave 1: the rifle, the knife and the rocket launcher).")]
         public int tutorialFirstCrateWave = 1;
-        [Range(.1f, 1f), Tooltip("Where the afternoon's crate lies on the day's ore trail, as a share of the way from the base to the trail's farthest node.")]
+        [Range(.1f, 1f), Tooltip("Where the afternoon's crate lies on the line from the base toward the black hole, as a share of the day's reach (trailReach + trailReachPerDay x (day - 1)).")]
         public float crateTrailShare = .6f;
         [Min(0f), Tooltip("Cells an afternoon crate keeps from every ore node, so E at it never mines and E at ore never opens it.")]
         public float crateNodeClearance = 3.2f;

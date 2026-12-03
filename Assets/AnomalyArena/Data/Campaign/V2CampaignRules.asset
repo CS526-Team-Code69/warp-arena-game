@@ -60,7 +60,7 @@ MonoBehaviour:
   baseLightRadius: 15
   playerGlowRadius: 2.4
   freeLampsPerNight: 3
-  dailyFreeLamps: 2
+  dailyFreeLamps: 5
   lampHp: 4
   regions: {x: 6, y: 4}
   killsPerShadow: 4
@@ -82,7 +82,7 @@ MonoBehaviour:
   nightDeathSeconds: 2.8
   holeFeedGoal: 10
   holeCheckAfterFeed: 0
-  holePullFactor: 1.1
+  holePullFactor: 1
   holeLurePack: 4
   holeLureInterval: 5
   holeLureAlive: 6
