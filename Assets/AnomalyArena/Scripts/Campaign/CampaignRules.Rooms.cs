@@ -121,9 +121,10 @@ namespace AnomalyArena
 
         // ───── Pure rules (tested without a scene) ─────
 
-        /// <summary>The day a workshop feature opens: skills, Tame, infusion and Twist on their days, the body research on Day 0.</summary>
+        /// <summary>The day a workshop feature opens: skills, Tame, infusion and Twist on their days, body research on Day 1.</summary>
         public int OpenDay(V2Campaign.StudyFeature feature) => feature switch
         {
+            V2Campaign.StudyFeature.Body => 1,
             V2Campaign.StudyFeature.Skills => Mathf.Max(0, skillsOpenDay),
             V2Campaign.StudyFeature.Tame => Mathf.Max(0, tameOpenDay),
             V2Campaign.StudyFeature.Infuse => Mathf.Max(0, infuseOpenDay),

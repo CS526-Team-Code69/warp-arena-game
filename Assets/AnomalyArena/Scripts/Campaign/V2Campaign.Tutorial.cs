@@ -50,6 +50,7 @@ namespace AnomalyArena
             dayZeroSkipped = false;
             quietLinesWaiting = 0; speechUntil = 0f;
             tutPickupSaid = tutHomeSaid = voidLineSaid = changedWeaponSaid = false;
+            workshopNoticeDay = 0;
             cratesOpened = 0; switchTaught = skillTaught = skillTeachPending = false; lateHint = LateHint.None;
             tryWeapon = null; tryWeaponPending = false;
             dashTaught = dashTeachPending = shadowFireSaid = false;

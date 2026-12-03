@@ -65,7 +65,7 @@ namespace AnomalyArena
         sealed class W5Tab
         {
             public RectTransform root;
-            public Image hit, underline;
+            public Image hit, underline, padlock;
             public Text label;
             public string key;
             public bool locked, chosen;
@@ -163,6 +163,8 @@ namespace AnomalyArena
 
             BuildMk5(parent);
             BuildArmor5(parent);
+            w5ArmorMystery = MysteryPlate(parent);
+            w5FortifyMystery = MysteryPlate(parent);
             for (int h = 0; h < 2; h++) BuildHand5(parent, h);
             BuildResearch5(parent);
         }
@@ -184,6 +186,26 @@ namespace AnomalyArena
             V5TitleKit.Stretch(w5MkVerb.rectTransform);
             w5TrackLine = V5TitleKit.Picture(w5Mk, "Track", null, W5TrackOff);
             w5TrackFill = V5TitleKit.Picture(w5Mk, "TrackFill", null, ResourceColours.Alloy);
+        }
+
+        RectTransform w5ArmorMystery, w5FortifyMystery;
+
+        Image WorkshopLock(Transform parent)
+        {
+            var icon = V5TitleKit.Picture(parent, "Lock", campaign.art ? campaign.art.locked : null, B5Lock);
+            icon.preserveAspect = true;
+            return icon;
+        }
+
+        RectTransform MysteryPlate(RectTransform parent)
+        {
+            var root = V5TitleKit.Rect(parent, "Locked");
+            var icon = WorkshopLock(root);
+            var label = V5StoryKit.Label(root, "Unknown", 24f, B5Lock, TextAnchor.MiddleLeft);
+            StoryText(label, "?");
+            B5Rect(icon.rectTransform, 16f, 8f, 32f, 32f);
+            B5Rect(label.rectTransform, 56f, 8f, 40f, 32f);
+            return root;
         }
 
         void BuildArmor5(RectTransform parent)
@@ -217,7 +239,7 @@ namespace AnomalyArena
                 row.back = V5TitleKit.Picture(row.root, "Back", null, W5RowBack);
                 V5TitleKit.Stretch(row.back.rectTransform);
                 var current = row;
-                B5HoverDetails(row.back, row.root, () => (current.entry?.title, current.entry != null && current.entry.state != StudyState.Locked ? current.entry.detail : null));
+                B5HoverDetails(row.back, row.root, () => current.entry == null || current.entry.state == StudyState.Locked ? (null, null) : (current.entry.title, current.entry.detail));
                 row.lockIcon = V5TitleKit.Picture(row.root, "Lock", null, Color.white);
                 row.lockIcon.preserveAspect = true;
                 row.name = V5StoryKit.Label(row.root, "Name", 22f, V5TitleKit.Ink, TextAnchor.MiddleLeft, true);
@@ -292,6 +314,7 @@ namespace AnomalyArena
                     ShowResearchTab5(tab.key, true);
                 });
                 tab.label = V5StoryKit.Label(tab.root, "Name", 24f, V5TitleKit.Ink2, TextAnchor.MiddleLeft, true);
+                tab.padlock = WorkshopLock(tab.root);
                 tab.underline = V5TitleKit.Picture(tab.root, "Underline", null, V5TitleKit.Orange);
                 w5Tabs.Add(tab);
             }
@@ -409,13 +432,16 @@ namespace AnomalyArena
         {
             float left = B5Margin + B5BannerW + 24f, room = walletLeft - 24f - left;
             bool shown = room >= 200f;
+            SetShown(w5FortifyMystery, shown && c.Day == 0);
+            B5Rect(w5FortifyMystery, left, B5HeadMiddle - 24f, room, 48f);
+            shown &= c.Day > 0;
             SetShown(w5Fortify, shown);
             if (!shown) return;
             var set = c.art;
             w5FortifyMedal.SetIcons(set ? set.durability : null, WhiteboxIcons.Room(CampaignRoom.Control));
             var price = c.FortifyPrice;
             bool top = price == null, live = !top && c.CanAfford(price.Value);
-            StoryText(w5FortifyTitle, ArenaText.Pair($"基地加固 {c.FortifyLevel} 级", $"Fortify · Lv {c.FortifyLevel}"));
+            StoryText(w5FortifyTitle, MarkNew("fortify", ArenaText.Pair($"基地加固 {c.FortifyLevel} 级", $"Fortify · Lv {c.FortifyLevel}")));
             StoryText(w5FortifyHp, top ? ArenaText.Pair($"血量 {c.FortifyHpNow:0}", $"HP {c.FortifyHpNow:0}")
                 : ArenaText.Pair("血量 ", "HP ") + B5NowAfter($"{c.FortifyHpNow:0}", $"{c.FortifyHpNext:0}", V5TitleKit.OrangeHi));
             w5FortifyTitle.fontSize = V5StoryKit.FontSize(21f);
@@ -562,6 +588,9 @@ namespace AnomalyArena
         /// <summary>Armor: its medal, "armor n → n+1", its max HP now and after, its price and button; "full" at the top.</summary>
         void LayArmor5(V2Campaign c, bool art, StudyEntry armor)
         {
+            SetShown(w5ArmorMystery, c.Day == 0);
+            B5Rect(w5ArmorMystery, W5LeftX, W5ArmorTop, W5ColW, W5ArmorH);
+            if (c.Day == 0) armor = null;
             SetShown(w5Armor, armor != null);
             if (armor == null) return;
             B5Rect(w5Armor, W5LeftX, W5ArmorTop, W5ColW, W5ArmorH);
@@ -594,7 +623,7 @@ namespace AnomalyArena
                 tail = bw + 22f + cw + 24f;
             }
             float textW = right - tail - textLeft;
-            StoryText(w5ArmorTitle, armor.title + " " + B5NowAfter(armor.now, armor.after, V5TitleKit.OrangeHi));
+            StoryText(w5ArmorTitle, MarkNew("armor", armor.title) + " " + B5NowAfter(armor.now, armor.after, V5TitleKit.OrangeHi));
             B5Rect(w5ArmorTitle.rectTransform, textLeft, 22f, textW, 36f);
             V5TitleKit.FitWidth(w5ArmorTitle, V5StoryKit.FontSize(28f), V5StoryKit.FontSize(18f));
             StoryText(w5ArmorEffect, B5Gain(armor.effect, V5TitleKit.OrangeHi));
@@ -634,16 +663,17 @@ namespace AnomalyArena
                 SetShown(row.root, weapon != null);
                 if (weapon == null) continue;
                 B5Rect(row.root, 20f, 92f + k * 62f, W5HandW - 40f, 50f);
-                LayHandRow5(c, art, row, V2Campaign.FeatureName(feature), weapon.IsAnomalous, $"c.hand{index}.{(k == 0 ? "tame" : "twist")}");
+                LayHandRow5(c, art, row, feature, weapon.IsAnomalous, $"c.hand{index}.{(k == 0 ? "tame" : "twist")}");
             }
         }
 
         /// <summary>One row of a hand's card: locked (the lock, its name grey, the day it opens), to buy (its price and button), done (its
         /// name and "done ✓"), or nothing to buy for this weapon (a dash).</summary>
-        void LayHandRow5(V2Campaign c, bool art, W5Row row, string feature, bool anomalous, string id)
+        void LayHandRow5(V2Campaign c, bool art, W5Row row, V2Campaign.StudyFeature featureKind, bool anomalous, string id)
         {
             var entry = row.entry;
-            bool locked = entry != null && entry.state == StudyState.Locked, owned = entry != null && entry.state == StudyState.Owned;
+            bool locked = !c.FeatureOpen(featureKind) || entry != null && entry.state == StudyState.Locked, owned = entry != null && entry.state == StudyState.Owned;
+            string feature = locked ? "?" : V2Campaign.FeatureName(featureKind);
             bool buyable = entry != null && !locked && !owned && entry.buy != null;
             float w = W5HandW - 40f, h = 50f;
             // The backing: a dark inset chamfered strip, its rim warm while it can be bought.
@@ -663,14 +693,15 @@ namespace AnomalyArena
             if (locked)
             {
                 var set = campaign.art;
-                row.lockIcon.sprite = art && set && set.locked ? set.locked : WhiteboxIcons.Mark(WhiteboxIcons.Glyph.Diamond);
+                row.lockIcon.sprite = set && set.locked ? set.locked : WhiteboxIcons.Mark(WhiteboxIcons.Glyph.Diamond);
                 row.lockIcon.color = art && set && set.locked ? new Color(.85f, .87f, .92f, .8f) : B5Lock;
                 B5Rect(row.lockIcon.rectTransform, 12f, 9f, 32f, 32f);
             }
-            StoryText(row.name, feature);
+            string rowName = anomalous && !locked ? MarkNew(featureKind == V2Campaign.StudyFeature.Tame ? "arm.tame" : "arm.twist", feature) : feature;
+            StoryText(row.name, rowName);
             row.name.color = buyable || owned ? V5TitleKit.Ink : W5LockName;
             row.name.fontSize = V5StoryKit.FontSize(22f);
-            float nameW = B5W(row.name, feature);
+            float nameW = B5W(row.name, rowName);
             B5Rect(row.name.rectTransform, 58f, 0f, nameW + 4f, h);
             SetShown(row.button, buyable);
             bool noted = !buyable;
@@ -691,7 +722,7 @@ namespace AnomalyArena
             }
             B5HideCoins(row.coins);
             // Locked: the day it opens; done: what it has; no anomaly (the pistol): a dash.
-            string note = locked ? entry.detail : owned ? entry.now + " ✓" : !anomalous || entry == null ? "—" : "";
+            string note = locked ? "" : owned ? entry.now + " ✓" : !anomalous || entry == null ? "—" : "";
             StoryText(row.note, note);
             row.note.color = owned ? V5TitleKit.Teal : B5Lock;
             float left = 58f + nameW + 16f;
@@ -817,7 +848,7 @@ namespace AnomalyArena
             {
                 var tab = W5TabAt(i);
                 tab.label.fontSize = V5StoryKit.FontSize(24f);
-                total += B5W(tab.label, W5TabName(w5Research[i])) + (i > 0 ? gap : 0f);
+                total += (w5Research[i].locked ? 30f : 0f) + B5W(tab.label, W5TabName(w5Research[i])) + (i > 0 ? gap : 0f);
             }
             if (total > W5ColW - 16f && w5Research.Count > 1) gap = Mathf.Max(18f, gap - (total - (W5ColW - 16f)) / (w5Research.Count - 1));
             for (int i = 0; i < w5Research.Count; i++)
@@ -832,9 +863,12 @@ namespace AnomalyArena
                 StoryText(tab.label, name);
                 tab.label.fontStyle = research.locked ? FontStyle.Normal : FontStyle.Bold;
                 tab.label.fontSize = V5StoryKit.FontSize(24f);
-                float w = Mathf.Min(B5W(tab.label, name), W5ColW - 8f - x);
+                float inset = research.locked ? 30f : 0f;
+                SetShown(tab.padlock, research.locked);
+                B5Rect(tab.padlock.rectTransform, 0f, (W5TabsH - 24f) / 2f, 24f, 24f);
+                float w = Mathf.Min(inset + B5W(tab.label, name), W5ColW - 8f - x);
                 B5Rect(tab.root, x, 0f, w + 4f, W5TabsH);
-                B5Rect(tab.label.rectTransform, 0f, 0f, w + 4f, W5TabsH - 6f);
+                B5Rect(tab.label.rectTransform, inset, 0f, w - inset + 4f, W5TabsH - 6f);
                 V5TitleKit.FitWidth(tab.label, V5StoryKit.FontSize(24f), V5StoryKit.FontSize(16f));
                 SetShown(tab.underline, tab.chosen);
                 if (tab.chosen) B5Rect(tab.underline.rectTransform, -6f, W5TabsH - 4f, w + 16f, 4f);
@@ -850,8 +884,10 @@ namespace AnomalyArena
             for (int i = w5Research.Count; i < w5Tabs.Count; i++) SetShown(w5Tabs[i].root, false);
         }
 
-        static string W5TabName(W5Research research) =>
-            research.locked && !string.IsNullOrEmpty(research.note) ? research.name + " · " + research.note : research.name;
+        string W5TabName(W5Research research) =>
+            research.locked ? "?" : MarkNew(research.key, research.name);
+
+        string MarkNew(string key, string name) => campaign.WorkshopNewToday(key) ? name + "  NEW" : name;
 
         /// <summary>A tab's ink: the one shown light, a focused one warm, the others dimmer, one not open yet grey.</summary>
         static void W5MarkTab(W5Tab tab, bool focused)

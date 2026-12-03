@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace AnomalyArena
 {
@@ -15,7 +16,7 @@ namespace AnomalyArena
     /// screen of another size moves it along. Sealed, it takes every click and shows nothing. It runs on unscaled time, since the base
     /// page stops the game's clock.
     /// </summary>
-    public sealed class V2RectSpotlight : MonoBehaviour, ICanvasRaycastFilter
+    public sealed class V2RectSpotlight : MonoBehaviour, ICanvasRaycastFilter, IPointerClickHandler
     {
         // Canvas units (1600 x 900 reference): the box's margin round the part, the width of its soft edge, how far outside the soft edge
         // the ring lies and how much farther out it moves in the green flash, and how far past the part's own edge a click still counts.
@@ -36,6 +37,7 @@ namespace AnomalyArena
         CanvasGroup tipGroup;
         Text body, hint;
         Func<Rect?> target;
+        Action confirm;
         // The box now (the part with its margin, eased over from the last part while sliding), where a slide began and where it ends,
         // and the part's own box that takes the click; all in canvas units from the screen's bottom-left corner.
         Rect box, slideFrom, slideTo, clickable;
@@ -103,8 +105,9 @@ namespace AnomalyArena
         /// corner, or null while it is not on the screen), with the plate saying text and, smaller under it, hintText; the rest of the
         /// screen dims by dimness. A box already shown slides over to the new part; otherwise everything fades in. keepClear, when given,
         /// lists the page's parts (their words and icons, then their buttons) that the plate keeps off.</summary>
-        public void Show(Func<Rect?> at, string text, string hintText, float dimness, Action<List<Rect>, List<Rect>> keepClear = null)
+        public void Show(Func<Rect?> at, string text, string hintText, float dimness, Action<List<Rect>, List<Rect>> keepClear = null, Action confirm = null)
         {
+            this.confirm = confirm;
             this.keepClear = keepClear;
             planAt = -10f;
             bool moving = target != null && placed;
@@ -155,6 +158,7 @@ namespace AnomalyArena
 
         void Clear()
         {
+            confirm = null;
             target = null;
             placed = found = passed = false;
             passClock = slideClock = -1f;
@@ -165,9 +169,17 @@ namespace AnomalyArena
         /// step is open (its part on the screen, not passed, the box not sliding).</summary>
         public bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera)
         {
-            if (target == null || !placed || !found || passed || slideClock >= 0f) return true;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(blocker, screenPoint, eventCamera, out var local)) return true;
-            return !clickable.Contains(local - blocker.rect.min);
+            return confirm != null || !OnTarget(screenPoint, eventCamera);
+        }
+
+        bool OnTarget(Vector2 point, Camera camera) => target != null && placed && found && !passed && slideClock < 0f
+            && RectTransformUtility.ScreenPointToLocalPointInRectangle(blocker, point, camera, out var local)
+            && clickable.Contains(local - blocker.rect.min);
+
+        public void OnPointerClick(PointerEventData click)
+        {
+            if (click.button == PointerEventData.InputButton.Left && OnTarget(click.position, click.pressEventCamera))
+                confirm?.Invoke();
         }
 
         void LateUpdate()

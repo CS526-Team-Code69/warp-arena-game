@@ -32,7 +32,7 @@ namespace AnomalyArena
 
         // ───── What opens on which day, and the alloy income ─────
 
-        [TestCase(V2Campaign.StudyFeature.Body, 0)]
+        [TestCase(V2Campaign.StudyFeature.Body, 1)]
         [TestCase(V2Campaign.StudyFeature.Skills, 0)]
         [TestCase(V2Campaign.StudyFeature.Tame, 1)]
         [TestCase(V2Campaign.StudyFeature.Infuse, 2)]
@@ -47,7 +47,7 @@ namespace AnomalyArena
         }
 
         [Test]
-        public void OpenDay_TheBody_IsDayZeroWhateverTheOtherDays()
+        public void OpenDay_TheBody_IsDayOneWhateverTheOtherDays()
         {
             var sut = CreateRules();
             sut.skillsOpenDay = 3;
@@ -55,7 +55,7 @@ namespace AnomalyArena
 
             int actual = sut.OpenDay(V2Campaign.StudyFeature.Body);
 
-            Assert.That(actual, Is.Zero);
+            Assert.That(actual, Is.EqualTo(1));
         }
 
         [TestCase(false, 1f)]

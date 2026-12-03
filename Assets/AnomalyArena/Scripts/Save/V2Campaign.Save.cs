@@ -114,6 +114,7 @@ namespace AnomalyArena
             }
             s.cratesOpened = cratesOpened;
             s.changedWeaponSaid = changedWeaponSaid;
+            s.workshopNoticeDay = workshopNoticeDay;
             s.switchTaught = switchTaught;
             s.skillTaught = skillTaught;
             s.skillTeachPending = skillTeachPending;
@@ -266,6 +267,7 @@ namespace AnomalyArena
                 if (Enum.IsDefined(typeof(CrateKind), s.crateKinds[i])) PlaceCrate(s.cratePositions[i], (CrateKind)s.crateKinds[i]);
             cratesOpened = Mathf.Max(0, s.cratesOpened);
             changedWeaponSaid = s.changedWeaponSaid;
+            workshopNoticeDay = s.workshopNoticeDay;
             switchTaught = s.switchTaught;
             skillTaught = s.skillTaught;
             skillTeachPending = s.skillTeachPending;
