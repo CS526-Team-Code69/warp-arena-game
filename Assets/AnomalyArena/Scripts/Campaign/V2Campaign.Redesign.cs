@@ -94,10 +94,10 @@ namespace AnomalyArena
 
         // ───── What opens on which day ─────
 
-        /// <summary>The workshop's features that open on a day of their own. The weapon Mk and armor are open from Day 0, as the body is.</summary>
+        /// <summary>The workshop's features that open on a day of their own. The weapon Mk is available during the Day 0 tour.</summary>
         public enum StudyFeature { Body, Skills, Tame, Infuse, Twist }
 
-        /// <summary>The day a feature opens (CampaignRules: skillsOpenDay 0, tameOpenDay 1, infuseOpenDay 2, twistOpenDay 4; the body Day 0).</summary>
+        /// <summary>The day a feature opens (CampaignRules: skillsOpenDay 0, tameOpenDay 1, infuseOpenDay 2, twistOpenDay 4; the body Day 1).</summary>
         public int OpensOnDay(StudyFeature feature) => rules ? rules.OpenDay(feature) : 0;
 
         /// <summary>The feature is open today.</summary>
