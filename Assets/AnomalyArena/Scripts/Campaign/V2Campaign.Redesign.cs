@@ -172,7 +172,8 @@ namespace AnomalyArena
             {
                 if (!Running || Day != visitDay || Stage != CampaignStage.Base) yield break;
                 if (!WorkshopNewToday(key)) continue;
-                string words = ArenaText.Pair("整备页新开放：" + chinese, "New in the workshop: " + english);
+                string badge = "<color=#FFD166><b>" + ArenaText.Pair("新开放", "NEW") + "</b></color>";
+                string words = badge + ArenaText.Pair("：" + chinese, ": " + english);
                 if (!ui.FocusWorkshopUnlock(key, words)) continue;
                 while (!ui.WorkshopConfirmed && Running && Stage == CampaignStage.Base) yield return null;
                 ui.EndWorkshopFocus();
