@@ -53,7 +53,7 @@ namespace AnomalyArena
             cratesOpened = 0; switchTaught = skillTaught = skillTeachPending = false; lateHint = LateHint.None;
             tryWeapon = null; tryWeaponPending = false;
             dashTaught = dashTeachPending = shadowFireSaid = false;
-            tutGrunts.Clear(); voidCrystals.Clear(); crates.Clear();
+            tutGrunts.Clear(); voidCrystals.Clear(); crates.Clear(); ForgetMimic();
             tutOre = null; tutFirstCrate = null;
             PlayerController.InputGate = TutorialLets;
             if (!crateLoopRunning) { crateLoopRunning = true; StartCoroutine(CrateLoop()); }
