@@ -33,6 +33,25 @@ namespace AnomalyArena
             Time.timeScale = 1f;
         }
 
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(90000)]
+        public async Task DayZeroArrival_LearnSkill_UpgradeMk_ViewRocket()
+        {
+            var game = await ReadyScene();
+            var campaign = await StartStory(game);
+            campaign.StartCoroutine("Arrival");
+            var ui = campaign.Ui;
+            await Until(() => ui.BaseTourStepNow == BaseTourStep.Skill, 45f, "arrival opens the skill step");
+            Assert.That(campaign.BuildStudy().Single(tab => tab.key == "eng.skill").locked, Is.False);
+            string skill = ui.DebugBaseParts().First(id => id.StartsWith("c.card.skill.", StringComparison.Ordinal));
+            Assert.That(ui.DebugPressBase(skill), Is.True);
+            await Until(() => ui.BaseTourStepNow == BaseTourStep.WeaponMk, 6f, "learning the skill advances to weapon Mk");
+            Assert.That(ui.DebugPressBase("c.mk"), Is.True);
+            await Until(() => ui.BaseTourStepNow == BaseTourStep.Rocket, 6f, "upgrading the Mk advances to the rocket");
+            Assert.That(ui.DebugPressBase("h.switch"), Is.True);
+            await Until(() => ui.BaseTourStepNow == BaseTourStep.Leave, 6f, "viewing the rocket completes the third step");
+            Assert.That(ui.BaseScreenShown, Is.EqualTo(V2Campaign.BaseScreen.Rocket));
+        }
+
         [Test, LoadScene(Scene), Category("Integration"), Timeout(150000)]
         public async Task Day1sAfternoon_TheWorkshopTheRocketAndTheFortification_FollowTheBaseRules()
         {
