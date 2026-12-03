@@ -629,7 +629,7 @@ namespace AnomalyArena
         void TickBuyGuide()
         {
             // Day 1's first visit only: the one step to the rocket page, where the night's lamps are made.
-            if (buyGuideDone || !ui || !V5HudKit.On || Day != 1 || !OutdoorVisit || SpeechBusy || !ui.BuyGuideCanStart) return;
+            if (workshopNoticeDay != Day || buyGuideDone || !ui || !V5HudKit.On || Day != 1 || !OutdoorVisit || SpeechBusy || !ui.BuyGuideCanStart) return;
             if (Time.unscaledTime < buyGuideCheckAt) return;
             buyGuideCheckAt = Time.unscaledTime + 1f;
             bool lampBuyable = LampsCraftable && CanAfford(new CampaignCost(rules.lampCost));

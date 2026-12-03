@@ -180,6 +180,7 @@ namespace AnomalyArena
         public int[] crateKinds = Array.Empty<int>();
         public Vector3[] cratePositions = Array.Empty<Vector3>();
         public int cratesOpened;
+        public int workshopNoticeDay;
 
         // lines said and hints given once in a run
         public bool changedWeaponSaid, switchTaught, skillTaught, skillTeachPending, voidLineSaid, dashTaught, shadowFireSaid;

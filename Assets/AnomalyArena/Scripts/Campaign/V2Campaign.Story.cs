@@ -285,7 +285,7 @@ namespace AnomalyArena
         void OpenBase(BaseScreen screen = BaseScreen.Workshop)
         {
             baseVisitFrom = (Stage is CampaignStage.Dusk or CampaignStage.Night) ? Stage : CampaignStage.Story;
-            BaseScreenNow = screen;
+            BaseScreenNow = Day == 1 && workshopNoticeDay != Day ? BaseScreen.Workshop : screen;
             // The way back out is where the visit began: beside the ship when it began there (RequestBaseScreen from the field),
             // otherwise at the base door.
             visitExitAt = screen == BaseScreen.Rocket && baseVisitFrom != CampaignStage.Story && gm && gm.player ? gm.player.Position : DoorPoint;
@@ -299,6 +299,10 @@ namespace AnomalyArena
             mining = null; mineProgress = 0f; prompt = "";
             gm.CampaignSetPhase(ArenaUiState.Base);
             ui.ShowBase();
+            if (Day > 0 && workshopNoticeDay != Day && baseVisitFrom is (CampaignStage.Dusk or CampaignStage.Night))
+            {
+                workshopNotices = StartCoroutine(AnnounceWorkshopUnlocks());
+            }
         }
 
         /// <summary>Where the player steps out when the visit ends: the base door, or the spot beside the ship the visit began from.</summary>
@@ -310,6 +314,7 @@ namespace AnomalyArena
         public void LeaveBase()
         {
             if (Stage != CampaignStage.Base) return;
+            StopCoroutineWorkshopNotices();
             ui.HideBase();
             var from = baseVisitFrom;
             baseVisitFrom = CampaignStage.Off;

@@ -39,8 +39,47 @@ namespace AnomalyArena
 
         /// <summary>The base tour or Day 1's guide is on, or the tour holds the page for its first step: only the highlighted part takes a
         /// click, and the keys that would change the page do nothing.</summary>
-        public bool BaseTourRunning => tourHolding || tourStep is not (BaseTourStep.None or BaseTourStep.Done) || GuideRunning
+        public bool BaseTourRunning => workshopFocused || tourHolding || tourStep is not (BaseTourStep.None or BaseTourStep.Done) || GuideRunning
             || guideSkipFrame == Time.frameCount;
+
+        bool workshopFocused;
+        internal bool WorkshopConfirmed { get; private set; }
+
+        internal void EndWorkshopFocus()
+        {
+            if (!workshopFocused) return;
+            workshopFocused = false;
+            if (tourView) tourView.Hide();
+        }
+
+        internal bool FocusWorkshopUnlock(string key, string words)
+        {
+            if (!CanTour || b5Screen != V2Campaign.BaseScreen.Workshop) return false;
+            RectTransform target;
+            if (key == "armor") target = w5Armor;
+            else if (key == "fortify") target = w5Fortify.Rect;
+            else if (key is "arm.tame" or "arm.twist")
+            {
+                int row = key == "arm.tame" ? 0 : 1;
+                var hand = System.Array.Find(w5Hands, h => h?.rows[row]?.entry != null);
+                target = hand?.rows[row].root;
+            }
+            else
+            {
+                target = w5Tabs.Find(t => t.key == key && !t.locked)?.root;
+            }
+            if (TourRect(target) == null) return false;
+            workshopFocused = true;
+            WorkshopConfirmed = false;
+            TourView.Show(() => TourRect(target), words, ArenaText.Pair("点击高亮处继续", "Click the highlighted item to continue"),
+                campaign.rules.spotlightDim, TourParts, () =>
+                {
+                    if (key.StartsWith("eng.") || key == "ctl.overload") ShowResearchTab(key);
+                    WorkshopConfirmed = true;
+                });
+            KeepTourOnTop();
+            return true;
+        }
 
         bool GuideRunning => guideStep is not (BuyGuideStep.None or BuyGuideStep.Done);
 
@@ -92,7 +131,7 @@ namespace AnomalyArena
             if (tourView) tourView.Hide();
             if (tourStep != BaseTourStep.None) tourStep = BaseTourStep.Done;
             if (guideStep != BuyGuideStep.None) guideStep = BuyGuideStep.Done;
-            tourHolding = tourShown = tourPassed = false;
+            workshopFocused = tourHolding = tourShown = tourPassed = false;
         }
 
         /// <summary>Starts Day 1's guide on the open base page (V2Campaign.TickBuyGuide asks on that day's first visit; room is not read

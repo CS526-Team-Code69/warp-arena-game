@@ -40,7 +40,7 @@ namespace AnomalyArena
             }
             else if (Stage == CampaignStage.Base) BaseScreenNow = screen;
             else return;
-            BaseScreenRequested?.Invoke(screen);
+            BaseScreenRequested?.Invoke(BaseScreenNow);
         }
 
         // ───── The ways out of a base visit ─────
@@ -120,6 +120,65 @@ namespace AnomalyArena
             StudyFeature.Infuse => ArenaTerms.Upgrade(UpgradeAxis.Infusion),
             _ => ArenaTerms.Upgrade(UpgradeAxis.Twist)
         };
+
+        internal bool WorkshopNewToday(string key)
+        {
+            int opens = key switch
+            {
+                "eng.body" => OpensOnDay(StudyFeature.Body),
+                "eng.skill" => OpensOnDay(StudyFeature.Skills),
+                "arm.tame" => OpensOnDay(StudyFeature.Tame),
+                "arm.twist" => OpensOnDay(StudyFeature.Twist),
+                "eng.infuse" => OpensOnDay(StudyFeature.Infuse),
+                "armor" or "fortify" => 1,
+                "ctl.overload" => rules.overloadDay,
+                _ => -1
+            };
+            return Day > 0 && Day == opens;
+        }
+
+        int workshopNoticeDay;
+        Coroutine workshopNotices;
+
+        void StopCoroutineWorkshopNotices()
+        {
+            if (workshopNotices != null) StopCoroutine(workshopNotices);
+            workshopNotices = null;
+            ui.EndWorkshopFocus();
+        }
+
+        System.Collections.IEnumerator AnnounceWorkshopUnlocks()
+        {
+            int visitDay = Day;
+            yield return null; // Let the door or ship finish opening its page.
+            while (Stage == CampaignStage.Base && (ui.BaseTourRunning || BaseScreenNow != BaseScreen.Workshop))
+                yield return null;
+            if (Stage != CampaignStage.Base || Day != visitDay) yield break;
+            foreach (var (key, chinese, english) in new[]
+            {
+                ("eng.body", "体质——研究角色属性", "Body — improve your character's stats"),
+                ("armor", "护甲——提升生命和充能上限", "Armor — raise your maximum health and charge"),
+                ("fortify", "基地加固——提升基地生命上限", "Fortify — increase the base's maximum health"),
+                ("arm.tame", "驯化——改良一把异常武器的特性", "Tame — improve an anomaly weapon's trait"),
+                ("eng.infuse", "附魔——给一把异常武器加上元素", "Infusion — add an element to an anomaly weapon"),
+                ("arm.twist", "变招——改变一把异常武器的攻击方式", "Twist — change how an anomaly weapon attacks"),
+                ("eng.skill", "技能——学习主动技能", "Skills — learn an active skill"),
+                ("ctl.overload", "决战过载——为最终决战强化护盾或伤害", "Final overload — boost shields or damage for the final battle")
+            })
+            {
+                if (!Running || Day != visitDay || Stage != CampaignStage.Base) yield break;
+                if (!WorkshopNewToday(key)) continue;
+                string words = ArenaText.Pair("整备页新开放：" + chinese, "New in the workshop: " + english);
+                if (!ui.FocusWorkshopUnlock(key, words)) continue;
+                while (!ui.WorkshopConfirmed && Running && Stage == CampaignStage.Base) yield return null;
+                ui.EndWorkshopFocus();
+            }
+            workshopNoticeDay = Day;
+            if (Day == 1)
+            {
+                buyGuideDone = ui.StartBuyGuide(BuyGuideAim.Lamp, CampaignRoom.Ship);
+            }
+        }
 
         /// <summary>What opens tomorrow, in one sentence ("Opens tomorrow: Tame"): the features opening then, and the final overload the day
         /// before it opens. Empty when nothing opens tomorrow.</summary>

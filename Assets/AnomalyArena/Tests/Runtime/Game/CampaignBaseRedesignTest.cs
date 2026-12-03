@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.Attributes;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using Object = UnityEngine.Object;
 
 namespace AnomalyArena
@@ -70,9 +71,10 @@ namespace AnomalyArena
             var shipSide = game.player.Position;
             Assert.That(Vector3.Distance(shipSide, campaign.DoorPoint), Is.GreaterThan(5f), "the ship's side is not the base door");
             campaign.RequestBaseScreen(V2Campaign.BaseScreen.Rocket);
+            await ClickDayOneUnlocks(campaign);
             Assert.That((campaign.Stage, campaign.BaseFromDusk, campaign.BaseScreenNow), Is.EqualTo((CampaignStage.Base, true, V2Campaign.BaseScreen.Rocket)),
                 "the visit is open, from the afternoon, on the rocket page");
-            Assert.That(asked, Is.EqualTo(new[] { V2Campaign.BaseScreen.Rocket }), "the screen layer was asked for it");
+            Assert.That(asked, Is.EqualTo(new[] { V2Campaign.BaseScreen.Workshop, V2Campaign.BaseScreen.Rocket }), "the screen layer was asked for it");
             var ui = campaign.Ui;
             Assert.That(ui.BaseScreenShown, Is.EqualTo(V2Campaign.BaseScreen.Rocket), "the screen shows the rocket page");
             Assert.That(ui.transform.Find("BasePanel/Page5/ZoneControl"), Is.Null, "no zone of the old four-zone page");
@@ -145,6 +147,7 @@ namespace AnomalyArena
             BeginDay1(game, campaign);
             await FinishTheMorning(game, campaign);
             campaign.RequestBaseScreen(V2Campaign.BaseScreen.Rocket);
+            await ClickDayOneUnlocks(campaign);
             var ui = campaign.Ui;
             await Seconds(.4f);
             Assume.That((campaign.FuelTankFitted, campaign.Dark, campaign.Fuel), Is.EqualTo((false, 0, 0)), "no fuel tank and no dark matter on day 1's afternoon");
@@ -268,6 +271,28 @@ namespace AnomalyArena
                 game.ExecuteUiCommand(command);
                 await Awaitable.NextFrameAsync();
             }
+        }
+
+        static async Task ClickDayOneUnlocks(V2Campaign campaign)
+        {
+            Assert.That(campaign.BaseScreenNow, Is.EqualTo(V2Campaign.BaseScreen.Workshop));
+            await Seconds(3.6f);
+            var view = Object.FindAnyObjectByType<V2RectSpotlight>();
+            var ring = (RectTransform)view.transform.Find("Layer/Ring");
+            var body = view.transform.Find("Layer/Tip/Text").GetComponent<UnityEngine.UI.Text>();
+            Assert.That(body.text, Does.Contain(ArenaText.Pair("体质", "Body")));
+            for (int count = 0; campaign.Ui.BuyGuideStepNow != BuyGuideStep.Rocket; count++)
+            {
+                Assert.That(count, Is.LessThan(4), "each item advances after clicking its ring");
+                var position = RectTransformUtility.WorldToScreenPoint(null, ring.TransformPoint(ring.rect.center));
+                view.OnPointerClick(new PointerEventData(EventSystem.current) { position = position });
+                await Seconds(.5f);
+            }
+            Assert.That(campaign.BaseScreenNow, Is.EqualTo(V2Campaign.BaseScreen.Workshop));
+            await Until(() => body.text == BuyGuide.Text(BuyGuideStep.Rocket), 3f, "the rocket introduction explains where to make lamps");
+            Assert.That(campaign.Ui.DebugPressBase("h.switch"), Is.True);
+            Assert.That(campaign.BaseScreenNow, Is.EqualTo(V2Campaign.BaseScreen.Rocket));
+            await Until(() => campaign.Ui.BuyGuideStepNow == BuyGuideStep.Done, 4f, "the guide ends on entering the rocket page");
         }
 
         static async Task Seconds(float seconds)
