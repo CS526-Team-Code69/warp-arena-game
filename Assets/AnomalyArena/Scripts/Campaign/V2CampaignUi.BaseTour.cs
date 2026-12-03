@@ -72,7 +72,7 @@ namespace AnomalyArena
             workshopFocused = true;
             WorkshopConfirmed = false;
             TourView.Show(() => TourRect(target), words, ArenaText.Pair("点击高亮处继续", "Click the highlighted item to continue"),
-                campaign.rules.spotlightDim, TourParts, () =>
+                campaign.rules.spotlightDim, confirm: () =>
                 {
                     if (key.StartsWith("eng.") || key == "ctl.overload") ShowResearchTab(key);
                     WorkshopConfirmed = true;

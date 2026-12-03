@@ -128,6 +128,7 @@ namespace AnomalyArena
             }
             var font = V5TitleKit.Font;
             if (font) body.font = hint.font = font;
+            body.supportRichText = confirm != null;
             body.text = text ?? "";
             hint.text = hintText ?? "";
             SetShown(hint, hint.text.Length > 0);
