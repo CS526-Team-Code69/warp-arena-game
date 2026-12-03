@@ -321,6 +321,8 @@ namespace AnomalyArena
             Raider = false;
             raidAggro = raidWindup = false;
             raidProvokedUntil = -1f;
+            ResetMindControl(); // Enemy.MindControl.cs: a pooled body comes back as nobody's
+            punchAt = null;
             ResetWalkWatch();
             corpseVelocity = Vector3.zero;
             float bodyScale = mini ? MiniScale : 1f;
@@ -501,11 +503,14 @@ namespace AnomalyArena
         /// <summary>Counts attacks, support casts (Warden shield) and chants (Chanter) for the art layer.</summary>
         public int AttackSequence { get; private set; }
 
-        public override Team Team => Team.Enemy;
+        /// <summary>Enemy, or Player while Tinfoil Hat holds it (Enemy.MindControl.cs).</summary>
+        public override Team Team => MindControlled ? Team.Player : Team.Enemy;
         public override Vector3 AimDirection => facing;
         public override float CorpseDamage => attackDamage;
 
         Vector3 facing = Vector3.back;
+        /// <summary>A monster held by Tinfoil Hat this one wound up its punch at (Enemy.MindControl.cs), or null for the player.</summary>
+        Enemy punchAt;
         bool windup;
         float windupTimer;
         float cooldown;
@@ -524,11 +529,15 @@ namespace AnomalyArena
                 return;
             }
 
+            // Tinfoil Hat: a held monster fights the other monsters and never raids (Enemy.MindControl.cs).
+            if (MindControlled) { TickMindControlled(dt, p); return; }
+            var heldFoe = MindFoeFor(p);
+
             // Void Walk: the player cannot be targeted, so an ordinary enemy drops what it was doing, walks to where
             // the player vanished and looks around there. The Tyrant finishes a move it began and starts no new one (Enemy.Tyrant.cs).
             // V2 day campaign: a raider walks to the base and strikes it; within RaidAggroRadius of the player it fights the player as any
             // enemy does (RaidTurnsOnPlayer). The Spire never raids: it cannot walk, and its body does not take a walking speed.
-            if (Raider && !Immovable && RaidSpot != null && !RaidTurnsOnPlayer(p) && RaidSpot(this) is Vector3 raid) { TickRaid(dt, raid); return; }
+            if (Raider && !Immovable && RaidSpot != null && !heldFoe && !RaidTurnsOnPlayer(p) && RaidSpot(this) is Vector3 raid) { TickRaid(dt, raid); return; }
             if (raidWindup) CancelWindup(); // a strike wound up on the base (the raid just ended) is not let loose on the player
 
             if (!IsBoss && WorldMap.Active && WorldMap.Active.PlayerHidden)
@@ -560,14 +569,17 @@ namespace AnomalyArena
                 return;
             }
 
-            Vector3 to = Query.Flat(p.Position - Position);
-            if (WorldMap.Active && WorldMap.Active.DecoyActive) to = Query.Flat(WorldMap.Active.EnemyTarget - Position);
+            // A monster held by Tinfoil Hat near this one, or one that just hit it, is fought before the player (Enemy.MindControl.cs).
+            Combatant foe = heldFoe ? heldFoe : p;
+            Vector3 to = Query.Flat(foe.Position - Position);
+            if (!heldFoe && WorldMap.Active && WorldMap.Active.DecoyActive) to = Query.Flat(WorldMap.Active.EnemyTarget - Position);
             float dist = to.magnitude;
             if (dist > 0.01f) facing = to / dist;
-            float edge = dist - radius - p.Radius;
+            float edge = dist - radius - foe.Radius;
 
             if (edge <= triggerRange && cooldown <= 0f)
             {
+                punchAt = heldFoe;
                 windup = true;
                 windupTimer = windupTime;
                 V5WeaponAudio.Windup(definition ? definition.kind : EnemyKind.Grunt, Position);
@@ -578,7 +590,7 @@ namespace AnomalyArena
             }
 
             Vector3 direction = WorldMap.Active
-                ? WorldMap.Active.GetChaseDirection(Position, WorldMap.Active.EnemyTarget, FollowingIntoGravity, radius)
+                ? WorldMap.Active.GetChaseDirection(Position, heldFoe ? heldFoe.Position : WorldMap.Active.EnemyTarget, FollowingIntoGravity, radius)
                 : facing;
             Vector3 v = edge > triggerRange ? direction * moveSpeed : Vector3.zero;
             v = KeepOffEdges(v, dt);
@@ -716,6 +728,15 @@ namespace AnomalyArena
             // An affixed enemy's punch shows its element (V5 art); the shape stays the true reach.
             Color punch = V5Vfx.On && Affix != ElementKind.None ? V5Vfx.ElementTint(Affix) : new Color(1f, 0.3f, 0.2f, 1f);
             Fx.Telegraph(Position, facing, radius + attackRange, attackArc, new Color(punch.r, punch.g, punch.b, 0.55f));
+
+            // A punch wound up at a monster Tinfoil Hat holds lands on that monster only, while it is still held (Enemy.MindControl.cs).
+            var heldTarget = punchAt;
+            punchAt = null;
+            if (heldTarget)
+            {
+                if (heldTarget.MindControlled && InFist(heldTarget)) DealHit(heldTarget, attackDamage, heldTarget.Position - Position, attackKnockback);
+                return;
+            }
 
             var p = GM.player;
             var shield = p.HeldShield;
@@ -1822,6 +1843,7 @@ namespace AnomalyArena
 
         protected override Color? BodyTint => !definition ? null
             : windup || rushing ? WindupBodyColour
+            : MindControlled ? WhiteboxIcons.MindControlColour
             : definition.kind == EnemyKind.Shade && Cloaked ? ShadeCloakColour
             : definition.colour;
 

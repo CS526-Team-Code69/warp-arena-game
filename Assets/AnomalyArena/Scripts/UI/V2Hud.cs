@@ -1342,6 +1342,7 @@ namespace AnomalyArena
             {
                 Sprite[] sprites = !set ? null : skill >= 0 ? set.skillIcons : stat >= 0 ? set.statIcons : axis >= 0 ? set.axisIcons : null;
                 sprite = sprites != null && index >= 0 && index < sprites.Length ? sprites[index] : null;
+                if (skill >= 0) sprite = WhiteboxIcons.SkillOr(sprite, skill);
             }
             Show(image, sprite);
         }

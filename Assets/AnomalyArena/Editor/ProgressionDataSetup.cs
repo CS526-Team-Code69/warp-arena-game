@@ -17,7 +17,7 @@ namespace AnomalyArena
             GetOrCreate<ProgressionRules>(ProgressionPath);
             GetOrCreate<StatusRules>(StatusPath);
             EnsureFolder(DataFolder + "/Skills");
-            var skills = new SkillDefinition[16];
+            var skills = new SkillDefinition[System.Enum.GetValues(typeof(SkillId)).Length];
             for (int i = 0; i < skills.Length; i++)
             {
                 var id = (SkillId)i;
@@ -50,13 +50,13 @@ namespace AnomalyArena
         }
 
         /// <summary>
-        /// Explicitly rewrite all 16 skill definitions from SetDefaults (system doc 10-21 alignment, including draft categories).
+        /// Explicitly rewrite all 17 skill definitions from SetDefaults (system doc 10-21 alignment, including draft categories).
         /// Fields SetDefaults does not assign keep their current values. Run only when the saved assets should match the code defaults.
         /// </summary>
         public static void ApplyDocumentSkillDefaults()
         {
             CreateAssets();
-            for (int i = 0; i <= (int)SkillId.Singularity; i++)
+            for (int i = 0; i <= (int)SkillId.MindControl; i++)
             {
                 var id = (SkillId)i;
                 var definition = AssetDatabase.LoadAssetAtPath<SkillDefinition>(DataFolder + "/Skills/" + id + ".asset");

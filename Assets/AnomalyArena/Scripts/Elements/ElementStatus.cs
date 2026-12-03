@@ -104,7 +104,7 @@ namespace AnomalyArena
         readonly float[] immunities = new float[8];
         static readonly List<ElementStatus> active = new();
         static readonly Dictionary<Combatant, ElementStatus> byBody = new();
-        public bool IsPlayer => body && body.Team == Team.Player;
+        public bool IsPlayer => body is PlayerController;
 
         public static ElementStatus For(Combatant combatant)
         {

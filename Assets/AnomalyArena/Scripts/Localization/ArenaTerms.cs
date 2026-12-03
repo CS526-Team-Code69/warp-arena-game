@@ -8,8 +8,8 @@ namespace AnomalyArena
         static readonly string[] FormZh = { "步枪", "小刀", "火箭筒", "重力枪", "霰射炮", "相位匕首", "等离子发射器", "喷火器", "冷凝炮", "电弧炮", "毒液发射器", "轨道炮", "加特林", "蜂群发射器", "环绕刃", "哨戒无人机", "能量环", "小手枪" };
         static readonly string[] FormEn = { "Rifle", "Knife", "Rocket Launcher", "Grav Gun", "Scatter Cannon", "Phase Dagger", "Plasma Launcher", "Flamethrower", "Cryo Cannon", "Arc Cannon", "Venom Launcher", "Railgun", "Gatling", "Swarm Launcher", "Orbit Blades", "Sentry Drone", "Energy Ring", "Pistol" };
         static readonly string[] AnomalyZh = { "蓄力射击", "反向射击", "飞刃", "链刃", "火力打击", "人体导弹", "吸引", "排斥", "轰击", "集中", "位置交换", "回返", "黏附", "弹跳", "喷流", "野火", "碎冰", "暴雪", "跳电", "蓄电", "毒云", "毒针", "穿甲", "处决", "预热", "熔毁", "齐射", "轰炸", "闭刃", "开刃", "射手", "回旋", "偏折", "汲能", "普通射击", "普通射击" };
-        static readonly string[] SkillZh = { "烈焰尾迹", "传染", "冰霜新星", "风暴召唤", "壁垒", "辉光", "吞噬", "闪现", "冲击波", "引力井", "时停", "镜像", "过载", "口袋虚空", "虚空行走", "虚空奇点" };
-        static readonly string[] SkillEn = { "Flame Wake", "Contagion", "Frost Nova", "Storm Call", "Bulwark", "Radiance", "Devour", "Blink", "Shockwave", "Gravity Well", "Time Stop", "Mirror Image", "Overcharge", "Pocket Void", "Void Walk", "Singularity" };
+        static readonly string[] SkillZh = { "烈焰尾迹", "传染", "冰霜新星", "风暴召唤", "壁垒", "辉光", "吞噬", "闪现", "冲击波", "引力井", "时停", "镜像", "过载", "口袋虚空", "虚空行走", "虚空奇点", "锡纸帽反戴" };
+        static readonly string[] SkillEn = { "Flame Wake", "Contagion", "Frost Nova", "Storm Call", "Bulwark", "Radiance", "Devour", "Blink", "Shockwave", "Gravity Well", "Time Stop", "Mirror Image", "Overcharge", "Pocket Void", "Void Walk", "Singularity", "Tinfoil Hat, Inside Out" };
         static readonly string[] StatZh = { "最大生命", "生命回复", "移动速度", "冲刺时长", "伤害", "攻击速度", "击退", "冲击", "拾取范围", "防护", "幸运", "充能上限", "充能汲取", "伤害穿透", "暴击" };
         static readonly string[] StatEn = { "Max HP", "Regeneration", "Move Speed", "Sprint Duration", "Damage", "Attack Speed", "Knockback", "Impact", "Pickup Range", "Protection", "Luck", "Max Charge", "Charge Siphon", "Damage Penetration", "Crit" };
 

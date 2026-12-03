@@ -56,6 +56,9 @@ namespace AnomalyArena
         public bool TimeSlipActive => timeSlipTimer > 0f;
         public bool OverchargeActive => overchargeTimer > 0f;
         public bool RadianceActive => radianceTimer > 0f;
+        /// <summary>Tinfoil Hat: the monsters held now (presentation, tests) and the seconds before they come to their senses.</summary>
+        public IReadOnlyList<Enemy> MindControlled => mindHeld;
+        public float MindControlLeft => mindHeld.Count > 0 ? mindLeft : 0f;
         float DamageMultiplier => (progression ? progression.Stats.DamageMultiplier : 1f) * Mathf.Max(0f, DamageScale?.Invoke() ?? 1f);
         /// <summary>V2 day campaign (since 2026-11-10, the base's rooms): factors on every skill's cooldown, energy cost and damage (the
         /// Ship Launch Bay's level 3, the Energy Lab's level 2 by day, the last day's overload). Null or 1 outside a running campaign.</summary>
@@ -98,6 +101,9 @@ namespace AnomalyArena
         readonly List<SkillDefinition> candidates = new();
         readonly List<int> upgradeable = new();
         readonly List<int> echoSlots = new();
+        /// <summary>Tinfoil Hat: the monsters this cast holds, and the seconds left on the player's own clock (Time Stop does not stretch it).</summary>
+        readonly List<Enemy> mindHeld = new(), mindPicked = new();
+        float mindLeft;
         readonly Collider[] queryBuffer = new Collider[256];
         static readonly List<SkillLoadout> active = new();
 
@@ -318,6 +324,14 @@ namespace AnomalyArena
                 target = FindDevourTarget(def, level, origin, body.AimPoint);
                 if (!target) return Refuse(index, ArenaText.Pair("附近没有血量够低的敌人", "No enemy nearby is weak enough"));
             }
+            if (def.id == SkillId.MindControl)
+            {
+                FindMindTargets(def, level, origin, body.AimPoint);
+                if (mindPicked.Count == 0)
+                    return Refuse(index, ArenaText.Pair("附近没有能戴锡纸帽的怪（Boss 和不能移动的不行，精英和带词条的要满级）",
+                        "No monster nearby can wear the hat (never bosses or monsters that cannot move; elites and affixed ones need max level)"));
+                target = mindPicked[0];
+            }
             // Cost and Cooldown carry the campaign's room factors (SkillSlot), which are 1 elsewhere.
             if (!progression || !progression.TrySpendEnergy(slot.Cost)) return Refuse(index, ArenaText.Pair("充能不足", "Not enough charge"));
             if (def.id == SkillId.Blink) SpendBlinkCharge(slot.Cooldown);
@@ -343,6 +357,7 @@ namespace AnomalyArena
             SkillId.Overcharge => overchargeTimer > 0f,
             SkillId.VoidWalk => voidWalkTimer > 0f,
             SkillId.Bulwark or SkillId.Decoy or SkillId.PocketVoid => body && (SkillWorldAPI.SkillObjectStanding?.Invoke(id, body) ?? false),
+            SkillId.MindControl => MindControlActive,
             _ => HasTimedEffect(id)
         };
 
@@ -353,6 +368,36 @@ namespace AnomalyArena
         }
         static bool IsPointSkill(SkillId id) => id is SkillId.Blink or SkillId.Bulwark or SkillId.Decoy or SkillId.GravityWell
             or SkillId.PocketVoid or SkillId.StormCall;
+
+        bool MindControlActive
+        {
+            get
+            {
+                foreach (var held in mindHeld) if (held && held.MindControlled) return true;
+                return false;
+            }
+        }
+
+        /// <summary>Tinfoil Hat: up to MindControlCount monsters it can take over within its range of <paramref name="center"/>, nearest
+        /// <paramref name="aim"/> first, into mindPicked. Bosses and monsters that cannot move never; elites and affixed ones at max level.</summary>
+        void FindMindTargets(SkillDefinition def, int level, Vector3 center, Vector3 aim)
+        {
+            mindPicked.Clear();
+            QueryInto(center, def.Range(level), nearby);
+            bool elites = SkillDefinition.MindControlTakesElites(level);
+            foreach (var c in nearby) if (c is Enemy enemy && enemy.CanBeMindControlled(elites)) mindPicked.Add(enemy);
+            mindPicked.Sort((a, b) => Query.Flat(a.Position - aim).sqrMagnitude.CompareTo(Query.Flat(b.Position - aim).sqrMagnitude));
+            int count = def.MindControlCount(level);
+            if (mindPicked.Count > count) mindPicked.RemoveRange(count, mindPicked.Count - count);
+        }
+
+        /// <summary>Lets every monster this loadout holds go.</summary>
+        void ReleaseMind()
+        {
+            foreach (var held in mindHeld) if (held) held.ReleaseMindControl();
+            mindHeld.Clear();
+            mindLeft = 0f;
+        }
 
         /// <summary>The weakened enemy nearest <paramref name="aim"/> within Devour's range of <paramref name="center"/>. Elites are valid; bosses never are.</summary>
         Combatant FindDevourTarget(SkillDefinition def, int level, Vector3 center, Vector3 aim)
@@ -457,6 +502,17 @@ namespace AnomalyArena
                     ElementStatus.For(body)?.ClearControl();
                     AddTimed(def, level, body.Position);
                     break;
+                case SkillId.MindControl:
+                    ReleaseMind();
+                    foreach (var enemy in mindPicked)
+                    {
+                        if (!enemy || !enemy.IsAlive) continue;
+                        enemy.TakeMindControl(body);
+                        mindHeld.Add(enemy);
+                    }
+                    mindPicked.Clear();
+                    mindLeft = def.Duration(level);
+                    break;
             }
         }
 
@@ -471,7 +527,7 @@ namespace AnomalyArena
             if (game && !game.IsCombatActive) return;
             echoSlots.Clear();
             for (int i = 0; i < Slots.Length; i++)
-                if (!Slots[i].Empty && Slots[i].Id != SkillId.Decoy && !Slots[i].Definition.greaterVoid && HasWorldHook(Slots[i].Id)
+                if (!Slots[i].Empty && Slots[i].Id is not (SkillId.Decoy or SkillId.MindControl) && !Slots[i].Definition.greaterVoid && HasWorldHook(Slots[i].Id)
                     && !EffectActive(Slots[i].Id))
                     echoSlots.Add(i);
             // Try the owned skills in random order; skip silently if none can resolve at the mirror.
@@ -542,6 +598,13 @@ namespace AnomalyArena
             }
             timeSlipTimer = Mathf.Max(0f, timeSlipTimer - dt);
             overchargeTimer = Mathf.Max(0f, overchargeTimer - dt);
+            if (mindHeld.Count > 0)
+            {
+                mindLeft = Mathf.Max(0f, mindLeft - dt);
+                for (int i = mindHeld.Count - 1; i >= 0; i--)
+                    if (!mindHeld[i] || !mindHeld[i].MindControlled) { if (mindHeld[i]) mindHeld[i].ReleaseMindControl(); mindHeld.RemoveAt(i); }
+                if (mindLeft <= 0f) ReleaseMind();
+            }
             for (int i = effects.Count - 1; i >= 0; i--)
             {
                 var effect = effects[i]; var def = effect.definition; int level = effect.level;
@@ -703,6 +766,7 @@ namespace AnomalyArena
         public void ClearWaveEffects()
         {
             if (timeSlipTimer > 0f) SkillWorldAPI.TimeSlip?.Invoke(1f,0f);
+            ReleaseMind();
             effects.Clear(); radianceTimer = voidWalkTimer = voidWalkDuration = timeSlipTimer = overchargeTimer = 0f;
             suspendedBattlefieldEffects.Clear(); battlefieldSuspended = false;
             radianceFraction = radianceResistance = 0f; voidWalkMove = 1f;

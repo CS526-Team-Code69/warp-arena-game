@@ -56,6 +56,8 @@ namespace AnomalyArena
             [(SkillId.StormCall, "hitStacksByLevel")] = new[] { 3f, 4f, 4f, 5f, 5f },
             [(SkillId.Bulwark, "radius")] = new[] { 5f, 5.5f, 6f, 6.5f, 8f },
             [(SkillId.Bulwark, "strength")] = new[] { .2f, .25f, .3f, .35f, .6f },
+            // Tinfoil Hat (2026-12-03): one more monster taken over per level up to level 4; level 5 adds elites and affixed ones instead.
+            [(SkillId.MindControl, "strength")] = new[] { 1f, 2f, 3f, 4f, 4f },
             [(SkillId.Singularity, "duration")] = new[] { 3f, 3f, 3f, 3f, 3f },
         };
 

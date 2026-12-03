@@ -346,7 +346,7 @@ namespace AnomalyArena
                     int shown = Mathf.Min(next, SkillDefinition.MaxLevel);
                     string detail = definition.Description(shown) + "\n" + ArenaText.Pair($"每次使用消耗 {definition.cost * costScale:0} 充能，冷却 {definition.Cooldown(shown) * cooldownScale:0.#} 秒。",
                         $"Each cast costs {definition.cost * costScale:0} charge and has a {definition.Cooldown(shown) * cooldownScale:0.#} s cooldown.");
-                    tab.entries.Add(StudyItem(key, StudyRoom.Energy, tab.name, rarity, StudyArt ? StudyIcon(StudyArt.skillIcons, (int)id) : art ? art.skill : null, ArenaTerms.Skill(id),
+                    tab.entries.Add(StudyItem(key, StudyRoom.Energy, tab.name, rarity, StudyArt ? WhiteboxIcons.SkillOr(StudyIcon(StudyArt.skillIcons, (int)id), (int)id) : art ? art.skill : null, ArenaTerms.Skill(id),
                         learned ? ArenaText.Pair($"等级 {next - 1}", $"Level {next - 1}") : ArenaText.Pair("未学", "Not learned"),
                         top ? "" : ArenaText.Pair($"等级 {next}", $"Level {next}"),
                         detail, top ? null : new CampaignCost(0, rules.RarityEnergy(rarity)), top, blocked, () => TryBuySkill(id)));

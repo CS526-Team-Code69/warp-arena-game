@@ -19,7 +19,7 @@ namespace AnomalyArena
         [Tooltip("WeaponForm enum order, one appearance per form rather than per anomaly.")]
         public Sprite[] weaponSprites = new Sprite[17];
         [Tooltip("SkillId order, including the three Greater Void skills.")]
-        public Sprite[] skillIcons = new Sprite[16];
+        public Sprite[] skillIcons = new Sprite[17];
         [Tooltip("StatId order.")]
         public Sprite[] statIcons = new Sprite[14];
         [Tooltip("Infusion, Power, Tempo, Reach, Twist, Tame.")]

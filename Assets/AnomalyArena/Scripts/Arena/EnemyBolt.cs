@@ -147,7 +147,7 @@ namespace AnomalyArena
                 }
                 if (character.Team != targetTeam || !character.IsAlive) continue;
                 // Void Walk: the player cannot be targeted, so a hostile shot flies through them.
-                if (targetTeam == Team.Player && world && world.PlayerHidden) continue;
+                if (targetTeam == Team.Player && character is PlayerController && world && world.PlayerHidden) continue;
                 float beforeHp = character.Hp;
                 var board = ElementStatus.For(character);
                 float beforeShield = board ? board.Shield : 0f;

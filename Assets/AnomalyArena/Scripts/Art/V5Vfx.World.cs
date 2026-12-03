@@ -27,6 +27,10 @@ namespace AnomalyArena
                     ringLayer.Emit(OnGround(point, .09f), Vector3.zero, Mathf.Max(6f, radius * 2f), .5f, new Color(.62f, .82f, 1f, .85f));
                     softRing.Emit(OnGround(point, .085f), Vector3.zero, Mathf.Max(6f, radius * 2f), .45f, new Color(.5f, .75f, 1f, .3f));
                     break;
+                case SkillId.MindControl:
+                    flash.Emit(new Vector3(point.x, Query.CastHeight, point.z), Vector3.zero, 2.4f, .2f, WhiteboxIcons.MindControlColour);
+                    ringLayer.Emit(OnGround(point, .09f), Vector3.zero, 2.8f, .32f, new Color(.72f, .36f, 1f, .85f));
+                    break;
                 case SkillId.Decoy:
                     flash.Emit(new Vector3(point.x, Query.CastHeight, point.z), Vector3.zero, 2.2f, .16f, new Color(.45f, .85f, 1f));
                     ringLayer.Emit(OnGround(point, .09f), Vector3.zero, 2.6f, .28f, new Color(.5f, .88f, 1f, .85f));

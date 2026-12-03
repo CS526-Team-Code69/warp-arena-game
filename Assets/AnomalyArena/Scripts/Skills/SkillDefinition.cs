@@ -87,6 +87,12 @@ namespace AnomalyArena
         /// <summary>Direct skill damage: base × R(w) × growth^(level−1) × the caster's damage multiplier.</summary>
         public float ScaledDamage(float baseDamage, int level, float damageMultiplier = 1f) =>
             baseDamage * ElementCombat.WaveScale * Mathf.Pow(Mathf.Max(1f, levelDamageGrowth), Mathf.Clamp(level, 1, MaxLevel) - 1) * Mathf.Max(0f, damageMultiplier);
+        /// <summary>The three Greater Void skills. Tinfoil Hat (MindControl) comes after them in the enum but is a normal skill.</summary>
+        public static bool IsGreaterVoidId(SkillId skill) => skill is SkillId.PocketVoid or SkillId.VoidWalk or SkillId.Singularity;
+        /// <summary>Tinfoil Hat: how many monsters one cast takes over (Strength, one more per level up to level 4).</summary>
+        public int MindControlCount(int level) => Mathf.Max(1, Mathf.RoundToInt(Strength(level)));
+        /// <summary>Tinfoil Hat at max level also takes over elites and monsters with an element affix.</summary>
+        public static bool MindControlTakesElites(int level) => level >= MaxLevel;
         public float Cooldown(int level) => id == SkillId.Devour && level >= MaxLevel ? advancedCooldown : cooldown;
         public string Description(int level) => ArenaText.Pair(ChineseDescription(level), EnglishDescription(level));
         // The V2 day campaign has no cards (since 2026-11-06): its texts name the days and the Damage bonus instead.
@@ -122,6 +128,8 @@ namespace AnomalyArena
                 + (level >= 2 ? "比 1 级持续更久" + (level >= MaxLevel ? $"，满级时武器伤害还会 +{(overchargeDamageMultiplier - 1f) * 100:0}%" : "") + "。" : ""),
             SkillId.PocketVoid => $"在光标处开一个小黑洞，吞掉除 Boss 外的一切，并获得被吞怪物的经验（占地 {Radius(level):0.#}×{Radius(level):0.#} 单位，引力环 {voidGravityWidth:0.#} 单位，{Duration(level):0.#} 秒；也会吞掉你）。",
             SkillId.VoidWalk => $"进入虚空：移速提高，不能被选中、不受伤害，并打断正在进行的击退（{Duration(level):0.#} 秒，移速 ×{voidWalkMoveMultiplier:0.#}）；结束后两把手持武器带虚空属性 {voidWalkEnchantSeconds:0.#} 秒。",
+            SkillId.MindControl => $"把锡纸帽给对准的怪物反着戴上：离光标最近的 {MindControlCount(level)} 只怪（施法距离 {Range(level):0.#} 单位内，Boss 和不能移动的怪除外）在 {Duration(level):0.#} 秒内变成你的手下，去打离它最近的怪，别的怪也会打它；时间到了它就清醒过来。被控的怪会小声嘀咕：“尤里大人，请指示。”"
+                + (level >= 2 ? "比 1 级一次能控制更多怪" + (level >= MaxLevel ? "，满级时连精英和带词条的怪也能控制" : "") + "。" : "（精英和带词条的怪要满级才能控制。）"),
             SkillId.Singularity => $"化身奇点 {Duration(level):0.#} 秒：完全无敌（不受伤害、击退和控制）但大幅减速，仍能开火和放技能；屏幕上所有敌人被拽向你并减速，结束时爆炸，吸来的越多伤害越高（拉近 {Strength(level):0.#} 单位，敌人减速到 {singularitySlowMultiplier * 100:0}%，你移速 {singularityPlayerMoveMultiplier * 100:0}%，爆炸半径 {Radius(level):0.#}，伤害 {ScaledDamage(singularityBaseDamage, level):0.#} + 每个敌人 {ScaledDamage(singularityDamagePerEnemy, level):0.#}）。",
             _ => ""
         };
@@ -156,6 +164,8 @@ namespace AnomalyArena
                 + (level >= 2 ? " Lasts longer than at level 1" + (level >= MaxLevel ? $"; at max level weapons also deal +{(overchargeDamageMultiplier - 1f) * 100f:0}% damage" : "") + "." : ""),
             SkillId.PocketVoid => $"A small black hole at the cursor swallows everything but bosses, and you gain the XP of monsters it swallows ({Radius(level):0.#}×{Radius(level):0.#} footprint, {voidGravityWidth:0.#}-wide gravity ring, {Duration(level):0.#} s; it can swallow you too).",
             SkillId.VoidWalk => $"Enter the void for {Duration(level):0.#} s: you move at x{voidWalkMoveMultiplier:0.#} speed, can't be targeted or damaged, and break free of any knockback. When it ends, both hand weapons carry Void for {voidWalkEnchantSeconds:0.#} s.",
+            SkillId.MindControl => $"Put a tinfoil hat on inside out: the {MindControlCount(level)} monster(s) nearest the cursor within {Range(level):0.#} of you (not bosses or monsters that cannot move) fight for you for {Duration(level):0.#} s, going for the nearest monster while the others fight back; then they come to their senses. The held ones mutter: \"Yes, Comrade Yuri.\""
+                + (level >= 2 ? " Takes over more monsters per cast than at level 1" + (level >= MaxLevel ? "; at max level it also takes over elites and monsters with an affix" : "") + "." : " (Elites and monsters with an affix need max level.)"),
             SkillId.Singularity => $"Become a singularity for {Duration(level):0.#} s: you are fully invincible (no damage, knockback or control) and heavily slowed, but can still fire and cast. Enemies on screen are dragged toward you and slowed; then you explode, harder the more you drew in (pull {Strength(level):0.#}, enemy speed {singularitySlowMultiplier * 100:0}%, your speed {singularityPlayerMoveMultiplier * 100:0}%, radius {Radius(level):0.#}, {ScaledDamage(singularityBaseDamage, level):0.#} + {ScaledDamage(singularityDamagePerEnemy, level):0.#} per enemy).",
             _ => descriptions is { Length: > 0 } ? descriptions[Mathf.Clamp(level - 1, 0, descriptions.Length - 1)] : ""
         };
@@ -166,7 +176,7 @@ namespace AnomalyArena
         /// with a very thick Shield at level 5. Document 7.3 (the 10-27 doc): the four stacking skills give more stacks per level.</summary>
         public void SetDefaults(SkillId skill)
         {
-            id = skill; greaterVoid = skill >= SkillId.PocketVoid; cooldown = 2f;
+            id = skill; greaterVoid = IsGreaterVoidId(skill); cooldown = 2f;
             switch (skill)
             {
                 case SkillId.FlameWake:
@@ -236,6 +246,10 @@ namespace AnomalyArena
                     strength = new[] { 6f, 6f, 6f, 6f, 6f }; duration = new[] { 3f, 3f, 3f, 3f, 3f }; radius = new[] { 6f, 6f, 6f, 6f, 6f };
                     singularitySlowMultiplier = 0.3f; singularityBaseDamage = 10f; singularityDamagePerEnemy = 4f; singularityPlayerMoveMultiplier = 0.35f;
                     descriptions = new[] { "For 3 s you are fully invincible (no damage, knockback or control) and slowed to 35% but can still fire and cast; on-screen enemies are drawn 6 toward you and slowed, then it blasts based on distinct absorbed enemies.", "Singularity.", "Singularity.", "Singularity.", "Singularity." }; break;
+                case SkillId.MindControl:
+                    displayName = "Tinfoil Hat, Inside Out"; element = ElementKind.None; category = SkillCategory.BasicMechanic; cost = 30f; cooldown = 18f;
+                    duration = new[] { 8f, 8f, 8f, 8f, 8f }; range = new[] { 12f, 12f, 12f, 12f, 12f }; strength = new[] { 1f, 2f, 3f, 4f, 4f };
+                    descriptions = new[] { "One monster nearest the cursor fights for you for 8 s.", "Two monsters for 8 s.", "Three monsters for 8 s.", "Four monsters for 8 s.", "Four monsters for 8 s; elites and affixed monsters too." }; break;
             }
         }
     }

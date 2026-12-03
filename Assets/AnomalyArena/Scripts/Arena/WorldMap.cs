@@ -474,7 +474,7 @@ namespace AnomalyArena
                 {
                     if (!hole.Contains(combatant.Position)) continue;
                     if (combatant is Enemy boss && boss.IsBoss) continue;
-                    if (combatant.Team == Team.Enemy)
+                    if (combatant is not PlayerController) // a monster Tinfoil Hat holds feeds the hole as any monster does
                     {
                         int fedBefore = hole.Feeds;
                         hole.Feed(1, GM.waves.WaveIndex + 1);
@@ -584,7 +584,7 @@ namespace AnomalyArena
         {
             if (combatant.State == CharacterState.Dashing) return;
             var body = combatant.GetComponent<Rigidbody>();
-            if (body && !body.isKinematic) body.linearVelocity += pull * (combatant.Team == Team.Player ? 1f : GM.WorldTimeScale);
+            if (body && !body.isKinematic) body.linearVelocity += pull * (combatant is PlayerController ? 1f : GM.WorldTimeScale);
         }
         // Design document 4.4: the pull is a plain velocity (8 cells/s on the fixed holes), so walking (6) loses 2 cells/s and only a
         // sprint (12) gets out at 4 cells/s; there is no extra rule holding a walking player in place.

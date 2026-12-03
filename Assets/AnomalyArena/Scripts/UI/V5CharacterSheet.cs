@@ -422,7 +422,7 @@ namespace AnomalyArena
                     id = slot.Id, slot = i, level = slot.Level, greaterVoid = definition.greaterVoid, name = slot.Name, cost = slot.Cost,
                     cooldown = slot.Cooldown, rarity = ArenaRarity.ForSkill(definition, slot.Level),
                     key = i <= 2 ? ArenaKeys.Name(GameAction.Skill1 + i) : "",
-                    art = At(set ? set.skillIcons : null, (int)slot.Id), flat = WhiteboxIcons.Skill((int)slot.Id),
+                    art = WhiteboxIcons.SkillOr(At(set ? set.skillIcons : null, (int)slot.Id), (int)slot.Id), flat = WhiteboxIcons.Skill((int)slot.Id),
                 });
             }
         }
@@ -482,7 +482,7 @@ namespace AnomalyArena
                     // A skill card's colour is the level it gave; the greater void skills have no levels.
                     entry.title = ArenaTerms.Skill(skill) + (WhiteboxIcons.SkillIsGreaterVoid(skill) ? ""
                         : ArenaText.Pair($" · 等级 {ArenaRarity.SkillLevel(card.rarity)}", $" · Level {ArenaRarity.SkillLevel(card.rarity)}"));
-                    entry.art = At(set ? set.skillIcons : null, card.id);
+                    entry.art = WhiteboxIcons.SkillOr(At(set ? set.skillIcons : null, card.id), card.id);
                     entry.flat = WhiteboxIcons.Skill(card.id);
                     break;
             }
