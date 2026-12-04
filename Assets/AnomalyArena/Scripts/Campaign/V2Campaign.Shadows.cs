@@ -120,13 +120,28 @@ namespace AnomalyArena
         readonly List<(Vector3 at, EnemyKind? kind, int region)> shadowPlan = new();
         bool shadowsPlanned;
 
+        /// <summary>For automated checks: tonight's shadows planned again from the kills held now (PlanShadows), with each site's count
+        /// noted again (NoteSiteShadows); returns the planned places.</summary>
+        public List<Vector3> DebugPlanShadowsAgain()
+        {
+            PlanShadows();
+            NoteSiteShadows();
+            var places = new List<Vector3>();
+            foreach (var planned in shadowPlan) places.Add(planned.at);
+            return places;
+        }
+
         /// <summary>Where tonight's shadows will rise (from day 1): rules.AmbientShadows in every region and rules.KillShadows more for
-        /// the morning's kills there, up to rules.maxShadows on the map, none in the base's light.</summary>
+        /// the morning's kills there, up to rules.maxShadows on the map, none in the base's light. The places come from a generator of
+        /// its own, seeded by the map's seed and the day: the story's save keeps the morning's kills by region, so a continued afternoon
+        /// or night plans the same shadows and each site names the same count.</summary>
         void PlanShadows()
         {
             shadowPlan.Clear();
             shadowsPlanned = true;
             if (Day <= 0) return;
+            var rng = new System.Random(MapSeed * 7349 + Day * 104729 + 17);
+            float Range(float min, float max) => min + (float)rng.NextDouble() * (max - min);
             int total = 0, ambient = rules.AmbientShadows(Day);
             // The regions with the most kills first: the cap on all shadows then cuts the quiet regions' share, not theirs.
             var order = new List<int>();
@@ -143,11 +158,11 @@ namespace AnomalyArena
                 var centre = RegionCentre(region, out var half);
                 for (int i = 0; i < count; i++)
                 {
-                    Vector3 at = centre + new Vector3(Random.Range(-half.x * .9f, half.x * .9f), 0f, Random.Range(-half.y * .9f, half.y * .9f));
+                    Vector3 at = centre + new Vector3(Range(-half.x * .9f, half.x * .9f), 0f, Range(-half.y * .9f, half.y * .9f));
                     // None starts in the base's light or right at its edge.
                     Vector3 fromBase = Query.Flat(at - BaseCentre);
                     if (fromBase.magnitude < keepOut)
-                        at = BaseCentre + (fromBase.sqrMagnitude > .01f ? fromBase.normalized : Vector3.right) * (keepOut + Random.Range(0f, 6f));
+                        at = BaseCentre + (fromBase.sqrMagnitude > .01f ? fromBase.normalized : Vector3.right) * (keepOut + Range(0f, 6f));
                     if (WorldMap.Active) at = WorldMap.Active.ClampPoint(at, 1f);
                     // A shadow raised by kills is the double of one of the monsters killed here: every killsPerShadow-th, in the order they fell.
                     EnemyKind? kind = null;

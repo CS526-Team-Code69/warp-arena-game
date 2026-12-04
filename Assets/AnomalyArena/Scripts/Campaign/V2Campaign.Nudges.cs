@@ -42,6 +42,8 @@ namespace AnomalyArena
 
         /// <summary>The lamps the player has for tonight: in hand and already set down.</summary>
         public int LampsHeld => lampStock + lamps.Count;
+        // The lamps in hand and those set down, as one number that changes whenever either does (the goal names both).
+        int LampCountKey => lampStock * 1000 + lamps.Count;
 
         /// <summary>A fortification is worth pointing at: from Day 1 below the top level, until the base is fortified once, while it
         /// has lost more than FortifyHurtShare of its HP, or while the last morning cost it more than MorningLossShare of its max HP.</summary>
@@ -61,12 +63,12 @@ namespace AnomalyArena
         {
             goalNamesLamps = LampsWanted;
             goalNamesFortify = FortifyWanted;
-            goalLampStock = LampsHeld;
+            goalLampStock = LampCountKey;
             goalFortifyLevel = FortifyLevel;
             var sentences = new System.Collections.Generic.List<string>();
             if (goalNamesLamps)
-                sentences.Add(ArenaText.Pair($"今晚有 {sites.Count} 处会结出暗物质，现有 {LampsHeld} 盏矿灯。想多照几处，就回基地在火箭页造矿灯，今天每盏 {LampPrice.alloy} 合金。",
-                    $"{sites.Count} sites will form dark matter tonight and you have {LampsHeld} lamps. To light more, craft lamps on the rocket page: {LampPrice.alloy} alloy each today."));
+                sentences.Add(ArenaText.Pair($"今晚有 {sites.Count} 处会结出暗物质，矿灯已放下 {lamps.Count} 盏、手里 {lampStock} 盏。想多照几处，就回基地在火箭页造矿灯，今天每盏 {LampPrice.alloy} 合金。",
+                    $"{sites.Count} sites will form dark matter tonight; lamps: {lamps.Count} set down, {lampStock} in hand. To light more, craft lamps on the rocket page: {LampPrice.alloy} alloy each today."));
             if (goalNamesFortify && FortifyPrice is CampaignCost price)
                 sentences.Add(ArenaText.Pair($"基地可以加固：在整备页顶部花 {price.alloy} 合金，基地生命上限 {FortifyHpNow:0} → {FortifyHpNext:0}。",
                     $"The base can be fortified at the workshop page's top: {price.alloy} alloy for max HP {FortifyHpNow:0} → {FortifyHpNext:0}."));
@@ -78,6 +80,6 @@ namespace AnomalyArena
 
         /// <summary>TickDusk: the lamps were made or the base fortified (or the other way round), so the goal is written again.</summary>
         bool AfternoonNudgesChanged => goalNamesLamps != LampsWanted || goalNamesFortify != FortifyWanted
-                                       || goalNamesLamps && goalLampStock != LampsHeld || goalNamesFortify && goalFortifyLevel != FortifyLevel;
+                                       || goalNamesLamps && goalLampStock != LampCountKey || goalNamesFortify && goalFortifyLevel != FortifyLevel;
     }
 }

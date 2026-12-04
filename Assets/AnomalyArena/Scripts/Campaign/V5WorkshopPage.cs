@@ -909,7 +909,10 @@ namespace AnomalyArena
             var rarity = B5RarityColour(entry.rarity);
             card.bar.color = rarity;
             B5Rect(card.bar.rectTransform, 3f, 15f, 7f, h - 30f);
-            float m = h >= 196f ? 88f : 70f, medalTop = h >= 196f ? 30f : 22f;
+            // A card a little short of the roomy height (W5CardTightH up to W5CardRoomyH) has its medal and words 6 higher and its price
+            // row 8 lower, so that "now → after" still has a row of its own: three rows of cards above the research level then fit the list.
+            bool tight = h >= W5CardTightH && h < W5CardRoomyH;
+            float m = h >= 196f ? 88f : 70f, medalTop = h >= 196f ? 30f : tight ? 16f : 22f;
             card.medal.SetSize(Bp(m));
             card.medal.SetIcons(entry.icon, B5FlatIcon(entry));
             card.medal.SetRing(owned ? V5TitleKit.Teal : rarity);
@@ -936,7 +939,7 @@ namespace AnomalyArena
                 string verb = W5Verb(entry);
                 StoryText(card.verb, verb);
                 card.verb.fontSize = V5StoryKit.FontSize(19f);
-                float bw = Mathf.Max(96f, B5W(card.verb, verb) + 36f), buttonTop = h - 16f - 46f;
+                float bw = Mathf.Max(96f, B5W(card.verb, verb) + 36f), buttonTop = h - (tight ? 8f : 16f) - 46f;
                 B5Place(card.button, w - 18f - bw, buttonTop, bw, 46f);
                 B5Live(card.button, card.verb, live, V5TitleKit.Ink);
                 int n = B5PriceOf(entry);
@@ -958,9 +961,9 @@ namespace AnomalyArena
 
         // The air kept between the foot of a card's "now → after" line and the top of its button, and the least height at which the
         // line stands on its own row, clear above the price and its button (the button's top lies 62 above the card's foot; LayCard5
-        // gives the line the card's whole width from 162 up).
+        // gives the line the card's whole width from 162 up, and from W5CardTightH up with its medal and price row moved).
         const float W5LineGap = 6f;
-        const float W5CardRoomyH = 164f;
+        const float W5CardRoomyH = 164f, W5CardTightH = 148f;
 
         static readonly Vector3[] w5LineCorners = new Vector3[4];
 

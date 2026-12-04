@@ -379,9 +379,16 @@ namespace AnomalyArena
             if (!Mathf.Approximately(rect.localScale.x, scale)) rect.localScale = new Vector3(scale, scale, 1f);
         }
 
+        Image hintsBack, characterBack;
+        static readonly Color HintsBacking = new(0f, 0f, 0f, .42f);
+        const float HintsPad = 8f;
+
         void BuildKeyHints()
         {
             hints = V5TitleKit.Rect(root, "V5KeyHints");
+            // A faint dark plate behind the keys and their words, so that they read over bright ground; LayKeyHints fits it to the keys.
+            hintsBack = V5TitleKit.Picture(hints, "Backing", null, HintsBacking);
+            hintsBack.raycastTarget = false;
             V5BattleKit.Anchor(hints, new Vector2(1f, 0f), new Vector2(-HintsRight * Css, HintsBottom * Css), new Vector2(300f, 28f) * Css);
             interactKey = V5HudKit.Key(hints, "InteractKey", ArenaKeys.InteractKey, false, Css, 28f, 15f);
             interactWord = V5BattleKit.Label(hints, "InteractWord", 16f, V5TitleKit.Ink2, TextAnchor.MiddleRight);
@@ -399,6 +406,8 @@ namespace AnomalyArena
             characterGroup = character.gameObject.AddComponent<CanvasGroup>();
             characterGroup.blocksRaycasts = characterGroup.interactable = false;
             characterGroup.alpha = 0f;
+            characterBack = V5TitleKit.Picture(character, "Backing", null, HintsBacking);
+            characterBack.raycastTarget = false;
             characterKey = V5HudKit.Key(character, "CharacterKey", ArenaKeys.CharacterKey, false, Css, 28f, 15f);
             characterWord = V5BattleKit.Label(character, "CharacterWord", 16f, V5TitleKit.Ink2, TextAnchor.MiddleRight);
         }
@@ -427,8 +436,14 @@ namespace AnomalyArena
             right = PlaceHint(pauseWord, pauseKey, right);
             right = PlaceHint(interactWord, interactKey, right + HintItemGap * Css);
             if (dashShown) right = PlaceHint(dashWord, dashKey, right + HintItemGap * Css);
-            right = PlaceHint(characterWord, characterKey, right + HintItemGap * Css);
+            float shown = right, characterRight = right + HintItemGap * Css;
+            right = PlaceHint(characterWord, characterKey, characterRight);
             hints.sizeDelta = new Vector2(right, 28f * Css);
+            // The plates: one under the keys always shown, one under the character screen's key, which fades with it.
+            float pad = HintsPad * Css, high = 28f * Css + pad;
+            if (hintsBack) V5BattleKit.Anchor(hintsBack.rectTransform, new Vector2(1f, .5f), new Vector2(pad, 0f), new Vector2(shown + 2f * pad, high));
+            if (characterBack)
+                V5BattleKit.Anchor(characterBack.rectTransform, new Vector2(1f, .5f), new Vector2(-characterRight + pad, 0f), new Vector2(right - characterRight + 2f * pad, high));
         }
 
         static float PlaceHint(Text word, V5HudKey key, float right)

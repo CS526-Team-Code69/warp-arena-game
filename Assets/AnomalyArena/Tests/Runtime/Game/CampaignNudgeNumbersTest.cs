@@ -42,7 +42,7 @@ namespace AnomalyArena
             Assume.That(campaign.LampsCraftable, Is.True, "the rocket can make lamps");
             Assume.That(stock + 2, Is.LessThanOrEqualTo(wanted), $"day {day}'s night has two sites more than the player has lamps");
 
-            string Held(int lamps) => ArenaText.Pair($"现有 {lamps} 盏", $"you have {lamps}");
+            string Held(int lamps) => ArenaText.Pair($"手里 {lamps} 盏", $"{lamps} in hand");
             Assert.That(campaign.ObjectiveText, Does.Contain(Held(stock)), "the goal names the lamps held");
 
             campaign.DebugGrant(campaign.LampPrice.alloy + 5000, 0, 0);

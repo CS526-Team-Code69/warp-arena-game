@@ -54,6 +54,8 @@ namespace AnomalyArena
         readonly Vector3[] sideNumberAt = new Vector3[4];
         /// <summary>For checks: how many damage numbers the base has shown, and the last one's amount (before the HUD rounds it).</summary>
         public int DebugBaseNumbersShown { get; private set; }
+        /// <summary>For automated checks: the base's numbers left out because they would have been drawn on a plate of the HUD.</summary>
+        public int DebugBaseNumbersHidden { get; private set; }
         public float DebugLastBaseNumber { get; private set; }
         // The ship's three parts, each bought once (armorFixed is the hull, which the old pages call the armor), and its fuel: dark matter
         // poured in, 0 to FuelTop.
@@ -823,16 +825,33 @@ namespace AnomalyArena
             }
         }
 
-        /// <summary>The side's hits so far as one number (the HUD shows at least 1), and the side starts a new window with its next hit.</summary>
+        /// <summary>The side's hits so far as one number (the HUD shows at least 1), and the side starts a new window with its next hit. A
+        /// number whose rise would be drawn on one of the HUD's plates (the base at the screen's edge, under the vitals or the goal plate)
+        /// is left out: the HP bar on the day plate still shows the loss.</summary>
         void ShowBaseNumber(int side)
         {
             float sum = sideNumberSum[side];
             if (sum <= 0f) return;
             sideNumberSum[side] = 0f;
             sideNumberLeft[side] = 0f;
+            if (BaseNumberOnHud(sideNumberAt[side])) { DebugBaseNumbersHidden++; return; }
             gm.hud?.DamageNumber(sideNumberAt[side], sum, new Color(1f, .55f, .2f), false);
             DebugBaseNumbersShown++;
             DebugLastBaseNumber = sum;
+        }
+
+        /// <summary>A damage number at this point of the world would be drawn on a plate of the HUD in the first part of its rise, while it
+        /// is still bright (V2Hud.TickDamage lifts it from 0.6 to 2.2 cells over the point and fades it as it goes).</summary>
+        bool BaseNumberOnHud(Vector3 at)
+        {
+            var cam = gm ? gm.cam : null;
+            if (!cam) return false;
+            foreach (float lift in new[] { .6f, 1.2f })
+            {
+                Vector3 sp = cam.WorldToScreenPoint(at + cam.transform.up * lift);
+                if (sp.z > 0f && HudPlates.Covers(sp, 4f)) return true;
+            }
+            return false;
         }
 
         /// <summary>As each afternoon begins (BeginDusk): the base mends rules.nightSelfRepair of its max HP by itself, never past the max.</summary>

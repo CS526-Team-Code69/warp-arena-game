@@ -168,6 +168,15 @@ namespace AnomalyArena
             Redress();
         }
 
+        /// <summary>A skill's name as the bottom row shows it: a long name keeps its part before the comma ("Tinfoil Hat, Inside Out" is
+        /// "Tinfoil Hat"), so that it is not drawn tiny.</summary>
+        public static string DockName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return name;
+            int comma = name.IndexOf(", ", System.StringComparison.Ordinal);
+            return comma > 0 ? name.Substring(0, comma) : name;
+        }
+
         static void Dress(Text text, float px, bool bold)
         {
             if (!text) return;
@@ -322,10 +331,11 @@ namespace AnomalyArena
 
             // The name: a weapon's form (its kind and tier are in the bottom row), a skill's name; its colour is the rarity's.
             V5BattleKit.Sync(slot.title);
-            string name = empty ? ArenaText.Pair("空", "Empty") : kind == Kind.Skill ? value.title : FormName(value);
+            string name = empty ? ArenaText.Pair("空", "Empty") : kind == Kind.Skill ? DockName(value.title) : FormName(value);
             if (slot.title.text != name) slot.title.text = name;
             slot.title.color = empty ? V5TitleKit.Ink3 : ArenaRarity.InkFor(value.rarity);
-            V5TitleKit.FitWidth(slot.title, V5BattleKit.Font(kind == Kind.Hand ? 24f : 19f), V5BattleKit.Font(12f));
+            // Down to 10 px at the least (14 on the mock-up), so that a name stays readable on a crowded row.
+            V5TitleKit.FitWidth(slot.title, V5BattleKit.Font(kind == Kind.Hand ? 24f : 19f), V5BattleKit.Font(14f));
         }
 
         /// <summary>A weapon's cooldown along the plate's foot (a skill's turns over its octagon, V2SlotFeedback): every draw.</summary>

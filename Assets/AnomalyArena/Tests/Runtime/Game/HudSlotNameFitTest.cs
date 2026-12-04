@@ -45,7 +45,8 @@ namespace AnomalyArena
                         Check(weapon.IsAuto ? auto : hand, new ArenaUiSlot { title = weapon.Label, formIndex = (int)form }, ArenaTerms.WeaponForm(form), hud.art, code, cut);
                     }
                     foreach (SkillId id in Enum.GetValues(typeof(SkillId)))
-                        Check(skill, new ArenaUiSlot { title = ArenaTerms.Skill(id), skillIndex = (int)id }, ArenaTerms.Skill(id), hud.art, code, cut);
+                        Check(skill, new ArenaUiSlot { title = ArenaTerms.Skill(id), skillIndex = (int)id },
+                            skill.v5 ? V5BattleSlot.DockName(ArenaTerms.Skill(id)) : ArenaTerms.Skill(id), hud.art, code, cut);
                     Assert.That(cut, Is.Empty, "names cut short in the bottom row in " + code);
                 }
             }

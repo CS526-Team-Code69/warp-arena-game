@@ -243,21 +243,33 @@ namespace AnomalyArena
             prompt = SiteWords(site);
         }
 
-        // How long the first site's lines wait at most for the subtitle on screen (the afternoon's own lines) to end, in seconds.
-        const float SiteLineWait = 25f;
+        // How long the first site's line waits at most for the subtitle on screen to end before it is said over it, in seconds. From
+        // then until the two lines are said, the lines waiting their turn (SayingWhenQuiet) are held back (linesHeldUntil).
+        const float SiteLineJump = 3f;
+        float linesHeldUntil;
 
-        /// <summary>The first site found, once the subtitle on screen and any line waiting for it are over: the base system says what the
+        /// <summary>The first site found, ahead of the afternoon's other lines (the one on screen has SiteLineJump to end): the base system says what the
         /// residue is, that it crystallises into dark matter after dark and that a portal that let out more monsters leaves more (P01);
         /// with a lamp in hand the hero then says to set one down here while it is light (P02), only while the player still stands at a
         /// site with no lamp (PlayerAtUnlitSite). Nothing is said once the afternoon is over.</summary>
         IEnumerator TellSiteResidue(int day)
         {
-            float giveUp = Time.realtimeSinceStartup + SiteLineWait;
+            float giveUp = Time.realtimeSinceStartup + SiteLineJump;
+            linesHeldUntil = giveUp + SpeakingSeconds(Line.P01) + SpeakingSeconds(Line.P02) + 2f;
             do yield return null;
-            while ((ui && ui.SubtitleShowing || quietLinesWaiting > 0) && Time.realtimeSinceStartup < giveUp);
-            if (!Running || Day != day || Stage != CampaignStage.Dusk) yield break;
+            while (ui && ui.SubtitleShowing && Time.realtimeSinceStartup < giveUp);
+            if (!Running || Day != day || Stage != CampaignStage.Dusk)
+            {
+                linesHeldUntil = 0f;
+                yield break;
+            }
             Say(Line.P01);
-            if (lampStock > 0) SayWhenQuiet(Line.P02, () => Running && Day == day && Stage == CampaignStage.Dusk && lampStock > 0 && PlayerAtUnlitSite(), SiteLineWait);
+            float said = Time.realtimeSinceStartup + SpeakingSeconds(Line.P01);
+            do yield return null;
+            while (ui && ui.SubtitleShowing && Time.realtimeSinceStartup < said);
+            bool answer = Running && Day == day && Stage == CampaignStage.Dusk && lampStock > 0 && PlayerAtUnlitSite();
+            if (answer) Say(Line.P02);
+            linesHeldUntil = answer ? Time.realtimeSinceStartup + SpeakingSeconds(Line.P02) : 0f;
         }
 
         /// <summary>The player stands within rules.siteNoteReach of a site that has no lamp yet.</summary>

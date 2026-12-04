@@ -147,7 +147,12 @@ namespace AnomalyArena
             // One frame first: the line it follows may be said later in the same frame.
             yield return null;
             float giveUp = Time.realtimeSinceStartup + maxWait;
-            while (ui && ui.SubtitleShowing && Time.realtimeSinceStartup < giveUp) yield return null;
+            // Lines said ahead of the others (the first site's, TellSiteResidue) hold the waiting lines back; their wait starts again after.
+            while (ui && (ui.SubtitleShowing && Time.realtimeSinceStartup < giveUp || Time.realtimeSinceStartup < linesHeldUntil))
+            {
+                if (Time.realtimeSinceStartup < linesHeldUntil) giveUp = linesHeldUntil + maxWait;
+                yield return null;
+            }
             quietLinesWaiting = Mathf.Max(0, quietLinesWaiting - 1);
             if (Running && (still == null || still())) Say(id);
         }

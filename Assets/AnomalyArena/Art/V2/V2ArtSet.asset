@@ -63,6 +63,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: ca73430f038cea345a021f1afb2bcd0e, type: 3}
   - {fileID: 21300000, guid: 81981fdb677e3f34bbd8a73485fb066a, type: 3}
   - {fileID: 21300000, guid: 3755d56a556dc914f8327c30c804955c, type: 3}
+  - {fileID: 21300000, guid: c9822454df9401124b1e64df26ed1a16, type: 3}
   statIcons:
   - {fileID: 21300000, guid: 595b784457f34584393420f875b257c1, type: 3}
   - {fileID: 21300000, guid: 0b25294ae2eaf6f42b5e226499c06ce1, type: 3}
