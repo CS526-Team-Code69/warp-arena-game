@@ -117,7 +117,7 @@ MonoBehaviour:
   holeQuestRadius: 18
   holeHumReach: 45
   holeHumVolume: 0.15
-  raidDamage: 0.15
+  raidDamage: 0.1
   shieldTopUpCost: 4
   shieldTopUpCostPerDay: 1
   shieldTopUpShare: 0.25

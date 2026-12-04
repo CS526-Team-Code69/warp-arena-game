@@ -6,8 +6,8 @@ using UnityEngine;
 
 namespace AnomalyArena
 {
-    /// <summary>The night note's sentence about what a death would cost (V2Campaign.HaulAtRiskWords) names only what the player carries, in
-    /// both languages: no "0 alloy, 0 alien energy and 1 dark matter".</summary>
+    /// <summary>The night note's sentence about what a death would cost (V2Campaign.HaulAtRiskWords) and the notice of a death at night
+    /// (V2Campaign.NightDeathWords) name only what the player carries, in both languages: no "0 alloy, 0 alien energy and 1 dark matter".</summary>
     [TestFixture]
     public class NightHaulWordsTest
     {
@@ -36,6 +36,14 @@ namespace AnomalyArena
                     Assert.That(V2Campaign.HaulAtRiskWords(3, 2, 1), Is.EqualTo(chinese ? "现在倒下，会丢掉身上的合金 3、异星能量 2、暗物质 1，回到基地就能存下。"
                         : "If you fall now, you lose the 3 alloy, 2 alien energy and 1 dark matter you carry; reach the base to keep them. "), "all three carried");
                     Assert.That(V2Campaign.HaulAtRiskWords(0, 4, 0), Does.Not.Contain(" 0").And.Not.Contain("0 "), "no currency named with nothing carried");
+
+                    // The notice of a death at night.
+                    Assert.That(V2Campaign.NightDeathWords(0, 24, 17), Is.EqualTo(chinese ? "你在黑暗中倒下了。今晚采到、捡到的全部丢失：异星能量 24、暗物质 17"
+                        : "You fell in the dark. Everything mined or picked up tonight is lost: 24 alien energy, 17 dark matter"), "the death notice names what was lost");
+                    Assert.That(V2Campaign.NightDeathWords(3, 2, 1), Is.EqualTo(chinese ? "你在黑暗中倒下了。今晚采到、捡到的全部丢失：合金 3、异星能量 2、暗物质 1"
+                        : "You fell in the dark. Everything mined or picked up tonight is lost: 3 alloy, 2 alien energy, 1 dark matter"), "all three lost");
+                    Assert.That(V2Campaign.NightDeathWords(0, 0, 0), Is.EqualTo(chinese ? "你在黑暗中倒下了。今晚还没有采到、捡到东西，没有丢失。"
+                        : "You fell in the dark. You had picked up nothing tonight, so nothing is lost."), "nothing carried, nothing lost");
                 }
             }
             finally

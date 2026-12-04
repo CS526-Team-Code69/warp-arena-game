@@ -550,6 +550,21 @@ namespace AnomalyArena
                 $"If you fall now, you lose the {english} you carry; reach the base to keep {(en.Count == 1 ? "it" : "them")}. ");
         }
 
+        /// <summary>The notice of a death at night: what tonight's haul lost, naming only the currencies that were carried; with nothing
+        /// carried, that nothing was lost.</summary>
+        public static string NightDeathWords(int alloy, int energy, int dark)
+        {
+            var zh = new List<string>();
+            var en = new List<string>();
+            if (alloy > 0) { zh.Add($"合金 {alloy}"); en.Add($"{alloy} alloy"); }
+            if (energy > 0) { zh.Add($"异星能量 {energy}"); en.Add($"{energy} alien energy"); }
+            if (dark > 0) { zh.Add($"暗物质 {dark}"); en.Add($"{dark} dark matter"); }
+            if (en.Count == 0)
+                return ArenaText.Pair("你在黑暗中倒下了。今晚还没有采到、捡到东西，没有丢失。", "You fell in the dark. You had picked up nothing tonight, so nothing is lost.");
+            return ArenaText.Pair($"你在黑暗中倒下了。今晚采到、捡到的全部丢失：{string.Join("、", zh)}",
+                $"You fell in the dark. Everything mined or picked up tonight is lost: {string.Join(", ", en)}");
+        }
+
         // ───── Lamps ─────
 
         void TickLampPlacement()
@@ -1210,8 +1225,7 @@ namespace AnomalyArena
                 : afternoon
                 ? ArenaText.Pair("你在下午倒下了。在基地醒来，什么都没丢，下午还在继续。",
                     "You fell in the afternoon. You wake at the base with nothing lost, and the afternoon goes on.")
-                : ArenaText.Pair($"你在黑暗中倒下了。今晚采到、捡到的全部丢失：合金 {lost.alloy}、异星能量 {lost.energy}、暗物质 {lost.dark}",
-                    $"You fell in the dark. Everything mined or picked up tonight is lost: {lost.alloy} alloy, {lost.energy} alien energy, {lost.dark} dark matter"), 5f);
+                : NightDeathWords(lost.alloy, lost.energy, lost.dark), 5f);
             if (night) Say(Line.K01); // its line says tonight's haul is lost, which only a death at night does
             float until = Time.realtimeSinceStartup + rules.nightDeathSeconds;
             while (Time.realtimeSinceStartup < until) yield return null;
