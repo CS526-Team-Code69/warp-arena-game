@@ -14,7 +14,8 @@ namespace AnomalyArena
     /// only what is open by today (Tame yes, Twist and Infusion not yet); the character page lists a research line only once a level past
     /// its first is bought, at the workshop's level; the way home under the day plate shows each ship part's price until it is bought and
     /// a check after; standing beside the ship, E opens the base on the rocket page. Day 1's night: with no lamp lit and none in hand the
-    /// goal sends the player back to the base to wait for dawn, and a lamp set down sends the player to the dark matter again. The
+    /// goal sends the player back to the base to wait for dawn, and a lamp set down sends the player to the dark matter again. The way
+    /// home counts the steps done of four, dims a part not done and lights it once done, and fills a bar with the fuel. The
     /// afternoon and the night are opened with the campaign's own calls for checks, so no morning is played.</summary>
     [TestFixture]
     public class CampaignHomeWordsTest
@@ -54,12 +55,26 @@ namespace AnomalyArena
                 var plate = Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).FirstOrDefault(t => t.name == "DayPlate");
                 Assert.That(plate, Is.Not.Null, "the day plate is up");
                 Text Mark(string part) => plate.Find("Home/" + part + "Mark").GetComponent<Text>();
+                float Dim(string part) => plate.Find("Home/" + part).GetComponent<CanvasGroup>().alpha;
+                Text count = plate.Find("Home/Count").GetComponent<Text>();
+                Image fuelFill = plate.Find("Home/FuelBar/Fill").GetComponent<Image>();
                 await Until(() => Mark("Engine").text == "26", 3f, "the way home shows the engine's price");
                 Assert.That((Mark("Hull").text, Mark("Tank").text), Is.EqualTo(("54", "85")), "the hull's and the fuel tank's prices");
                 Assert.That(Mark("Fuel").text, Does.StartWith("0").And.Contain("/ 100"), "the fuel, x / 100");
+                Assert.That(count.text, Does.StartWith("0").And.Contain("/4"), "no step of the four done");
+                Assert.That((Dim("Engine"), Dim("Hull"), Dim("Tank"), Dim("Fuel")), Is.EqualTo((.4f, .4f, .4f, .4f)), "every step not done is dimmed (the fuel until its tank is fitted)");
+                Assert.That(fuelFill.fillAmount, Is.Zero, "the fuel's bar is empty");
                 Assert.That(campaign.TryBuyShipPart(V2Campaign.ShipPartKind.Engine), Is.True, "the engine bought");
                 await Until(() => Mark("Engine").text == "✓", 3f, "the engine's check");
                 Assert.That(plate.Find("Home/EngineCoin").gameObject.activeSelf, Is.False, "a part done shows no price");
+                Assert.That((Dim("Engine"), Dim("Hull")), Is.EqualTo((1f, .4f)), "the part done is lit, the others stay dimmed");
+                Assert.That(count.text, Does.StartWith("1"), "one step of the four done");
+                Assert.That(campaign.TryBuyShipPart(V2Campaign.ShipPartKind.Tank), Is.True, "the fuel tank fitted");
+                campaign.DebugGrant(0, 0, 40);
+                Assert.That(campaign.TryAddFuel(), Is.True, "forty dark matter poured in");
+                Assert.That(campaign.Fuel, Is.GreaterThanOrEqualTo(40), "the fuel is in");
+                await Until(() => Mathf.Approximately(fuelFill.fillAmount, campaign.Fuel / (float)campaign.FuelTop), 3f, "the fuel's bar fills to the fuel's share of the tank");
+                Assert.That((Dim("Tank"), Dim("Fuel"), count.text.StartsWith("2")), Is.EqualTo((1f, 1f, true)), "the tank and the fuel lit, two steps done");
             }
 
             // E beside the ship opens the base on the rocket page, once Day 1's new workshop features have been pointed out (the day's

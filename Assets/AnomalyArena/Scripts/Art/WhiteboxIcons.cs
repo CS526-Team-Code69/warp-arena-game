@@ -74,13 +74,16 @@ namespace AnomalyArena
                 SkillId.TimeSlip => Whitebox.Colour("hp"),
                 SkillId.Decoy => Whitebox.Colour("bloater"),
                 SkillId.Overcharge => Whitebox.Colour("amber"),
+                SkillId.MindControl => MindControlColour,
                 _ => Whitebox.Colour("core")
             };
         }
 
         /// <summary>The mechanic skills are drawn hollow, the greater void skills black in a violet rim, the rest filled.</summary>
-        public static bool SkillIsMechanic(SkillId id) => id is >= SkillId.Blink and <= SkillId.Overcharge;
-        public static bool SkillIsGreaterVoid(SkillId id) => id >= SkillId.PocketVoid;
+        public static bool SkillIsMechanic(SkillId id) => id is >= SkillId.Blink and <= SkillId.Overcharge or SkillId.MindControl;
+        public static bool SkillIsGreaterVoid(SkillId id) => SkillDefinition.IsGreaterVoidId(id);
+        /// <summary>Tinfoil Hat's violet: its icon, the control line and the tint of a monster it holds.</summary>
+        public static readonly Color MindControlColour = new(.72f, .36f, 1f);
 
         /// <summary>A body stat's colour. The eight stats the study window sells (max HP, move speed, damage, attack speed, protection,
         /// max energy, penetration, crit) differ in hue.</summary>
@@ -200,6 +203,10 @@ namespace AnomalyArena
             else shapes.Add(Shape.Ellipse(Vector2.zero, Vector2.one * .86f, colour));
             return elements[index] = Make("Whitebox element " + (index + 1), GlyphSize, GlyphSize, Paint(GlyphSize, GlyphSize, shapes, Unit, 0f));
         }
+
+        /// <summary>The art set's icon for a skill, or this skill's whitebox icon where the art set has none yet (a skill added after the
+        /// art was drawn, Tinfoil Hat for now).</summary>
+        public static Sprite SkillOr(Sprite art, int skill) => art ? art : Skill(skill);
 
         /// <summary>A skill's icon (SkillId order); null out of range.</summary>
         public static Sprite Skill(int skill)

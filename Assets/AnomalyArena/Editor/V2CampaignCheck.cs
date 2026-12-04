@@ -720,14 +720,14 @@ public static class V2CampaignCheck
         float ring = hole.GravityRadius + 7f;
         if (!campaign.HoleSeen)
         {
-            // Where the hole is on screen, until its first-sight cutscene has played.
+            // Where the hole is on screen, until it is met.
             Teleport(gm, hole.Centre + new Vector3(-ring, 0f, 0f));
             if (Held("hole-sight" + campaign.Day, 15.5f) && holeMissDay != campaign.Day)
             {
                 holeMissDay = campaign.Day;
-                Note($"PROBLEM: the black hole's first sight did not play on day {campaign.Day}: stage {campaign.Stage}, phase {gm.RunPhase}, " +
+                Note($"PROBLEM: the black hole was not met at its first sight on day {campaign.Day}: stage {campaign.Stage}, phase {gm.RunPhase}, " +
                      $"time scale {Time.timeScale}, hole {hole.Phase}, hidden {map.CampaignHoleHidden}, on screen {SkillWorldAPI.IsOnScreen?.Invoke(hole.Centre)}, " +
-                     $"player {gm.player.Position} hole {hole.Centre}, cutscene playing {map.HoleIntroPlaying}, done {map.HoleIntroDone}");
+                     $"player {gm.player.Position} hole {hole.Centre}");
             }
 
             return !Held("hole-sight" + campaign.Day, 16f);

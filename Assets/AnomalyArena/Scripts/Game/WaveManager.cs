@@ -1120,15 +1120,6 @@ namespace AnomalyArena
             foreach (var enemy in alive.ToArray())
                 if (enemy && enemy.IsAlive) { enemy.SuppressRewards = true; enemy.BossSummon = false; enemy.Kill(); }
         }
-        /// <summary>Document 12 teaching moment: one basic fodder spawned at an exact point, worth no reward, for the black-hole feeding demonstration.</summary>
-        public Enemy SpawnIntroFodder(Vector3 at)
-        {
-            var data = DefinitionOf(EnemyKind.Grunt);
-            if (!data) return null;
-            var enemy = SpawnPrepared(data, at, false, exactPoint: true);
-            if (enemy) enemy.SuppressRewards = true;
-            return enemy;
-        }
 
         /// <summary>
         /// The Tyrant's Royal Scepter (system doc 13.2): one crowd mixed like the last ordinary wave of the table (wave 14): its basic,

@@ -11,8 +11,8 @@ namespace AnomalyArena
     /// <summary>The afternoon's packs for the black hole are born on the map (V2Campaign.SpawnLurePack). A pack comes out behind the
     /// player as seen from the hole, and the hole always stands in a corner of the map: with the player on the hole's far side, "behind
     /// the player" used to lie past the map's side. The pack was born there, stood outside the map's wall for good, and filled the
-    /// number the rules allow alive at once, so no further pack came. The afternoon is opened by the campaign's own call for checks and
-    /// the hole's first-sight cutscene is ended at once; the player is set down between the hole and the nearest side of the map.</summary>
+    /// number the rules allow alive at once, so no further pack came. The afternoon is opened by the campaign's own call for checks; the
+    /// player is set down between the hole and the nearest side of the map.</summary>
     [TestFixture]
     public class HoleLurePackPlaceTest
     {
@@ -44,13 +44,12 @@ namespace AnomalyArena
             Assume.That(hole, Is.Not.Null, "the campaign's map has its black hole");
             Assume.That(campaign.HoleFeedGoal, Is.GreaterThan(1), "the rules ask for the hole to be fed");
 
-            // The hole is met first (its packs come only after that); the cutscene is ended at once.
+            // The hole is met first (its packs come only after that): seeing it meets it.
             campaign.DebugPlacePlayer(hole.Centre + new Vector3(-(hole.GravityRadius + 7f), 0f, 0f) * Mathf.Sign(hole.Centre.x));
             float sight = Time.realtimeSinceStartup + 20f;
             while (!campaign.HoleSeen)
             {
                 if (Time.realtimeSinceStartup > sight) Assert.Fail("the black hole was never met");
-                if (map.HoleIntroPlaying) map.SkipHoleIntro();
                 await Awaitable.NextFrameAsync();
             }
 

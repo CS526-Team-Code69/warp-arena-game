@@ -10,9 +10,9 @@ namespace AnomalyArena
     /// darkness), the path grid and the raiders' flow field, the wall objects (a new group copied from the map's saved walls, which hide
     /// meanwhile), the quicksand, the floor's size, the invisible boundary walls, and the void trial's platform, which moves out as far as
     /// the floor grew so the trial still floats in the void. One black hole stands far out (the campaign's); the other is put away.
-    /// RestoreLayout gives the classic map back. In between the campaign steers its black hole through the hooks below: when the
-    /// first-sight cutscene may play, when E may take the hidden gate and the question asked before it, the side quest's frame, and the
-    /// night, when the hole is hidden (SetCampaignHoleHidden). A classic run never calls any of this; every classic rule stays as it was.
+    /// RestoreLayout gives the classic map back. In between the campaign steers its black hole through the hooks below: when E may take
+    /// the hidden gate and the question asked before it, the side quest's frame, and the night, when the hole is hidden
+    /// (SetCampaignHoleHidden). A classic run never calls any of this; every classic rule stays as it was.
     /// </summary>
     public sealed partial class WorldMap
     {
@@ -38,18 +38,12 @@ namespace AnomalyArena
         public BlackHole PrimaryHole => CampaignMapApplied ? campaignHole : holes != null && holes.Length > 0 ? holes[0] : null;
         /// <summary>The map has a saved wall group to copy the campaign's terrain walls from.</summary>
         public bool HasWallTemplates => SavedWallGroup() is { childCount: > 0 };
-        /// <summary>The first-sight cutscene has played (or found no room for its three fodder): never again in this run.</summary>
-        public bool HoleIntroDone => holeIntroStage == HoleIntroStage.Done;
-        /// <summary>The first-sight cutscene is over and play is handed back (or it could not play at all).</summary>
-        public event Action HoleIntroFinished;
         /// <summary>The base, the ship pad and any other walls the campaign stands on the map (SetExtraWalls); MapGrid stamps them.</summary>
         internal List<Rect> ExtraWallRects => extraWalls;
 
         // Hooks the V2 campaign fills while its map is in place; RestoreLayout clears them.
         /// <summary>Called every frame (Update) while the campaign's map is in place.</summary>
         internal Action campaignTick;
-        /// <summary>Whether the first-sight cutscene may start now (by day or in the afternoon, the hole out, the player free).</summary>
-        internal Func<bool> campaignHoleIntroAllowed;
         /// <summary>Whether E may take the hidden gate now (by day or in the afternoon); the standing rules of CanEnterPortal still apply.</summary>
         internal Func<bool> campaignPortalAllowed;
         /// <summary>Asks before the hidden gate takes the player: the hole, then what a yes and a no do.</summary>
@@ -98,10 +92,6 @@ namespace AnomalyArena
             CampaignMapApplied = true;
             Grid = new MapGrid(campaign.width, campaign.height);
             lastCell = -1;
-            // The cutscene of the first black hole seen belongs to the campaign's hole now.
-            holeIntroStage = HoleIntroStage.Idle;
-            holeIntroFodder.Clear();
-            holeIntroHole = null;
 
             // The terrain's wall objects: a group of copies of the saved walls stands in for the saved group, under the same index, so
             // the Tyrant's broken walls (TyrantTerrain) and the floor's shadows (V2BiomeArt) find it.
@@ -163,9 +153,7 @@ namespace AnomalyArena
             extraWalls.Clear(); // the base and the ship pad were the campaign's
             Grid = new MapGrid(layout ? layout.width : 100, layout ? layout.height : 70);
             lastCell = -1;
-            holeIntroStage = HoleIntroStage.Idle;
-            holeIntroFodder.Clear();
-            holeIntroHole = null;
+            holeWarned = false; // the classic map's first sight of a hole warns again
             Quicksand.Build(this);
             Physics.SyncTransforms();
             HoleChanged();
@@ -174,9 +162,8 @@ namespace AnomalyArena
         internal void ClearCampaignHooks()
         {
             campaignTick = null;
-            campaignHoleIntroAllowed = campaignPortalAllowed = null;
+            campaignPortalAllowed = null;
             campaignConfirmPortal = null;
-            HoleIntroFinished = null;
         }
 
         /// <summary>OnDestroy: the campaign's runtime layout goes with the map.</summary>
@@ -253,17 +240,6 @@ namespace AnomalyArena
         void CloseCampaignHoleAfterTrial()
         {
             if (CampaignMapApplied && campaignHole && campaignHole.Phase != HolePhase.Gone) campaignHole.Close();
-        }
-
-        /// <summary>The first-sight cutscene's fodder on the campaign's map: born outside any wave (in the afternoon none runs), giving
-        /// nothing, never raiding.</summary>
-        Enemy SpawnCampaignIntroFodder(Vector3 at)
-        {
-            var body = GM.waves.SpawnCampaign(EnemyKind.Grunt, at);
-            if (!body) return null;
-            body.SuppressRewards = true;
-            body.Raider = false;
-            return body;
         }
 
         /// <summary>E on the hidden gate: the campaign asks first. Its yes enters on a later frame, once the question is closed and play goes

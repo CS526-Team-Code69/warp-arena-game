@@ -10,8 +10,8 @@ namespace AnomalyArena
     /// least as fast as it hunts, keeps what the light took once it is out in the dark, and dissolves once the light has taken
     /// rules.shadowLightSeconds from it in all. Day 1's night is opened by hand (V2Campaign.DebugBeginNight), so the test does not play a
     /// day; one shadow is raised far from the base (DebugAddShadow) and lamps are set down on it one after another (DebugPlaceLamp).
-    /// Shadows gathering at the lamp the player stands in: the goal panel's note names them from rules.lampCrowdNotice on, and a full
-    /// crowd waits rules.lampCrowdWarning seconds at the edge before it goes in.</summary>
+    /// Shadows gathering at the lamp the player stands in, more than once made a crowd, wait at its edge for as long as the player stays:
+    /// none goes into the light and the lamp stays lit, a safe place for the whole night.</summary>
     [TestFixture]
     public class NightShadowBurnTest
     {
@@ -83,7 +83,7 @@ namespace AnomalyArena
         }
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(90000)]
-        public async Task ShadowsGatheringAtThePlayersLamp_TheNoteCountsThemFromThree_AndAFullCrowdWaitsTheWarningBeforeGoingIn()
+        public async Task ACrowdOfShadowsAtThePlayersLamp_WaitsAtItsEdge_AndTheLampStaysLitAndSafe()
         {
             await Awaitable.NextFrameAsync();
             await Until(() => GameManager.Instance && ArenaText.Ready, 12f, "scene and localization");
@@ -110,51 +110,43 @@ namespace AnomalyArena
                 game.player.ProtectFor(600f);
 
                 var rules = campaign.rules;
-                int full = rules.overrunShadows;
-                Assume.That(rules.lampCrowdNotice, Is.EqualTo(3).And.LessThan(full), "the note names three of a crowd of five");
-                // The player well clear of the base's light (on the nearest open ground) and a lamp where the player stands; the shadows
-                // rise just outside the lamp's edge, all round it.
+                float radius = rules.lampRadius;
+                // The player well clear of the base's light (on the nearest open ground) and a lamp where the player stands; more shadows
+                // than ever made a crowd rise just outside the lamp's edge, all round it.
                 campaign.DebugPlacePlayer(V2Campaign.BaseCentre + new Vector3(rules.baseLightRadius + 16f, 0f, 0f));
                 await Awaitable.NextFrameAsync();
                 Vector3 lamp = Query.Flat(game.player.Position);
                 campaign.DebugPlaceLamp(lamp);
                 await Awaitable.NextFrameAsync();
-                Assume.That(campaign.DebugLampState(0, out int none, out _) && none == 0, Is.True, "one lamp, no shadow at it");
-                float edge = rules.lampRadius + 1f;
-                int raised = 0;
-                void Raise(int count)
+                Assume.That((campaign.LampCount, campaign.DebugLampLit(0)), Is.EqualTo((1, true)), "one lamp, lit");
+                int count = rules.overrunShadows + 2;
+                var probes = new Func<(bool there, Vector3 position, float burned)>[count];
+                for (int i = 0; i < count; i++)
                 {
-                    for (int i = 0; i < count; i++, raised++)
-                    {
-                        float a = raised * Mathf.PI * 2f / full;
-                        campaign.DebugAddShadow(lamp + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * edge);
-                    }
+                    float a = i * Mathf.PI * 2f / count;
+                    probes[i] = campaign.DebugAddShadow(lamp + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (radius + 1f));
                 }
-                string Note(int gathered) => ArenaText.Pair($"灯外聚了 {gathered}/{full} 只影子，聚满会冲进来灭灯。",
-                    $"{gathered} of {full} shadows have gathered at this lamp. At {full} they rush in and put it out.");
 
-                Raise(2);
-                await Until(() => campaign.DebugLampState(0, out int c, out _) && c == 2, 3f, "two shadows gather at the lamp");
-                Assert.That(campaign.CurrentNote(), Does.Not.Contain(Note(2)), "two are not named yet");
-
-                Raise(1);
-                await Until(() => campaign.DebugLampState(0, out int c, out _) && c == 3, 3f, "a third gathers");
-                Assert.That(campaign.CurrentNote(), Is.EqualTo(Note(3)), "three of five are named, with what a full crowd does");
-
-                Raise(full - 3);
-                await Until(() => campaign.DebugLampState(0, out int c, out _) && c >= full, 3f, "a full crowd gathers");
-                float crowdAt = Time.time;
-                Assert.That(campaign.CurrentNote(), Is.EqualTo(Note(full)), "the full crowd is named while it waits at the edge");
-                // Half a second of slack for frames the test and the campaign see apart; the old warning of 1.5 s stays well outside it.
-                while (Time.time - crowdAt < rules.lampCrowdWarning - .5f)
+                // Well past the three seconds a crowd once waited before going in, and the seconds it took to wear a lamp out.
+                float until = Time.time + 8f;
+                int gathered = 0;
+                while (Time.time < until)
                 {
                     await Awaitable.NextFrameAsync();
-                    Assert.That(campaign.DebugLampState(0, out _, out bool early) && !early, Is.True,
-                        $"{Time.time - crowdAt:0.00} s after the crowd gathered it still waits at the edge ({rules.lampCrowdWarning} s of warning)");
+                    gathered = 0;
+                    foreach (var probe in probes)
+                    {
+                        var (there, position, _) = probe();
+                        if (!there) continue;
+                        float apart = Query.Flat(position - lamp).magnitude;
+                        Assert.That(apart, Is.GreaterThanOrEqualTo(radius - .2f), $"no shadow goes into the lamp's light ({apart:0.00} cells from it)");
+                        if (apart <= radius + 3f) gathered++;
+                    }
+                    Assert.That((campaign.LampCount, campaign.DebugLampLit(0)), Is.EqualTo((1, true)), "the lamp stands and stays lit");
+                    Assert.That(game.player.IsAlive, Is.True, "the player in its light is safe");
                 }
-                await Until(() => campaign.DebugLampState(0, out _, out bool goneIn) && goneIn, 2f, "the crowd goes in once its warning is over");
-                Assert.That(Time.time - crowdAt, Is.GreaterThanOrEqualTo(rules.lampCrowdWarning - .5f), "not before the warning was over");
-                Assert.That(campaign.CurrentNote(), Does.Not.Contain(Note(full)), "a lamp the crowd went into shelters no more: the note stops counting");
+                Assert.That(gathered, Is.GreaterThanOrEqualTo(rules.overrunShadows), "a crowd still waits at the lamp's edge");
+                Assert.That(campaign.CurrentNote(), Does.Not.Contain(ArenaText.Pair("灭灯", "put it out")), "and nothing says a crowd puts the lamp out");
             }
             finally
             {

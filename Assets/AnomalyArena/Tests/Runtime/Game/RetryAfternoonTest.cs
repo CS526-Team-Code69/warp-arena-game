@@ -283,7 +283,6 @@ namespace AnomalyArena
             while (campaign.Stage != CampaignStage.Dusk)
             {
                 if (Time.realtimeSinceStartup > deadline) Assert.Fail($"The morning never ended: {campaign.Stage}, {game.RunPhase}, {game.waves.Remaining} enemies left.");
-                if (game.RunPhase == ArenaUiState.Cutscene && WorldMap.Active) WorldMap.Active.SkipHoleIntro();
                 if (game.waves.TimeExpired)
                     foreach (var enemy in game.waves.Alive.ToArray())
                     {
@@ -423,7 +422,6 @@ namespace AnomalyArena
             while (!completed())
             {
                 if (Time.realtimeSinceStartup > deadline) Assert.Fail("Timed out waiting for: " + operation);
-                if (GameManager.Instance && GameManager.Instance.RunPhase == ArenaUiState.Cutscene && WorldMap.Active) WorldMap.Active.SkipHoleIntro();
                 await Awaitable.NextFrameAsync();
             }
         }

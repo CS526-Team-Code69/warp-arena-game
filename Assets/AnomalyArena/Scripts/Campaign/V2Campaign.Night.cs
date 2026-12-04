@@ -13,9 +13,9 @@ namespace AnomalyArena
     /// ground is dark except in lights (placed mining lamps, the base, the player's own faint glow); a lamp's light and the base's end at
     /// a ring drawn on the ground, and what stands inside the ring is lit. Weapons and skills work but hurt no shadow; only light does.
     /// Every region holds shadow monsters, more where the morning's kills fell (V2Campaign.Shadows.cs): light burns them away within
-    /// rules.shadowLightSeconds, so they wait at a light's edge; they hunt a player in the dark a little faster than the player walks, and
-    /// a crowd of them goes into a lamp's light and puts it out before the light has burned it away, so a player who killed a lot
-    /// somewhere cannot mine there. The night's nodes are dark matter, crystallised at the morning's sites (and rules.nightOreNodes
+    /// rules.shadowLightSeconds, so they wait at a light's edge however many gather there, and a lit lamp stays a safe place all night;
+    /// they hunt a player in the dark a little slower than the player walks. The night's nodes are dark matter, crystallised at the
+    /// morning's sites (and rules.nightOreNodes
     /// ore nodes, 0 since 2026-11-06), mined only in lamp light; afternoon ore left unmined lies there too and needs the light as well.
     /// Lamps: each afternoon from day 1 the free ones in hand are made up to rules.dailyFreeLamps again; lamps crafted at the rocket
     /// (rules.LampCostOn) come on top and are kept until used.
@@ -42,17 +42,12 @@ namespace AnomalyArena
 
         sealed class Lamp
         {
-            public Vector3 position; public float hp; public int region; public Transform view; public Light light; public LightWaveRing ring;
-            /// <summary>Shadows at its edge or inside it now, and whether a crowd of them has gone in (it shelters no more).</summary>
-            public int crowd; public bool smothered;
-            /// <summary>It gives light: always at night. A lamp set down in the afternoon stands dark until nightfall (LightLamps).</summary>
+            public Vector3 position; public int region; public Transform view; public Light light; public LightWaveRing ring;
+            /// <summary>It gives light: always at night. A lamp set down in the afternoon stands dark until nightfall (LightLamps). Nothing
+            /// puts a lit lamp out: its light is a safe place for the whole night.</summary>
             public bool lit;
-            /// <summary>When a crowd first stood at it (it goes in a moment later), or 0 while there is none.</summary>
-            public float crowdSince;
             /// <summary>The lamp radius its ring and light were last drawn for (the ship's night light can widen it during a night).</summary>
             public float drawnRadius;
-            /// <summary>The crowd its ring was last drawn for: the ring turns toward violet as shadows gather.</summary>
-            public int drawnCrowd;
         }
 
         readonly List<Node> nodes = new();
@@ -168,6 +163,7 @@ namespace AnomalyArena
             gm.CampaignSetPhase(ArenaUiState.Night);
             NoteMorningLoss(); // before the repair, which would hide it
             NightlyBaseUpkeep();
+            RefillAfterMorning(); // the morning is held: the player's HP is full again
             // From day 1 the free lamps are made up to rules.dailyFreeLamps again each afternoon: a free lamp left over is not kept,
             // a crafted one is.
             craftedLamps = Mathf.Clamp(craftedLamps, 0, lampStock);
@@ -192,6 +188,17 @@ namespace AnomalyArena
             ShowEnhancement();
             Say(Line.D01);
             AfternoonObjective();
+        }
+
+        /// <summary>The afternoon begins, so the morning was held (a continued afternoon save comes this way too): the player's HP is full
+        /// again, and a short flash says so when at least one point was missing.</summary>
+        void RefillAfterMorning()
+        {
+            var p = gm ? gm.player : null;
+            if (!p || !p.IsAlive) return;
+            float missing = p.maxHp - p.Hp;
+            p.Heal(p.maxHp);
+            if (missing >= 1f && ui) ui.Flash(ArenaText.Pair("上午守住了，生命已经回满。", "The morning is held: your HP is full again."), 2.5f);
         }
 
         void ShowEnhancement()
@@ -255,8 +262,9 @@ namespace AnomalyArena
         }
 
         /// <summary>The afternoon's goal: how much of today's ore is left. The ore has no marker: it lies scattered round the base and
-        /// the player looks for it (the first afternoon says so, until its first node is mined). Once all of it is mined: back to the
-        /// base for nightfall, the marker on the base door. While the day's weapon crate lies out, a sentence says which way: the way
+        /// the player looks for it (the first afternoon says so, until its first node is mined). Until the first of the morning's sites is
+        /// found, a sentence says that energy lingers where the portals stood (V2Campaign.Portals.cs). Once all of the ore is mined: back to
+        /// the base for nightfall, the marker on the base door. While the day's weapon crate lies out, a sentence says which way: the way
         /// the black hole's purple shards lead (V2Campaign.Guide.cs), or without them only that one lies out.</summary>
         void AfternoonObjective()
         {
@@ -269,10 +277,14 @@ namespace AnomalyArena
             // (V5StoryGoal).
             goalTeachesOre = left > 0 && Day >= 1 && !oreScatterTaught;
             if (goalTeachesOre) goal += ArenaText.Pair("。矿石散在基地四周，会微微发亮，自己去找。", ". The ore lies scattered round the base and glints. Go and look for it.");
+            bool teachesSites = Day >= 1 && !siteHintSeen && sites.Count > 0;
+            if (teachesSites)
+                goal += (goalTeachesOre ? ArenaText.Pair("", " ") : ArenaText.Pair("。", ". "))
+                    + ArenaText.Pair("上午传送门的位置还残留着能量，过去看看。", "Energy still lingers where the morning's portals stood. Go and look.");
             goalNamesCrate = AfternoonCrateOnMap;
             goalCrateByShards = ShardsLeadOut;
             if (goalNamesCrate)
-                goal += (goalTeachesOre ? ArenaText.Pair("", " ") : ArenaText.Pair("。", ". "))
+                goal += (goalTeachesOre || teachesSites ? ArenaText.Pair("", " ") : ArenaText.Pair("。", ". "))
                     + (goalCrateByShards ? ArenaText.Pair("朝地上紫色碎晶指的方向走，有一个武器箱。", "A weapon crate lies the way the purple shards on the ground lead.")
                         : ArenaText.Pair("外面还有一个武器箱。", "A weapon crate lies out there."));
             goal = WithAfternoonNudges(goal); // the night's lamps and the base's fortification, while wanted (V2Campaign.Nudges.cs)
@@ -386,8 +398,8 @@ namespace AnomalyArena
         bool nightGoalUnlit, nightGoalDarkLit;
         Vector3? nightGoalDark;
 
-        /// <summary>No lamp is left to mine by: none in hand and none lit on the ground (one a crowd of shadows has gone into lights nothing).</summary>
-        bool NoLampLeft => lampStock <= 0 && !lamps.Exists(l => !l.smothered);
+        /// <summary>No lamp is left to mine by: none in hand and none on the ground.</summary>
+        bool NoLampLeft => lampStock <= 0 && lamps.Count == 0;
 
         void TickNight(float dt)
         {
@@ -494,10 +506,21 @@ namespace AnomalyArena
         {
             var p = gm.player;
             if (!p || mining != null || Query.Flat(p.Position - DoorPoint).magnitude >= 3.2f) return false;
-            prompt = ArenaText.Pair($"按 {ArenaKeys.InteractKey} 进入基地", $"Press {ArenaKeys.InteractKey} to enter the base");
+            prompt = ArenaText.Pair($"按 {ArenaKeys.InteractKey} 进入基地", $"Press {ArenaKeys.InteractKey} to enter the base") + DoorLampNote();
             if (!EPressed) return false;
             OpenBase();
             return true;
+        }
+
+        /// <summary>At the base door in the afternoon, the way into the night, while lamps are in hand and some of tonight's sites have
+        /// none: how many still have none, and that a lamp set down now lights at nightfall. Empty otherwise.</summary>
+        string DoorLampNote()
+        {
+            if (Stage != CampaignStage.Dusk || Day < 1 || lampStock <= 0) return "";
+            int unlit = 0;
+            foreach (var site in sites) if (!SiteHasLamp(site)) unlit++;
+            return unlit <= 0 ? ""
+                : ArenaText.Pair($"。还有 {unlit} 处能量残留没放矿灯，天黑前放好，入夜它就会亮。", $". {unlit} sites of leftover energy still have no lamp: set one down before dark and it lights at nightfall.");
         }
 
         string NightHint()
@@ -505,9 +528,6 @@ namespace AnomalyArena
             if (Stage == CampaignStage.Dusk)
                 return EveningsOpenEnded ? ArenaText.Pair("下午不会自己结束，想入夜时就回基地。", "No time limit: go back to base for the night.")
                     : ArenaText.Pair($"今天采到：合金 +{nightAlloy}", $"Mined today: alloy +{nightAlloy}");
-            // Shadows gathering at the lamp the player stands in come first: how many of a crowd are there, and what a full crowd does.
-            string crowd = LampCrowdNote();
-            if (crowd.Length > 0) return crowd;
             // At night the note names what a death would cost: everything gained since nightfall or the last base visit (the afternoon is kept).
             // That weapons pass through shadows is said where it shows, the first time a shot crosses one (RippleUnderFire).
             var risk = TonightsHaul;
@@ -517,28 +537,6 @@ namespace AnomalyArena
                     $"If you fall now, you lose the {risk.alloy} alloy, {risk.energy} alien energy and {risk.dark} dark matter you carry; reach the base to keep them. ");
             return atRisk + (EveningsOpenEnded ? ArenaText.Pair("想结束今晚，就回基地等待天亮。", "When you're done for the night, wait for dawn at the base.")
                 : ArenaText.Pair($"今晚已采到合金 {nightAlloy}、暗物质 {nightDark}。", $"Tonight so far: {nightAlloy} alloy, {nightDark} dark matter."));
-        }
-
-        /// <summary>The note while rules.lampCrowdNotice or more shadows have gathered at the lamp the player stands in (one no crowd has
-        /// gone into yet): how many of the overrunShadows that make a crowd, and that a full crowd rushes in and puts the lamp out. Empty
-        /// otherwise.</summary>
-        string LampCrowdNote()
-        {
-            var p = gm ? gm.player : null;
-            if (Stage != CampaignStage.Night || !p) return "";
-            Vector3 pp = Query.Flat(p.Position);
-            float radius = LampRadius;
-            Lamp at = null;
-            float nearest = float.MaxValue;
-            foreach (var lamp in lamps)
-            {
-                float d = Query.Flat(pp - lamp.position).sqrMagnitude;
-                if (!lamp.smothered && d <= radius * radius && d < nearest) { nearest = d; at = lamp; }
-            }
-            if (at == null || !rules.LampCrowdNoticed(at.crowd)) return "";
-            int full = Mathf.Max(1, rules.overrunShadows), gathered = Mathf.Min(at.crowd, full);
-            return ArenaText.Pair($"灯外聚了 {gathered}/{full} 只影子，聚满会冲进来灭灯。",
-                $"{gathered} of {full} shadows have gathered at this lamp. At {full} they rush in and put it out.");
         }
 
         // ───── Lamps ─────
@@ -567,7 +565,7 @@ namespace AnomalyArena
 
         void PlaceLamp(Vector3 at)
         {
-            var lamp = new Lamp { position = at, hp = rules.lampHp, region = RegionOf(at) };
+            var lamp = new Lamp { position = at, region = RegionOf(at) };
             var root = new GameObject("Lamp").transform;
             root.SetParent(worldRoot, false);
             root.position = at;
@@ -617,24 +615,18 @@ namespace AnomalyArena
             }
         }
 
-        // A lamp's own light only warms the ground round it (the darkness cut away is what shows its reach): full and worn down.
-        const float LampLightFull = 1.5f, LampLightWorn = .5f;
-        // The line at a light's edge: thin and faint, so it marks where the light ends without glowing; a crowd's warning shows stronger.
-        // While shadows gather it widens up to LightEdgeGatherWidth times and brightens up to a crowd's glow (LightEdgeCrowdGlow).
-        const float LightEdgeWidth = .16f, LightEdgeAlpha = .5f, LightEdgeGlow = .7f, LightEdgeGatherWidth = 1.5f, LightEdgeCrowdGlow = 1.1f;
-        // The ring's warm colour with no shadow at the lamp, and its violet once a crowd stands at it.
-        static readonly Color LampEdgeWarm = new(1f, .9f, .7f, LightEdgeAlpha), LampEdgeCrowd = new(.75f, .3f, 1f, .9f);
+        // A lamp's own light only warms the ground round it (the darkness cut away is what shows its reach).
+        const float LampLightFull = 1.5f;
+        // The line at a light's edge: thin and faint, so it marks where the light ends without glowing.
+        const float LightEdgeWidth = .16f, LightEdgeAlpha = .5f, LightEdgeGlow = .7f;
+        // The ring's warm colour.
+        static readonly Color LampEdgeWarm = new(1f, .9f, .7f, LightEdgeAlpha);
 
         /// <summary>The ring on the ground at the edge of a lamp's light: what stands inside it is lit, can be mined, and is out of the
-        /// shadows' reach. It turns from its warm colour toward violet as shadows gather at the lamp (CampaignRules.LampCrowdShare), and
-        /// is violet and wider once a crowd stands at it or has gone in. A lamp set down by day and not lit yet shows its reach as a
-        /// faint line.</summary>
+        /// shadows' reach however many wait at its edge. A lamp set down by day and not lit yet shows its reach as a faint line.</summary>
         void DrawLampEdge(Lamp lamp)
         {
-            bool crowded = lamp.smothered || lamp.crowdSince > 0f;
-            float share = crowded ? 1f : rules.LampCrowdShare(lamp.crowd);
             lamp.drawnRadius = LampRadius;
-            lamp.drawnCrowd = lamp.crowd;
             if (lamp.light) lamp.light.range = LampRadius * 1.15f;
             if (!lamp.ring) return;
             if (!lamp.lit)
@@ -642,40 +634,30 @@ namespace AnomalyArena
                 lamp.ring.Draw(lamp.position, LampRadius, LightEdgeWidth, new Color(LampEdgeWarm.r, LampEdgeWarm.g, LampEdgeWarm.b, LightEdgeAlpha * .5f), LightEdgeGlow * .5f);
                 return;
             }
-            lamp.ring.Draw(lamp.position, LampRadius, crowded ? LightEdgeWidth * 2.2f : LightEdgeWidth * Mathf.Lerp(1f, LightEdgeGatherWidth, share),
-                LampEdgeColour(share), crowded ? LightEdgeCrowdGlow : Mathf.Lerp(LightEdgeGlow, LightEdgeCrowdGlow, share));
+            lamp.ring.Draw(lamp.position, LampRadius, LightEdgeWidth, LampEdgeWarm, LightEdgeGlow);
         }
 
-        /// <summary>A lamp ring's colour for a share of a crowd gathered at it (0 none, 1 a crowd): from the warm edge to the violet.</summary>
-        public static Color LampEdgeColour(float share) => Color.Lerp(LampEdgeWarm, LampEdgeCrowd, Mathf.Clamp01(share));
-
+        /// <summary>Each night frame: a ring drawn for another radius is drawn again, and a lamp's light flickers a little, as a flame
+        /// does. Nothing wears a lamp down.</summary>
         void TickLamps(float dt)
         {
-            for (int i = lamps.Count - 1; i >= 0; i--)
+            for (int i = 0; i < lamps.Count; i++)
             {
                 var lamp = lamps[i];
                 if (!Mathf.Approximately(lamp.drawnRadius, LampRadius)) DrawLampEdge(lamp);
-                // A lamp with a crowd at it flickers hard: before they go in, and while they wear it down.
-                bool crowded = lamp.smothered || lamp.crowdSince > 0f;
-                if (lamp.light) lamp.light.intensity = Mathf.Lerp(LampLightWorn, LampLightFull, lamp.hp / rules.lampHp) * (1f + (crowded ? .45f : .05f) * Mathf.Sin(Time.time * (crowded ? 31f : 9f) + i));
-                if (lamp.hp > 0f) continue;
-                Fx.Burst(lamp.position + Vector3.up, Vector3.zero, new Color(1f, .8f, .4f), 10, 6f, 360f, .3f);
-                if (lamp.view) Destroy(lamp.view.gameObject);
-                lamps.RemoveAt(i);
-                Say(Line.S03);
+                if (lamp.light) lamp.light.intensity = LampLightFull * (1f + .05f * Mathf.Sin(Time.time * 9f + i));
             }
         }
 
         /// <summary>The ground point lies in a lamp's light or the base's: inside the ring drawn on the ground, where a node can be
-        /// mined. A lamp a crowd of shadows has gone into is covered: it lights nothing to mine by and shelters no one, though it still
-        /// burns the shadows in it, and a lamp set down by day lights nothing until nightfall. The player's own glow does not count:
-        /// it neither holds shadows back nor lets the player mine.</summary>
+        /// mined. A lamp set down by day lights nothing until nightfall. The player's own glow does not count: it neither holds shadows
+        /// back nor lets the player mine.</summary>
         bool InLampLight(Vector3 p)
         {
             if (InBaseLight(p)) return true;
             float radius = LampRadius;
             foreach (var lamp in lamps)
-                if (lamp.lit && !lamp.smothered && Query.Flat(p - lamp.position).sqrMagnitude <= radius * radius) return true;
+                if (lamp.lit && Query.Flat(p - lamp.position).sqrMagnitude <= radius * radius) return true;
             return false;
         }
         bool InBaseLight(Vector3 p) => Query.Flat(p - BaseCentre).magnitude < rules.baseLightRadius;
@@ -1255,10 +1237,10 @@ namespace AnomalyArena
             darkness.SetActive(show || enhancementPulse > 0f);
             if (!show && enhancementPulse <= 0f) return;
             darkness.BeginFrame(darknessLevel, Mathf.Clamp01(enhancementPulse) * .35f);
-            // A lamp's light and the base's are flat discs that end at their ring; a lamp a crowd wears down dims.
-            // A lamp set down by day and not lit yet only shows where it stands.
+            // A lamp's light and the base's are flat discs that end at their ring. A lamp set down by day and not lit yet only shows where
+            // it stands.
             foreach (var lamp in lamps)
-                if (lamp.lit) darkness.AddLight(lamp.position, LampRadius, Mathf.Clamp01(.55f + .45f * lamp.hp / rules.lampHp), true);
+                if (lamp.lit) darkness.AddLight(lamp.position, LampRadius, 1f, true);
                 else darkness.AddLight(lamp.position, 1.2f, .35f);
             darkness.AddLight(BaseCentre, rules.baseLightRadius, 1f, true);
             Vector3 eye = gm.player ? Query.Flat(gm.player.Position) : BaseCentre;

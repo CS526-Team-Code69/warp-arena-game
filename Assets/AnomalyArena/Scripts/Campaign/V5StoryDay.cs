@@ -10,10 +10,12 @@ namespace AnomalyArena
     /// clock), and on the right the foes alive and still to come, or at night the way to dawn. Under it the base row: the control room's
     /// medal (its ring orange while a room of the base is broken), the base's life in a segmented teal bar with its number (a shield, when
     /// the base has one, along the bar's upper part and after the number). It replaces the old base bar and shows what the HUD's wave
-    /// clock showed for the story. Under the plate stands the way home (work/art-plans/style-1112/ui-f/hud-home.html): "HOME", then the
-    /// ship's engine, hull and fuel tank, each with a green check once done or its price in alloy until then, and last the fuel in dark
-    /// matter, x / 100. On Day 0's walk (the base is not reached yet) and in the last fight (the ship is ready and the boss's bar has the
-    /// reading) the plate keeps the dial and the head row, which then stands in the middle of the plate, and the way home is not shown.
+    /// clock showed for the story. Under the plate stands the way home (work/art-plans/style-1112/ui-f/hud-home.html): "HOME" and how many
+    /// of its four steps are done, then the ship's engine, hull and fuel tank, each lit with a green ring and check once done or dimmed
+    /// with its price in alloy until then, and last the fuel in dark matter as a bar that fills toward the full tank, with x / 100 after
+    /// it (the fuel is dimmed until the tank is fitted). On Day 0's walk (the base is not reached yet) and in the last fight (the ship is
+    /// ready and the boss's bar has the reading) the plate keeps the dial and the head row, which then stands in the middle of the plate,
+    /// and the way home is not shown.
     /// </summary>
     public sealed partial class V2CampaignUi
     {
@@ -52,6 +54,13 @@ namespace AnomalyArena
         /// <summary>The way home stands on the screen now (the story layer and the day plate's base row are shown).</summary>
         public static bool StoryHomeShown => homeShown && homeShown.gameObject.activeInHierarchy;
         Text storyHomeWord;
+        // The steps done of the four (the three parts and a full tank) beside the word, 8 after it; each medal's dimmer while its step is
+        // not done (HomeDimAlpha); a part's price at 18 pixels; the fuel's bar 120 x 10, 8 before its number.
+        const float HomeCountGapPx = 8f, HomePricePx = 18f, HomeDimAlpha = .4f, HomeBarWPx = 120f, HomeBarHPx = 10f;
+        const int HomeSteps = 4;
+        Text storyHomeCount;
+        readonly CanvasGroup[] homeDims = new CanvasGroup[4];
+        V5StoryBar homeFuelBar;
         readonly V5HudMedal[] homeMedals = new V5HudMedal[4];
         // Each part's check or price, and the fuel's number; the alloy coin before a price; the arrows between the parts.
         readonly Text[] homeMarks = new Text[4];
@@ -110,11 +119,14 @@ namespace AnomalyArena
             storyHome.sizeDelta = new Vector2(Sp(600f), Sp(HomePadYPx * 2f + HomeMedalPx));
             V5TitleKit.Stretch(V5HudKit.Plate(storyHome, "Plate", V5HudKit.PlateLook.Plain, HomeCutPx, V5HudKit.StoryCss).Rect);
             storyHomeWord = V5StoryKit.Label(storyHome, "Word", 20f, V5TitleKit.Steel, TextAnchor.MiddleCenter, true);
+            storyHomeCount = V5StoryKit.Label(storyHome, "Count", 20f, V5TitleKit.Ink, TextAnchor.MiddleCenter, true);
             for (int i = 0; i < HomeNames.Length; i++)
             {
                 // A triangle that points up, turned to point right: 14 across its base, 10 deep.
                 if (i > 0) homeSteps[i - 1] = V5HudKit.Arrow(storyHome, "Step" + i, new Vector2(Sp(HomeStepHPx), Sp(HomeStepWPx)), HomeStep, -90f);
                 homeMedals[i] = V5HudKit.Medal(storyHome, HomeNames[i], Sp(HomeMedalPx));
+                homeDims[i] = homeMedals[i].gameObject.AddComponent<CanvasGroup>();
+                homeDims[i].interactable = homeDims[i].blocksRaycasts = false;
                 if (i < homeCoins.Length)
                 {
                     homeCoins[i] = V5TitleKit.Picture(storyHome, HomeNames[i] + "Coin", null, Color.white);
@@ -123,6 +135,7 @@ namespace AnomalyArena
                 homeMarks[i] = V5StoryKit.Label(storyHome, HomeNames[i] + "Mark", 22f, V5TitleKit.Ink, TextAnchor.MiddleCenter, true);
             }
             homeMedals[3].SetGlow(V5HudKit.Violet);
+            homeFuelBar = V5StoryBar.Create(storyHome, "FuelBar", ResourceColours.Dark, V5HudKit.Violet, V5TitleKit.Steel, 10);
         }
 
         /// <summary>A row of the information column, as wide as the column and heightPx mock-up pixels tall (placed by RefreshStoryDay).</summary>
@@ -367,13 +380,17 @@ namespace AnomalyArena
             LayOutStoryBase();
         }
 
-        /// <summary>The way home from the campaign's ship (ShipParts, Fuel, FuelTop): each part's medal with a steel ring and a green check
-        /// once done, or the alloy coin and its price until then; the fuel's medal (dark matter, a violet glow) with x / 100 in violet,
-        /// green once full. A mark that changes swells once.</summary>
+        /// <summary>The way home from the campaign's ship (ShipParts, Fuel, FuelTop, HomeStepsLeft): beside the word the steps done of the
+        /// four, green once all are; each part's medal lit with a green ring and a check once done, or dimmed with the alloy coin and its
+        /// price until then; the fuel's medal (dark matter, a violet glow, dimmed until the tank is fitted), its bar filled to the share
+        /// of the tank and x / 100 in violet, green once full. A mark that changes swells once.</summary>
         void RefreshStoryHome(V2Campaign c)
         {
             var art = c.art;
             StoryText(storyHomeWord, ArenaText.Pair("回家", "HOME"));
+            int done = Mathf.Clamp(HomeSteps - c.HomeStepsLeft, 0, HomeSteps);
+            HomeLabel(storyHomeCount, $"{done}<size={V5StoryKit.FontSize(15f)}><color=#{HexOf(V5TitleKit.Ink3)}>/{HomeSteps}</color></size>",
+                done >= HomeSteps ? HomeDone : V5TitleKit.Ink, 20f);
             var parts = c.ShipParts();
             Sprite coin = Art.Enabled && art && art.alloy ? art.alloy : WhiteboxIcons.CurrencyIcon(WhiteboxIcons.Currency.Alloy);
             for (int i = 0; i < homeCoins.Length && i < parts.Count; i++)
@@ -386,21 +403,26 @@ namespace AnomalyArena
                     _ => (art ? art.fuel : null, V5StoryKit.FuelIcon)
                 };
                 homeMedals[i].SetIcons(artIcon, flatIcon);
-                homeMedals[i].SetRing(part.done ? V5TitleKit.Steel : Color.clear);
+                homeMedals[i].SetRing(part.done ? HomeDone : Color.clear);
+                homeDims[i].alpha = part.done ? 1f : HomeDimAlpha;
                 SetShown(homeCoins[i], !part.done);
                 if (homeCoins[i].sprite != coin) homeCoins[i].sprite = coin;
-                HomeMark(i, part.done ? "✓" : part.price.alloy.ToString(), part.done ? HomeDone : ResourceColours.Alloy, part.done ? 24f : 22f);
+                HomeMark(i, part.done ? "✓" : part.price.alloy.ToString(), part.done ? HomeDone : ResourceColours.Alloy, part.done ? 24f : HomePricePx);
             }
             homeMedals[3].SetIcons(art ? art.dark : null, WhiteboxIcons.CurrencyIcon(WhiteboxIcons.Currency.Dark));
             bool full = c.Fuel >= c.FuelTop;
-            HomeMark(3, $"{c.Fuel}<size={V5StoryKit.FontSize(17f)}><color=#{HexOf(V5TitleKit.Ink3)}> / {c.FuelTop}</color></size>",
-                full ? HomeDone : ResourceColours.Dark, 22f);
+            homeMedals[3].SetRing(full ? HomeDone : Color.clear);
+            homeDims[3].alpha = c.FuelTankFitted ? 1f : HomeDimAlpha;
+            homeFuelBar.Set(c.FuelTop > 0 ? c.Fuel / (float)c.FuelTop : 0f, 0f);
+            HomeMark(3, $"{c.Fuel}<size={V5StoryKit.FontSize(15f)}><color=#{HexOf(V5TitleKit.Ink3)}> / {c.FuelTop}</color></size>",
+                full ? HomeDone : ResourceColours.Dark, 18f);
             LayOutStoryHome();
         }
 
-        void HomeMark(int index, string mark, Color ink, float mockPixels)
+        void HomeMark(int index, string mark, Color ink, float mockPixels) => HomeLabel(homeMarks[index], mark, ink, mockPixels);
+
+        void HomeLabel(Text label, string mark, Color ink, float mockPixels)
         {
-            var label = homeMarks[index];
             label.fontSize = V5StoryKit.FontSize(mockPixels);
             if (label.text != mark)
             {
@@ -410,14 +432,18 @@ namespace AnomalyArena
             label.color = ink;
         }
 
-        /// <summary>The way home from the left: the word, then each part (its medal, 8 to its coin and price or its check) with an arrow
-        /// between parts, the plate as wide as all of it and centred under the day plate.</summary>
+        /// <summary>The way home from the left: the word and the steps done, then each part (its medal, 8 to its coin and price or its
+        /// check) with an arrow between parts, the fuel's bar between its medal and its number, the plate as wide as all of it and centred
+        /// under the day plate.</summary>
         void LayOutStoryHome()
         {
             float height = Sp(HomePadYPx * 2f + HomeMedalPx), medal = Sp(HomeMedalPx), gap = Sp(HomeGapPx), x = Sp(HomePadLeftPx);
             float word = storyHomeWord.preferredWidth;
             PlaceSpan(storyHomeWord, x, word, height);
-            x += word + Sp(HomeWordGapPx) + gap;
+            x += word + Sp(HomeCountGapPx);
+            float count = storyHomeCount.preferredWidth;
+            PlaceSpan(storyHomeCount, x, count, height);
+            x += count + Sp(HomeWordGapPx) + gap;
             for (int i = 0; i < HomeNames.Length; i++)
             {
                 if (i > 0)
@@ -431,6 +457,15 @@ namespace AnomalyArena
                 {
                     PlaceCentre(homeCoins[i].rectTransform, new Vector2(0f, .5f), new Vector2(x + Sp(HomeCoinPx) * .5f, 0f), Vector2.one * Sp(HomeCoinPx));
                     x += Sp(HomeCoinPx) + Sp(HomeCoinGapPx);
+                }
+                if (i == homeMedals.Length - 1 && homeFuelBar)
+                {
+                    var bar = homeFuelBar.Rect;
+                    bar.anchorMin = bar.anchorMax = new Vector2(0f, .5f);
+                    bar.pivot = new Vector2(0f, .5f);
+                    bar.anchoredPosition = new Vector2(x, 0f);
+                    bar.sizeDelta = new Vector2(Sp(HomeBarWPx), Sp(HomeBarHPx));
+                    x += Sp(HomeBarWPx) + Sp(HomeMarkGapPx);
                 }
                 float w = homeMarks[i].preferredWidth;
                 PlaceSpan(homeMarks[i], x, w, height);

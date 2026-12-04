@@ -285,6 +285,15 @@ MonoBehaviour:
   - state: AstralDevour
     bossAttack: 15
     windupEnd: 0.6957
+  - state: StarThrow
+    bossAttack: 16
+    windupEnd: 0.5333
+  - state: ScepterSummon
+    bossAttack: 17
+    windupEnd: 0.5556
+  - state: GroundPound
+    bossAttack: 18
+    windupEnd: 0.5263
   chargeRunReferenceSpeed: 9
   playerAttackMotion: 0
   legsFollowMovement: 0

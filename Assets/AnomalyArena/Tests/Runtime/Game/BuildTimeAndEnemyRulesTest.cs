@@ -483,12 +483,11 @@ namespace AnomalyArena
             return GameManager.Instance;
         }
 
-        /// <summary>The combat sandbox (V3CombatSmokeTest) with every black hole fed once, so no first-sight cutscene stops the clock.</summary>
+        /// <summary>The combat sandbox (V3CombatSmokeTest) with every black hole fed once.</summary>
         static async Task<(GameManager game, Enemy[] targets)> Sandbox()
         {
             var sandbox = await V3CombatSmokeTest.StartSandbox();
             var world = WorldMap.Active;
-            if (world.HoleIntroPlaying) world.SkipHoleIntro();
             foreach (var hole in world.holes)
                 if (hole && hole.Phase == HolePhase.Active && hole.Feeds == 0) hole.Feed(1, sandbox.game.waves.WaveIndex + 1);
             await Awaitable.NextFrameAsync();
@@ -504,9 +503,8 @@ namespace AnomalyArena
             game.waves.waveSet = runtimeWaves;
         }
 
-        /// <summary>Title → supply crate → Rifle → close its card → the first wave's combat (every black hole fed once, so no first-sight
-        /// cutscene stops the clock), then the shortened wave runs out and its survivors fall without rewards, until the build phase's
-        /// supply crate is down.</summary>
+        /// <summary>Title → supply crate → Rifle → close its card → the first wave's combat (every black hole fed once), then the
+        /// shortened wave runs out and its survivors fall without rewards, until the build phase's supply crate is down.</summary>
         static async Task ReachBuildCrate(GameManager game)
         {
             await CommandUntil(game, ArenaUiCommand.Start, () => game.RunPhase == ArenaUiState.SupplyDrop);
@@ -544,7 +542,6 @@ namespace AnomalyArena
             while (game.RunPhase != ArenaUiState.WaveActive)
             {
                 if (Time.realtimeSinceStartup > deadline) Assert.Fail($"The wave never started; stuck in {game.RunPhase}.");
-                if (game.RunPhase == ArenaUiState.Cutscene) WorldMap.Active.SkipHoleIntro();
                 await Awaitable.NextFrameAsync();
             }
         }

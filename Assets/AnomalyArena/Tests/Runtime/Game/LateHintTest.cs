@@ -61,7 +61,6 @@ namespace AnomalyArena
             {
                 if (Time.realtimeSinceStartup > opening)
                     Assert.Fail($"the crate never opened (stage {campaign.Stage}, phase {game.RunPhase}, crates on the map {campaign.CratesOnMap})");
-                SkipHoleIntro();
                 if (frame % 20 == 0) campaign.DebugPlacePlayer(crateAt + Spots[frame / 20 % Spots.Length]);
                 campaign.debugPressE = true;
                 await Awaitable.NextFrameAsync();
@@ -111,13 +110,6 @@ namespace AnomalyArena
             return (bool)dim.GetValue(spotlight);
         }
 
-        // Should the player's place bring the black hole into sight, its first-sight cutscene is ended at once.
-        static void SkipHoleIntro()
-        {
-            var map = WorldMap.Active;
-            if (map && map.HoleIntroPlaying) map.SkipHoleIntro();
-        }
-
         static async Task<(GameManager, V2Campaign)> StartStory()
         {
             await Awaitable.NextFrameAsync();
@@ -141,7 +133,6 @@ namespace AnomalyArena
             while (!completed())
             {
                 if (Time.realtimeSinceStartup > deadline) Assert.Fail("Timed out waiting for: " + operation);
-                SkipHoleIntro();
                 await Awaitable.NextFrameAsync();
             }
         }

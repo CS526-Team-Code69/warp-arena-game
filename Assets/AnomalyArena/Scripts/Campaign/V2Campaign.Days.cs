@@ -209,10 +209,6 @@ namespace AnomalyArena
             var rows = progression && progression.Rules ? progression.Rules.statCards : null;
             if (rows == null) return;
             int tier = ResearchTierShown(ResearchLine.Body);
-            // The steps by the cards' own rarity names (ArenaTerms.Rarity), as the tiles and the purchase's line name them.
-            string Step(int i) => ArenaTerms.Rarity(CampaignRules.StatLineRarity(i) ?? CardRarity.Common);
-            string rule = ArenaText.Pair($"每项体质都按{Step(0)}、{Step(1)}、{Step(2)}、{Step(3)}、{Step(4)}的顺序一档一档地买。买下高一档后，这一项的数值直接换成高一档的，不和低档叠加。买下立刻生效。",
-                $"Each stat is bought one step at a time: {Step(0)}, {Step(1)}, {Step(2)}, {Step(3)}, then {Step(4)}. A higher step replaces the value of the one below instead of adding to it. Each purchase takes effect at once.");
             foreach (var row in rows)
             {
                 if (row == null || row.retired || !rules.BodySells(row.stat)) continue;
@@ -223,9 +219,8 @@ namespace AnomalyArena
                 var full = new StatCardOffer(stat, rarity, row.At(rarity), row.bonus, row.BonusAt(rarity));
                 var stats = progression.Stats;
                 var icon = StudyArt ? StudyIcon(StudyArt.statIcons, (int)stat) : null;
-                string have = steps > 0 ? ArenaText.Pair($"目前已买到{ArenaTerms.Rarity(CampaignRules.StatLineRarity(steps - 1) ?? CardRarity.Common)}档。", $"You've bought up to the {ArenaTerms.Rarity(CampaignRules.StatLineRarity(steps - 1) ?? CardRarity.Common)} step.")
-                    : ArenaText.Pair("这一项还没买过。", "You haven't bought this stat yet.");
-                string detail = full.Description + "\n" + have + "\n" + rule;
+                // One short line of what the stat does; the tile shows its value now and after, and its colour the step.
+                string detail = full.Description;
                 if (next == null)
                 {
                     tab.entries.Add(StudyItem($"stat.{stat}", StudyRoom.Energy, tab.name, rarity, icon, full.Title, StudyStatValue(stat, stats), "", detail, null, true, null, null));
@@ -245,8 +240,8 @@ namespace AnomalyArena
 
         /// <summary>The line the Tame and Twist tiles add: the attack speed or damage they give the weapon besides.</summary>
         string TameTwistBonusText(UpgradeAxis axis) => axis == UpgradeAxis.Tame
-            ? ArenaText.Pair($"此外，这把武器的攻速 ×{rules.tameAttackSpeed:0.##}。", $"This weapon also attacks {rules.tameAttackSpeed:0.##}× as fast.")
-            : ArenaText.Pair($"此外，这把武器的伤害 ×{rules.twistDamage:0.##}。", $"This weapon also deals {rules.twistDamage:0.##}× damage.");
+            ? ArenaText.Pair($"另外攻速 ×{rules.tameAttackSpeed:0.##}。", $"Also ×{rules.tameAttackSpeed:0.##} attack speed.")
+            : ArenaText.Pair($"另外伤害 ×{rules.twistDamage:0.##}。", $"Also ×{rules.twistDamage:0.##} damage.");
 
         // ───── The morning's goal from day 2 ─────
 

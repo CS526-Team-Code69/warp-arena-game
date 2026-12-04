@@ -130,6 +130,7 @@ namespace AnomalyArena
 
             var map = WorldMap.Active;
             s.holeSeen = holeSeen;
+            s.holeShardsSeen = holeShardsSeen;
             s.holeFailedToday = holeFailedToday;
             s.holeAwake = holeAwake;
             s.holeCheckDay = holeCheckDay;
@@ -189,8 +190,8 @@ namespace AnomalyArena
 
         /// <summary>A continued save, in the scene loaded for it: the run starts as a new one does on the same map (WorldMap laid the
         /// saved map, the terrain and the black hole follow the saved seed), takes the saved state, and enters the saved phase through its
-        /// own entry. The title card, the starting pistol and Day 0 are left out, and the first black hole's cutscene does not play again
-        /// once it had played. False when the run cannot start here.</summary>
+        /// own entry. The title card, the starting pistol and Day 0 are left out, and the black hole met and its shards seen stay so.
+        /// False when the run cannot start here.</summary>
         internal bool BeginFromSave(SaveData save)
         {
             var s = save?.story;
@@ -321,6 +322,7 @@ namespace AnomalyArena
             // The check first: making it new also clears the day's failure.
             RestoreHoleCheck(s);
             holeSeen = s.holeSeen;
+            holeShardsSeen = s.holeShardsSeen || s.holeSeen;
             holeFailedToday = s.holeFailedToday;
             holeCheckDay = s.holeCheckDay;
             holeFed = Mathf.Max(0, s.holeFed);

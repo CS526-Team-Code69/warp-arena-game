@@ -76,7 +76,6 @@ namespace AnomalyArena
                 weapon.revealed = true;
             campaign.DebugBeatProphet();
             await Seconds(.3f);
-            if (game.RunPhase == ArenaUiState.Cutscene && WorldMap.Active) WorldMap.Active.SkipHoleIntro();
             var ui = campaign.Ui;
             campaign.RequestBaseScreen(V2Campaign.BaseScreen.Workshop);
             await Until(() => campaign.Stage == CampaignStage.Base, 6f, "the base visit opens");

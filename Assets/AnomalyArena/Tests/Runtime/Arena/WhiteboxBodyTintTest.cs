@@ -10,8 +10,7 @@ namespace AnomalyArena
     /// returns to its own colour afterwards, a hit flash returns the body to that colour, and an element state tints it. The colour checked
     /// is the one the whitebox look shows (WhiteboxCharacter), with the table's colour as the kind's own.
     /// The enemies are spawned from their own pools in the sandbox's clear lane, never reconfigured from another kind: a body keeps its
-    /// own kind's collider, and a Brute's wide capsule once pushed the player out of a reconfigured Grunt's reach (gamedev-lessons T-032).
-    /// The black hole's first-sight cutscene, which stops the world for seconds, is skipped whenever it starts.</summary>
+    /// own kind's collider, and a Brute's wide capsule once pushed the player out of a reconfigured Grunt's reach (gamedev-lessons T-032).</summary>
     [TestFixture]
     public class WhiteboxBodyTintTest
     {
@@ -137,14 +136,11 @@ namespace AnomalyArena
         /// <summary>Colours read back can differ in the last float bits, so compare with a small tolerance.</summary>
         static float Diff(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) + Mathf.Abs(a.a - b.a);
 
-        /// <summary>Waits for completed, skipping the black hole's first-sight cutscene whenever it plays (it stops the world for seconds).</summary>
         static async Task Until(Func<bool> completed, float timeout, string operation)
         {
             float deadline = Time.realtimeSinceStartup + timeout;
             while (true)
             {
-                var map = WorldMap.Active;
-                if (map && map.HoleIntroPlaying) map.SkipHoleIntro();
                 if (completed()) return;
                 if (Time.realtimeSinceStartup > deadline) Assert.Fail("Timed out waiting for: " + operation);
                 await Awaitable.NextFrameAsync();

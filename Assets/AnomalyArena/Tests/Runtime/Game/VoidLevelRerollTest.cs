@@ -28,7 +28,6 @@ namespace AnomalyArena
             while (game.RunPhase != ArenaUiState.WaveActive)
             {
                 if (Time.realtimeSinceStartup > deadline) Assert.Fail($"The first wave never started; stuck in {game.RunPhase}.");
-                if (game.RunPhase == ArenaUiState.Cutscene) world.SkipHoleIntro();
                 await Awaitable.NextFrameAsync();
             }
             var hole = world.holes.First(h => h && h.Phase == HolePhase.Active);

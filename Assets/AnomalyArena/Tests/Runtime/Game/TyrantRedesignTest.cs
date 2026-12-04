@@ -1377,7 +1377,6 @@ namespace AnomalyArena
         static void FeedEachHoleOnce(GameManager game)
         {
             var world = WorldMap.Active;
-            world.SkipHoleIntro(); // one already playing ends at once
             foreach (var hole in world.holes)
                 if (hole && hole.Phase == HolePhase.Active && hole.Feeds == 0)
                     hole.Feed(1, game.waves.WaveIndex + 1);

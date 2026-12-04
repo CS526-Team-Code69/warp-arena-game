@@ -8,8 +8,8 @@ namespace AnomalyArena
         static readonly string[] FormZh = { "步枪", "小刀", "火箭筒", "重力枪", "霰射炮", "相位匕首", "等离子发射器", "喷火器", "冷凝炮", "电弧炮", "毒液发射器", "轨道炮", "加特林", "蜂群发射器", "环绕刃", "哨戒无人机", "能量环", "小手枪" };
         static readonly string[] FormEn = { "Rifle", "Knife", "Rocket Launcher", "Grav Gun", "Scatter Cannon", "Phase Dagger", "Plasma Launcher", "Flamethrower", "Cryo Cannon", "Arc Cannon", "Venom Launcher", "Railgun", "Gatling", "Swarm Launcher", "Orbit Blades", "Sentry Drone", "Energy Ring", "Pistol" };
         static readonly string[] AnomalyZh = { "蓄力射击", "反向射击", "飞刃", "链刃", "火力打击", "人体导弹", "吸引", "排斥", "轰击", "集中", "位置交换", "回返", "黏附", "弹跳", "喷流", "野火", "碎冰", "暴雪", "跳电", "蓄电", "毒云", "毒针", "穿甲", "处决", "预热", "熔毁", "齐射", "轰炸", "闭刃", "开刃", "射手", "回旋", "偏折", "汲能", "普通射击", "普通射击" };
-        static readonly string[] SkillZh = { "烈焰尾迹", "传染", "冰霜新星", "风暴召唤", "壁垒", "辉光", "吞噬", "闪现", "冲击波", "引力井", "时停", "镜像", "过载", "口袋虚空", "虚空行走", "虚空奇点" };
-        static readonly string[] SkillEn = { "Flame Wake", "Contagion", "Frost Nova", "Storm Call", "Bulwark", "Radiance", "Devour", "Blink", "Shockwave", "Gravity Well", "Time Stop", "Mirror Image", "Overcharge", "Pocket Void", "Void Walk", "Singularity" };
+        static readonly string[] SkillZh = { "烈焰尾迹", "传染", "冰霜新星", "风暴召唤", "壁垒", "辉光", "吞噬", "闪现", "冲击波", "引力井", "时停", "镜像", "过载", "口袋虚空", "虚空行走", "虚空奇点", "锡纸帽反戴" };
+        static readonly string[] SkillEn = { "Flame Wake", "Contagion", "Frost Nova", "Storm Call", "Bulwark", "Radiance", "Devour", "Blink", "Shockwave", "Gravity Well", "Time Stop", "Mirror Image", "Overcharge", "Pocket Void", "Void Walk", "Singularity", "Tinfoil Hat, Inside Out" };
         static readonly string[] StatZh = { "最大生命", "生命回复", "移动速度", "冲刺时长", "伤害", "攻击速度", "击退", "冲击", "拾取范围", "防护", "幸运", "充能上限", "充能汲取", "伤害穿透", "暴击" };
         static readonly string[] StatEn = { "Max HP", "Regeneration", "Move Speed", "Sprint Duration", "Damage", "Attack Speed", "Knockback", "Impact", "Pickup Range", "Protection", "Luck", "Max Charge", "Charge Siphon", "Damage Penetration", "Crit" };
 
@@ -55,6 +55,79 @@ namespace AnomalyArena
             if(index<0||index>=ExpandedTwistZh.Length)return "";
             return Fill(axis==UpgradeAxis.Twist?ArenaText.Pair(ExpandedTwistZh[index],ExpandedTwistEn[index]):axis==UpgradeAxis.Tame?ArenaText.Pair(ExpandedTameZh[index],ExpandedTameEn[index]):"");
         }
+        // The workshop's short words for each weapon's Twist and Tame, by form x 2 + variant (the cards keep the full words above).
+        static readonly string[] BriefTwistZh = {
+            "蓄满松手时还会震退前方的敌人，这一发每穿过一个敌人伤害 +{pierceGrowth}%。", "子弹第一次弹墙时分裂成 2 颗，各 {splitShare}% 伤害。",
+            "飞刃飞回来时旋斩一圈，周围的敌人受 {spinShare}% 伤害。", "甩出去的敌人撞到别的敌人时，会自动再钩住被撞的那个。",
+            "被这次打击炸死的敌人会原地再炸一次（{chainShare}% 伤害），不会伤到你。", "撞到的敌人会顺着你的飞行方向被击退，最远 {cueMax} 格。",
+            "牵引结束时把敌人向外推开。", "排斥只推开准星前方半圈的敌人。",
+            "每匣第 2 发先把前方的敌人吸过来，再轰出 {vacuumShare}% 伤害。", "弹丸能穿过第一个敌人，第二个受 {focusPierce}% 伤害。",
+            "匕首穿过第一个敌人，和第二个交换位置。", "离开的地方也会爆炸。",
+            "黏住后再点一次就能提前引爆。", "第三次弹墙后贴在墙上，照常引爆。",
+            "喷火时能烧掉前方的敌方飞行物。", "相近的两片火区会连成火墙，烧到穿过的敌人（每秒 {fenceBurn}），你碰到也会着火。",
+            "冰锥把冻住的敌人打飞，落地碎开，伤到周围的敌人（{splash}%）。", "按住一会儿再松手，前方冻住的敌人立刻解冻并受伤，冻得越久伤得越重。",
+            "第一跳之后，电流优先跳向离准星最近的敌人。", "放电时，你刚走过的路线也会落雷。",
+            "孢子囊在毒云里炸开时会引爆整团毒云，周围的敌人叠满毒，不伤你。", "短时间内中了 {needleCount} 根毒针的敌人会炸开，伤到周围的敌人。",
+            "弹道会停留一会儿，下一发和它交叉的地方会爆炸（{lanceShare}% 伤害）。", "被打中的敌人 {markSec} 秒内血量掉到处决线下就会被处决（Boss 除外）。",
+            "满转速时切枪，加特林会留在原地继续射 {turretSec} 秒。", "每打死一个敌人热量 −{vent}%，打死精英直接清空。",
+            "火箭会粘在敌人身上，合并成一次更大的爆炸。", "每次爆炸都落在当时的准星方向，拖动鼠标能炸成一道弧线。"
+        };
+        static readonly string[] BriefTwistEn = {
+            "A full charge also blasts the enemies ahead away, and the round gains +{pierceGrowth}% damage per enemy it passes.", "On its first wall bounce a round splits in two, each at {splitShare}% damage.",
+            "The returning blade spins as it lands, hitting the enemies around for {spinShare}% damage.", "A flung enemy that crashes into another hooks that one too.",
+            "Enemies the strike kills explode again ({chainShare}% damage), never hurting you.", "Enemies you hit are knocked along your flight, up to {cueMax} cells.",
+            "When the pull ends, enemies are pushed outward.", "Repel only pushes the enemies in the half circle you aim at.",
+            "The second shot of each clip pulls the enemies ahead in, then blasts them for {vacuumShare}% damage.", "Pellets pass through the first enemy; the second takes {focusPierce}% damage.",
+            "The dagger passes through the first enemy and swaps you with the second.", "The place you leave explodes too.",
+            "Click again after it sticks to set it off early.", "After its third bounce it sticks to the wall and goes off as usual.",
+            "Your flame burns enemy projectiles in its cone.", "Two fire patches close together join into a fence that burns enemies crossing it ({fenceBurn}/s); it burns you too.",
+            "A shard knocks a frozen enemy away; it shatters where it lands, hitting the enemies around ({splash}%).", "Hold, then release: frozen enemies ahead thaw at once and take damage, more the longer they were frozen.",
+            "After the first jump, the arc goes for the enemy nearest your aim.", "A discharge also strikes the path you just walked.",
+            "A pod bursting inside your cloud sets the whole cloud off: the enemies around fill up on poison, and you are spared.", "An enemy hit by {needleCount} needles in quick succession bursts, hurting the enemies around it.",
+            "The slug's path lingers; where the next slug crosses it, it explodes ({lanceShare}% damage).", "For {markSec} s, an enemy you hit dies once any damage drops it under the execute line (not bosses).",
+            "Switch weapons at full spin and the Gatling keeps firing on its own for {turretSec} s.", "Each kill removes {vent}% heat; an elite kill clears it.",
+            "Rockets stick to enemies and merge into one bigger blast.", "Each blast lands where you aim at that moment; sweep the mouse to bend the line."
+        };
+        static readonly string[] BriefTameZh = {
+            "蓄力时不再减速，受到的伤害 −{chargeGuard}%，准星线上的敌人会变慢。", "仍从背后射击；身前 {guardRange} 格内有敌人时，隔一发改为向前打它。",
+            "飞回来的刀不再伤你；接住它冷却 −{catchCut}%，下一刀更强。", "拉扯时不会被打断也不受伤，会合时震开周围的敌人；空钩打中墙会把你拉过去。",
+            "自己的爆炸不再伤你，只把你弹开 {jumpDist} 格。", "飞行中不受黑洞影响；撞墙不再扣血，冷却立刻清零。",
+            "牵引场不再拉你自己。", "取消自身的后坐。",
+            "弹壳火焰变大且不再烧你；换弹时踩上着火的弹壳会立刻装满。", "被后坐推开的那一下不会受到攻击。",
+            "交换位置后 0.5 秒内不会受伤。", "插下的匕首 6 秒后自动收回。",
+            "被黏住的敌人不再加速。", "爆炸不再扣你的血。",
+            "油箱爆开不再烧你，还会击退周围的敌人。", "自己的火不再烧你，站在火里移速 ×{wildfireSpeed}。",
+            "你在自己的冰面上不再打滑，还会更快；敌人照样打滑并被冻住。", "积雪不再冻你，站在雪里受到的伤害 −{snowCut}%，敌人在雪里更慢。",
+            "多余的电不再电你，而是存到下一发；存着电时移速 +{chainSpeed}%。", "满电拿着 4 秒会自动放电，不伤你。",
+            "踩到孢子囊会把它踢开，毒雾不再毒你。", "换弹毒雾不再伤你，站在里面换弹 ×{mistReload}。",
+            "背靠墙开枪不再后退，伤害 +{braceBonus}%。", "没打死敌人时不再电你，改为 {arcShieldSec} 秒电弧护盾，电击身边的敌人。",
+            "开火时转身不再受限；转满后背靠墙会架稳枪，射速 +{braceRate}%。", "过热爆炸不再伤你，还会震开身边的敌人，并让你攻速 +{meltHaste}%、移速 +{meltMove}% 一段时间。",
+            "导弹不再锁定你，多出来的会去打别的敌人，没有敌人时绕着你护航。", "自己的爆炸不再伤你也不推你，碰到时这一发冷却 −{bombardCut}%。"
+        };
+        static readonly string[] BriefTameEn = {
+            "Charging no longer slows you; you take {chargeGuard}% less damage, and enemies on your aim line slow down.", "Rounds still leave from your back; while an enemy is within {guardRange} cells in front, every other round flies forward at it.",
+            "The returning blade no longer cuts you; catching it cuts the cooldown by {catchCut}% and powers up the next throw.", "The pull can't be interrupted and attacks can't hurt you; meeting shoves the enemies around away, and an empty hook on a wall pulls you to it.",
+            "Your own blast no longer hurts you; it only pushes you {jumpDist} cells.", "In flight black holes can't touch you; hitting a wall no longer hurts and resets the cooldown.",
+            "Your own pull no longer drags you.", "No more recoil on you.",
+            "Shell fires grow and no longer burn you; step on one while reloading to finish at once.", "While the recoil pushes you, attacks can't hurt you.",
+            "After a swap you can't be hurt for 0.5 s.", "A planted dagger comes back by itself after 6 s.",
+            "Enemies carrying a charge no longer speed up.", "The blast no longer costs you HP.",
+            "The fuel-tank burst no longer burns you and knocks nearby enemies back.", "Your own fire no longer burns you, and you move ×{wildfireSpeed} inside it.",
+            "You no longer slip on your own ice and move faster on it; enemies still slip and freeze.", "Your snow no longer freezes you; in it you take {snowCut}% less damage and enemies slow down.",
+            "Unused jumps no longer shock you and carry to the next discharge; while some are stored, you move {chainSpeed}% faster.", "Held full for 4 s, it discharges by itself and spares you.",
+            "Stepping on a pod kicks it away, and pod mists no longer poison you.", "Your reload mist no longer hurts you, and you reload ×{mistReload} inside it.",
+            "With a wall behind you there's no recoil and +{braceBonus}% damage.", "A shot that kills nothing no longer shocks you; instead an arc shield shocks nearby enemies for {arcShieldSec} s.",
+            "Turning while firing is free; at full spin, backing into a wall braces you: +{braceRate}% fire rate.", "The meltdown no longer hurts you, shoves nearby enemies away and gives you +{meltHaste}% attack speed and +{meltMove}% move speed for a while.",
+            "No missile locks onto you; spares go for other enemies, or circle you when there are none.", "Your own blasts no longer hurt or push you, and touching one cuts that shot's cooldown by {bombardCut}%."
+        };
+        /// <summary>The workshop's short words for a weapon's Twist or Tame, with the live tuning's numbers; empty for an axis or a form
+        /// without them (the caller shows the full words then).</summary>
+        public static string BriefUpgradeDescription(AnomalyArena.WeaponForm form,int variant,UpgradeAxis axis)
+        {
+            int index=(int)form*2+(variant==0?0:1);
+            if(index<0||index>=BriefTwistZh.Length)return "";
+            return Fill(axis==UpgradeAxis.Twist?ArenaText.Pair(BriefTwistZh[index],BriefTwistEn[index]):axis==UpgradeAxis.Tame?ArenaText.Pair(BriefTameZh[index],BriefTameEn[index]):"");
+        }
         /// <summary>Puts the live tuning numbers into card text, so a retuned value never leaves a stale card.</summary>
         static string Fill(string text)
         {
@@ -65,6 +138,9 @@ namespace AnomalyArena
             string N(float value)=>value.ToString("0.##");
             var tokens=new (string key,string value)[]
             {
+                // Rifle, Knife, Rocket Launcher (the workshop's short words)
+                ("{pierceGrowth}",P(u.chargedPierceGrowth)),("{chargeGuard}",P(1f-u.chargeTameDamageTaken)),("{splitShare}",P(u.reverseSplitShare)),("{guardRange}",N(u.reverseGuardRange)),
+                ("{spinShare}",P(u.knifeSpinShare)),("{catchCut}",P(1f-u.knifeCatchCooldownShare)),("{chainShare}",P(u.strikeChainShare)),("{jumpDist}",N(u.strikeJumpDistance)),("{cueMax}",N(u.rocketCueMax)),
                 // Scatter Cannon
                 ("{vacuumRange}",N(u.scatterVacuumRange)),("{vacuumShare}",P(u.scatterVacuumShare)),("{focusPierce}",P(u.focusPierceRetention)),
                 ("{shellTameR}",N(u.scatterShellTameRadius)),("{shellSpeed}",N(u.scatterShellTameSpeed)),("{shellSpeedSec}",N(u.scatterShellTameSpeedSeconds)),("{guardMin}",N(u.focusGuardMin)),("{guardMax}",N(u.focusGuardMax)),

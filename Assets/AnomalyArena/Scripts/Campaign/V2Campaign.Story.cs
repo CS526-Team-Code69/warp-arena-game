@@ -19,7 +19,7 @@ namespace AnomalyArena
     {
         // New lines go at the end: the voice table (CampaignArt.voices) names its takes by these ids.
         public enum Line { T01, T02, T03, T04, T05, T06, M01, S01, S02, S03, S04, S05, S06, S07, S08, S09, S10, F01, F02, F03, E00, E01, E02, E03, C01, C02, C03, C04, C05, D01, K01, N01, N02, N03, B01, T07, T08, T09, D02, T10, C06, C07, C08, C09, F04, F05,
-            C10, C11, C12, C13, C14, C15, C16, C17, C18, C19, C20, C21, F06, F07, F08, F09, F10, F11, F12, E04, E05, E06, E07, E08 }
+            C10, C11, C12, C13, C14, C15, C16, C17, C18, C19, C20, C21, F06, F07, F08, F09, F10, F11, F12, E04, E05, E06, E07, E08, P01, P02 }
 
         // Each line is an ArenaText.Pair, read when it is said: the English edition keeps only the English side.
         static (bool system, string text) LineText(Line id) => id switch
@@ -41,6 +41,7 @@ namespace AnomalyArena
             Line.M01 => (false, ArenaText.Pair("飞船摔成了这个样子……想靠它回家，得花不少功夫来修。", "Look at the state of the ship... If I'm going to get home in it, it's going to take a lot of work.")),
             Line.S01 => (true, ArenaText.Pair("基地系统已经部署完毕。飞船在坠毁中严重受损，要返回地球，需要先修复引擎和装甲，再合成足够的反物质燃料。", "The base system has finished deploying. The ship was badly damaged in the crash. To return to Earth, you must repair the engine and the armor, and then synthesize enough antimatter fuel.")),
             Line.S02 => (true, ArenaText.Pair("夜晚已经降临。只有灯光照到的地方才看得见，外出时请随身携带光源。", "Night has fallen. You can only see where there is light, so carry a light source with you whenever you go out.")),
+            // S03 is kept with its recording and no longer said: nothing puts a light out.
             Line.S03 => (true, ArenaText.Pair("警告。这一带聚集的影子怪物太多，已经有一处光源被它们破坏了。", "Warning. Too many shadow monsters have gathered in this area, and they have destroyed one of your light sources.")),
             Line.S04 => (true, ArenaText.Pair("警告。基地受损，{0}已经停止运转，请在夜间回到基地修复。", "Warning. The base's outer wall is damaged, and {0} has gone offline. Repairs can be carried out at night.")),
             Line.S05 => (true, ArenaText.Pair("受损的功能区已经修复完毕，恢复正常运转。", "The damaged room has been repaired and is running normally again.")),
@@ -103,10 +104,19 @@ namespace AnomalyArena
             Line.N02 => (true, ArenaText.Pair($"暗物质只会在夜里出现。站在灯光照亮的范围内，按住 {ArenaKeys.InteractKey} 就能采集。", $"Dark matter only appears at night. Stand inside the lamp light and hold {ArenaKeys.InteractKey} to mine it.")),
             Line.N03 => (true, ArenaText.Pair($"影子怪物害怕光亮。上午杀敌越多的地方，夜里聚集的影子也会越多。采集完毕后，请回到基地门口按 {ArenaKeys.InteractKey}，选择等待天亮。", $"Shadow monsters are afraid of light. The more enemies you kill in a place during the morning, the more shadows gather there at night. When you have finished mining, return to the base door and press {ArenaKeys.InteractKey} to wait for dawn.")),
             Line.B01 => (true, ArenaText.Pair("基地的储备物资已经开放。你可以用合金和异星能量建造武装区与能量研究区，扩充基地的功能。", "The base reserves are now open to you. Use alloy and energy to build the Armament Bay and the Energy Lab and extend what the base can do.")),
+            // The first site of a morning's portal found in an afternoon (V2Campaign.Portals.cs TellSiteResidue): what the residue is, and
+            // that the lamps can go there before dark.
+            Line.P01 => (true, ArenaText.Pair("检测到这里有异星传送门留下的能量残留。入夜以后，它会结晶成暗物质。传送门放出的怪物越多，留下的残留就越多。",
+                "I detect energy residue left here by an alien portal. After nightfall it will crystallise into dark matter. The more monsters a portal let out, the more residue it leaves.")),
+            Line.P02 => (false, ArenaText.Pair("天一黑，影子就会出来。趁现在还亮，我先在这儿放一盏矿灯。",
+                "The shadows come out once it's dark. While it's still light, I'll set a lamp down here.")),
             _ => (false, "")
         };
 
         public static string Speaker(bool system) => system ? ArenaText.Pair("基地系统", "BASE SYSTEM") : ArenaText.Pair("我", "ME");
+
+        /// <summary>For automated checks: the last line said in this run (null before the first).</summary>
+        public Line? LastSaid { get; private set; }
 
         /// <summary>The words said as the night falls (S02) in the language shown: the story layer's night banner carries them.</summary>
         public static string NightFallWords => LineText(Line.S02).text;
@@ -118,6 +128,7 @@ namespace AnomalyArena
             if (!ui) return;
             var line = LineText(id);
             if (string.IsNullOrEmpty(line.text)) return;
+            LastSaid = id;
             string text = line.text;
             if (args != null && args.Length > 0) text = string.Format(text, args);
             PlayVoice(voice);

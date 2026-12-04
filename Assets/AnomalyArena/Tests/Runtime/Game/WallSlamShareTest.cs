@@ -92,7 +92,6 @@ namespace AnomalyArena
             // Lab monsters come once the first wave runs; a black hole's first-sight cutscene may come first and is skipped.
             await Until(() =>
             {
-                if (game.RunPhase == ArenaUiState.Cutscene && WorldMap.Active) WorldMap.Active.SkipHoleIntro();
                 return game.RunPhase == ArenaUiState.WaveActive;
             }, 20f, "the first wave runs");
             game.player.ProtectFor(0f);

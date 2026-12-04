@@ -267,9 +267,6 @@ namespace AnomalyArena
         public float chargedPierceGrowth = .2f;
         [Min(0f), Tooltip("Charged Shot Twist: the most that growth can add, as a share of the first hit (1 = at most +100%, double damage).")]
         public float chargedPierceGrowthCap = 1f;
-        [Min(0f), Tooltip("Reverse Shot Tame: every round's recoil pushes you this many cells along the aim (a push: you keep control and a "
-                          + "wall does not hurt); a burst stacks the pushes.")]
-        public float reverseTameRecoil = .7f;
         [Range(0f, 1f), Tooltip("Flying Blade Tame: after a catch the throw's cooldown is this share of the usual one (0.5 = half).")]
         public float knifeCatchCooldownShare = .5f;
         [Min(1f), Tooltip("Flying Blade Tame: the throw after a catch flies out and back this many times as fast (1.3 = 30% faster).")]

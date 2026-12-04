@@ -80,12 +80,11 @@ namespace AnomalyArena
         [Min(0f), Tooltip("The player's own faint glow: shows the feet, neither scares nor burns shadows, does not allow mining.")] public float playerGlowRadius = 2.4f;
         [Min(0), Tooltip("Mining lamps in the base's store for the tutorial night (day 0). From day 1 on the base hands out dailyFreeLamps each afternoon and more are crafted (LampCostOn).")] public int freeLampsPerNight = 3;
         [Min(0), Tooltip("Free mining lamps the player holds at the start of each afternoon from day 1 on: the base makes the free ones up to this number again, so a free lamp left unused is not kept for the next day. Lamps the player crafted come on top and are kept until used. 0: every lamp is crafted.")] public int dailyFreeLamps = 5;
-        [Min(1f), Tooltip("How long a lamp lasts once a crowd of shadows has gone into its light: this many seconds against two of them, less against more. The light burns the crowd meanwhile (shadowLightSeconds), so only a crowd that wears the lamp out first puts it out.")] public float lampHp = 4f;
 
         [Header("Night: shadow monsters")]
         [Tooltip("Columns and rows of regions the map is cut into for the kills-to-shadows rule.")] public Vector2Int regions = new(6, 4);
         [Min(1f), Tooltip("Day kills in a region per shadow those kills raise there at night; each is the dark double of a monster killed there.")] public float killsPerShadow = 4f;
-        [Min(1), Tooltip("Shadows that make a crowd: that many at one lamp go into its light together and wear it down while it burns them, and a region holding that many sounds and looks its darkest.")] public int overrunShadows = 5;
+        [Min(1), Tooltip("Shadows that make a region crowded: a region holding that many sounds and looks its darkest at night (crowdedDarkness). They still wait at a light's edge: nothing puts a lamp out.")] public int overrunShadows = 5;
         [Min(1), Tooltip("Most shadows the kills raise in one region.")] public int maxShadowsPerRegion = 8;
         [Min(1), Tooltip("Most shadows on the whole map.")] public int maxShadows = 72;
         [Min(0f), Tooltip("Shadows every region holds at night whatever was killed there, so the whole map has them.")] public float ambientShadows = 1f;
@@ -96,11 +95,6 @@ namespace AnomalyArena
         [Range(.1f, 1f), Tooltip("A hunting shadow's speed as a share of the player's walking speed. At most 1: no shadow moves faster than the player walks, so a walk takes the player away from a hunt and dark matter can be mined while the shadows are still coming.")] public float shadowChaseFactor = .9f;
         [Min(0f), Tooltip("Cells within which a shadow notices the player and comes: to the edge of the light the player stands in, or all the way in the dark.")] public float shadowSense = 26f;
         [Min(1f), Tooltip("Cells from the place a shadow rose at within which it hunts: a player farther from that place is left alone, and a shadow on the hunt turns back. It keeps the danger in and beside the regions where the kills fell, so the regions far from them can still be mined.")] public float shadowTerritory = 16f;
-        [Min(0f), Tooltip("Cells past a lamp's edge within which a shadow counts toward the crowd at that lamp.")] public float lampGatherBand = 3.5f;
-        [Min(0f), Tooltip("Seconds a crowd of shadows (overrunShadows) shows itself at a lamp's edge before it rushes into the light: meanwhile the lamp's ring is violet and the lamp flickers hard.")]
-        public float lampCrowdWarning = 3f;
-        [Min(1), Tooltip("Shadows gathered at the lamp the player stands in from which the goal panel's note names them, as this many of overrunShadows. The lamp's ring turns from its warm colour toward violet with every shadow that gathers, whatever this is.")]
-        public int lampCrowdNotice = 3;
         [Range(0f, 1f), Tooltip("Share of the player's max HP one shadow touch takes.")] public float shadowHitShare = .15f;
         [Min(.1f)] public float shadowHitInterval = .9f;
         [Min(.1f), Tooltip("Seconds of light that burn a shadow away. A shadow in a lamp's or the base's light loses itself second by second and leaves by the nearest edge; what it lost stays lost all night, and at this many seconds in all it dissolves.")]
@@ -118,12 +112,6 @@ namespace AnomalyArena
         public float ShadowChaseSpeed(float playerWalkSpeed) => Mathf.Max(0f, playerWalkSpeed) * Mathf.Clamp(shadowChaseFactor, .1f, 1f);
         /// <summary>A roaming shadow's speed: its own, but never above a hunting one, so no shadow outruns a walking player.</summary>
         public float ShadowRoamSpeed(float playerWalkSpeed) => Mathf.Min(shadowSpeed, ShadowChaseSpeed(playerWalkSpeed));
-        /// <summary>This many shadows at one lamp are a crowd: they go into its light.</summary>
-        public bool Crowd(int shadows) => shadows >= overrunShadows;
-        /// <summary>How far a lamp's ring has turned from its warm colour toward violet: the shadows gathered there as a share of a crowd.</summary>
-        public float LampCrowdShare(int shadows) => Mathf.Clamp01(shadows / (float)Mathf.Max(1, overrunShadows));
-        /// <summary>This many shadows gathered at the lamp the player stands in are named in the goal panel's note.</summary>
-        public bool LampCrowdNoticed(int shadows) => shadows >= Mathf.Max(1, lampCrowdNotice);
         /// <summary>A shadow hunts a player it can sense who stands inside its territory, the ground round the place it rose at.</summary>
         public bool ShadowHunts(float shadowToPlayer, float homeToPlayer) => shadowToPlayer <= shadowSense && homeToPlayer <= shadowTerritory;
         /// <summary>A shadow's light exposure after dt more seconds: it grows only while the shadow stands in light and never falls back
@@ -188,7 +176,7 @@ namespace AnomalyArena
         [Min(1), Tooltip("Dark matter nodes at an average site; a bigger share has more, 2 to 6 (SiteNodes). The site's dark matter is shared by its nodes.")] public int siteNodes = 3;
         [Min(1f), Tooltip("How near a site's centre the player stands in the afternoon, in cells, for the goal panel's prompt to say what the site is.")] public float siteNoteReach = 9f;
         [Header("Black hole side quest")]
-        [Min(1), Tooltip("Monsters fed to the campaign's black hole to open the hidden boss portal; the three of its first sight count.")] public int holeFeedsToOpen = 20;
+        [Min(1), Tooltip("Monsters fed to the campaign's black hole to open the hidden boss portal.")] public int holeFeedsToOpen = 20;
         [Min(.5f), Tooltip("Seconds between side-quest monsters while the player is near the black hole and the portal is not open.")] public float holeQuestSpawnSeconds = 3f;
         [Min(0), Tooltip("Most side-quest monsters alive at once.")] public int holeQuestMaxAlive = 5;
         [Min(0f), Tooltip("Cells from the player at which side-quest monsters appear.")] public float holeQuestSpawnDistance = 12f;

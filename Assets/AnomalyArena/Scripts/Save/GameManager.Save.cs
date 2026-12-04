@@ -216,7 +216,7 @@ namespace AnomalyArena
             var world = WorldMap.Active;
             run.mapIndex = world ? world.BiomeIndex : -1;
             run.trialWon = world && world.TrialWon;
-            run.holeIntroDone = world && world.HoleIntroDone;
+            run.holeIntroDone = world && world.HoleWarned;
             return run;
         }
 

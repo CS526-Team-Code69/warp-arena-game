@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,9 +10,11 @@ namespace AnomalyArena
     /// the base in a slice of the circle of its own. A portal takes a share of the morning's monsters (CampaignRules.PortalShares: each
     /// rules.portalShareStep of the one before, in a shuffled order), and a bigger share is a wider portal. Where they open comes from
     /// the map's seed and the day, so a continued save and a morning played again find the same portals.
-    /// Afternoon: each portal has closed into a site of leftover energy. Standing at one says what it is in the goal panel (SiteWords):
-    /// before the first night at the sites only that the energy may change after dark; from then on how much dark matter it gives
-    /// tonight and how many shadows will hunt there, which is what the day's lamps are spread by.
+    /// Afternoon: each portal has closed into a site of leftover energy. Until one is found, the first afternoon's goal points at where
+    /// the portals stood. Standing at one says in the goal panel (SiteWords) how big its portal was, how much dark matter forms there
+    /// tonight and how many shadows will hunt there, which is what the day's lamps are spread by, and that a lamp can be set down there
+    /// now. The first site found also has the base system say what the residue is and that a portal that let out more monsters leaves
+    /// more, and the hero say to set a lamp there while it is light (TellSiteResidue).
     /// Night: the night's dark matter (rules.nightDark) crystallises at the sites by the same shares, a few nodes in a ring that one
     /// lamp lights; the night's alien energy rides on the nodes. The first such night the goal says where the dark matter stands and to
     /// set a lamp there (SiteLessonGoal), and the first crystal mined sums the rule up.
@@ -234,27 +237,59 @@ namespace AnomalyArena
                 siteHintSeen = true;
                 Fx.Ring(site.position, site.radius * 1.8f, SiteAccent(), .7f);
                 V3WorldAudio.Instance?.Play(ArenaWorldCue.PickupEnergy, site.position, .7f, .7f);
+                StartCoroutine(TellSiteResidue(Day));
+                AfternoonObjective(); // the first afternoon's sentence about the sites has done its work
             }
             prompt = SiteWords(site);
         }
 
-        /// <summary>What a site says in the afternoon. Before the first night at the sites: that the monsters came out here and the
-        /// energy may change after dark. From then on: tonight's dark matter here, the shadows that will hunt here (and that they are
-        /// enough to put a lamp out, from rules.overrunShadows), and while a lamp is in hand and none stands here, that one can be set
-        /// down now.</summary>
+        // How long the first site's lines wait at most for the subtitle on screen (the afternoon's own lines) to end, in seconds.
+        const float SiteLineWait = 25f;
+
+        /// <summary>The first site found, once the subtitle on screen and any line waiting for it are over: the base system says what the
+        /// residue is, that it crystallises into dark matter after dark and that a portal that let out more monsters leaves more (P01);
+        /// with a lamp in hand the hero then says to set one down here while it is light (P02). Nothing is said once the afternoon is
+        /// over.</summary>
+        IEnumerator TellSiteResidue(int day)
+        {
+            float giveUp = Time.realtimeSinceStartup + SiteLineWait;
+            do yield return null;
+            while ((ui && ui.SubtitleShowing || quietLinesWaiting > 0) && Time.realtimeSinceStartup < giveUp);
+            if (!Running || Day != day || Stage != CampaignStage.Dusk) yield break;
+            Say(Line.P01);
+            if (lampStock > 0) SayWhenQuiet(Line.P02, () => Running && Day == day && Stage == CampaignStage.Dusk && lampStock > 0, SiteLineWait);
+        }
+
+        /// <summary>What a site says in the afternoon, from the first afternoon on: the size of the portal that left it (SiteSizeRank),
+        /// tonight's dark matter here, the shadows that will hunt here, and either that a lamp stands here or, with one in hand, that one
+        /// can be set down now and lights at nightfall.</summary>
         string SiteWords(PortalSite site)
         {
-            if (!siteNightTaught)
-                return ArenaText.Pair("这是怪物出来的地方。残留的能量可能出现异变，建议天黑后再来看看。",
-                    "The monsters came out here. The energy they left may change after dark: come back tonight.");
-            string words = ArenaText.Pair($"能量残留。今晚这里会结出暗物质（+{site.dark}）", $"Leftover energy. Dark matter will form here tonight (+{site.dark})");
+            int size = SiteSizeRank(site);
+            string zhSize = size switch { 0 => "大", 1 => "中", 2 => "小", _ => "" };
+            string enSize = size switch { 0 => "a large portal", 1 => "a medium portal", 2 => "a small portal", _ => "a portal" };
+            string words = ArenaText.Pair($"{zhSize}传送门留下的能量残留：今晚这里会结出暗物质（+{site.dark}）", $"Energy left by {enSize}: dark matter (+{site.dark}) will form here tonight");
             words += site.shadowsNear <= 0 ? ArenaText.Pair("，附近没有影子。", ", with no shadows near.")
-                : rules.Crowd(site.shadowsNear) ? ArenaText.Pair($"，附近会有 {site.shadowsNear} 只影子，够它们冲进来灭灯。",
-                    $", and {site.shadowsNear} shadows will be near: enough to rush in and put a lamp out.")
                 : ArenaText.Pair($"，附近会有 {site.shadowsNear} 只影子。", $", with {site.shadowsNear} shadows near.");
-            if (lampStock > 0 && !SiteHasLamp(site))
+            if (SiteHasLamp(site)) words += ArenaText.Pair("这里已经放了矿灯。", " A lamp stands here.");
+            else if (lampStock > 0)
                 words += ArenaText.Pair($"按 {ArenaKeys.LampKey} 现在就能放矿灯，天黑后它自己亮。", $" Press {ArenaKeys.LampKey} to set a lamp now; it lights at nightfall.");
             return words;
+        }
+
+        /// <summary>How big a site's portal was among the day's, by its share: 0 large (the biggest third), 2 small (the smallest third),
+        /// 1 between; of two, the larger and the smaller. -1 when the day has one site or all are alike.</summary>
+        int SiteSizeRank(PortalSite site)
+        {
+            int count = sites.Count;
+            if (count < 2) return -1;
+            float most = 0f, least = float.MaxValue;
+            foreach (var other in sites) { most = Mathf.Max(most, other.share); least = Mathf.Min(least, other.share); }
+            if (most - least < 1e-4f) return -1;
+            int bigger = 0;
+            foreach (var other in sites) if (other != site && other.share > site.share + 1e-5f) bigger++;
+            int third = Mathf.Max(1, count / 3);
+            return bigger < third ? 0 : bigger >= count - third ? 2 : 1;
         }
 
         /// <summary>A lamp stands where its light reaches the site's crystals.</summary>

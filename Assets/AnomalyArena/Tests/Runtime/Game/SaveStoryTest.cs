@@ -194,7 +194,6 @@ namespace AnomalyArena
             var resumed = next.GetComponent<V2Campaign>();
             await Until(() =>
             {
-                if (next.RunPhase == ArenaUiState.Cutscene && WorldMap.Active) WorldMap.Active.SkipHoleIntro();
                 return resumed.Running && resumed.Stage == CampaignStage.Day && next.CanPlayerMove;
             }, 15f, "the retried run plays day 1's morning");
 
@@ -306,7 +305,6 @@ namespace AnomalyArena
             while (campaign.Stage != CampaignStage.Dusk)
             {
                 if (Time.realtimeSinceStartup > deadline) Assert.Fail($"The morning never ended: {campaign.Stage}, {game.RunPhase}, {game.waves.Remaining} enemies left.");
-                if (game.RunPhase == ArenaUiState.Cutscene && WorldMap.Active) WorldMap.Active.SkipHoleIntro();
                 if (game.waves.TimeExpired) KillAll(game);
                 await Awaitable.NextFrameAsync();
             }

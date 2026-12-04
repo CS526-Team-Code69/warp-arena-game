@@ -208,7 +208,6 @@ namespace AnomalyArena
                 while (Time.realtimeSinceStartup < end && !listed.IsSubsetOf(spawned.Select(e => e.definition.kind)))
                 {
                     await Awaitable.NextFrameAsync();
-                    if (world.HoleIntroPlaying) { world.SkipHoleIntro(); continue; }
                     if (Time.realtimeSinceStartup < nextCull) continue;
                     // Clearing the field brings the next batch at once, as a player who kills fast would.
                     nextCull = Time.realtimeSinceStartup + 2f;

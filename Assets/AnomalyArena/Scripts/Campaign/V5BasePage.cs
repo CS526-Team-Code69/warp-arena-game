@@ -1174,6 +1174,25 @@ namespace AnomalyArena
             return Rect.MinMaxRect(b5FootCorners[0].x, b5FootCorners[0].y, b5FootCorners[2].x, b5FootCorners[2].y);
         }
 
+        /// <summary>For automated checks: what of a part of the base's page shows on the screen, in screen pixels: its rect cut to every
+        /// RectMask2D it sits in (the research cards' scrolled list), null when none of it shows (a card scrolled out of view) or the part
+        /// is not on the page.</summary>
+        public Rect? DebugBasePartShownRect(string id)
+        {
+            if (DebugBasePartRect(id) is not Rect part) return null;
+            var focus = b5Focus.Find(f => f.id == id);
+            foreach (var mask in focus.rect.GetComponentsInParent<RectMask2D>())
+            {
+                if (!mask.isActiveAndEnabled) continue;
+                mask.rectTransform.GetWorldCorners(b5FootCorners);
+                float xMin = Mathf.Max(part.xMin, b5FootCorners[0].x), yMin = Mathf.Max(part.yMin, b5FootCorners[0].y);
+                float xMax = Mathf.Min(part.xMax, b5FootCorners[2].x), yMax = Mathf.Min(part.yMax, b5FootCorners[2].y);
+                if (xMax <= xMin || yMax <= yMin) return null;
+                part = Rect.MinMaxRect(xMin, yMin, xMax, yMax);
+            }
+            return part;
+        }
+
         /// <summary>For automated checks: the ids of the parts of the base's page the keys can focus now ("h.switch", "c.mk", "c.card.skill.Blink",
         /// "c.part.Engine", "f.go" ...).</summary>
         public List<string> DebugBaseParts() => b5Focus.ConvertAll(f => f.id);

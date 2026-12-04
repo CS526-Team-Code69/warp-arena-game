@@ -263,8 +263,7 @@ namespace AnomalyArena
         readonly bool[] seenBroken = new bool[4];
         readonly int[] seenLevel = new int[4];
         int seenDurability, seenLamps, seenShadows, seenAlloy, seenEnergy, seenDark;
-        float seenShield, seenHp, seenLampHp;
-        Vector3 seenWeakestLamp;
+        float seenShield, seenHp;
 
         void Awake()
         {
@@ -505,7 +504,6 @@ namespace AnomalyArena
             var p = gm.player;
             Vector3 pp = p ? Query.Flat(p.Position) : V2Campaign.BaseCentre;
             var stage = c.Stage;
-            float lampHp = c.LampHpTotal(out var weakestLamp);
             bool overrun = stage == CampaignStage.Night && p && c.Overrun(c.RegionOf(pp));
             if (seenValid)
             {
@@ -532,10 +530,8 @@ namespace AnomalyArena
                 // The shield: emptied, or refilled (the afternoon's refill, a new level, a top-up).
                 if (seenShield > .01f && c.BaseShield <= .01f) Emit(CampaignSfx.ShieldBreak, V2Campaign.BaseCentre);
                 else if (c.BaseShield > seenShield + Mathf.Max(.5f, c.BaseMaxShield * .01f)) Emit(CampaignSfx.ShieldRecharge, null);
-                // Lamps: one set down (its light comes on a moment later), one eaten by shadows (its hp falls), one lost at night.
+                // Lamps: one set down (its light comes on a moment later). Nothing wears a lamp down or puts it out.
                 if (c.LampCount > seenLamps) { Emit(CampaignSfx.LightPlace, pp); Later(CampaignSfx.LightOn, lightOnDelay, pp); }
-                else if (c.LampCount < seenLamps && stage == CampaignStage.Night && seenStage == CampaignStage.Night) Emit(CampaignSfx.LightDestroyed, seenWeakestLamp);
-                else if (c.LampCount == seenLamps && lampHp < seenLampHp - 1e-4f) Emit(CampaignSfx.LightFlicker, weakestLamp);
                 // Shadows: the night's appear once; at night only a shadow's touch takes the player's HP.
                 if (c.ShadowCount > seenShadows && stage == CampaignStage.Night) Later(CampaignSfx.ShadowAppear, shadowAppearDelay, null);
                 if (p && stage == CampaignStage.Night && p.Hp < seenHp - .01f) Emit(CampaignSfx.ShadowAttack, pp);
@@ -564,7 +560,7 @@ namespace AnomalyArena
             seenDurability = c.Durability;
             seenEngine = c.EngineFixed; seenArmor = c.ArmorFixed; seenFull = c.FuelFull;
             seenShield = c.BaseShield;
-            seenLamps = c.LampCount; seenLampHp = lampHp; seenWeakestLamp = weakestLamp;
+            seenLamps = c.LampCount;
             seenShadows = c.ShadowCount;
             seenHp = p ? p.Hp : 0f;
             seenOverrun = overrun;

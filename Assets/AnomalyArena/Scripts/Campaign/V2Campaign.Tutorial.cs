@@ -615,7 +615,7 @@ namespace AnomalyArena
             bool done;
             if (lateHint == LateHint.HoleEscape)
             {
-                // Out of the ring alive, in play, passes it. A fall, or a hole that no longer pulls (put away, broken, its cutscene),
+                // Out of the ring alive, in play, passes it. A fall, or a hole that no longer pulls (put away, broken),
                 // takes it down without a pass, so the next time in the ring shows it again.
                 if (!player || !player.IsAlive || !inPull && !HolePulling)
                 {

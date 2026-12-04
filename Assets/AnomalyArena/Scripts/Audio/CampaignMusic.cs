@@ -8,23 +8,25 @@ namespace AnomalyArena
 {
     /// <summary>
     /// Music by stage for the title screen and the V2 day campaign (2026-11-06): each part of the run has its own track instead of the
-    /// one combat track. title on the title screen; day for the day, its title cards, the loadout, the Day 0 tutorial, the lull and the
-    /// build phase; dusk for the dusk; night for the night (and the base visited at night); boss for the Tyrant fight and its core, and
-    /// (since 2026-11-06) for the void trial behind the black hole's hidden gate, by day or in the afternoon;
-    /// ending, played once, for the ending and the result screen of a campaign run. A story scene keeps what is playing.
+    /// one combat track. title on the title screen; intro, a calm track, for all of Day 0 that is not its night: its title card, the
+    /// loadout, the walk from the crash site with its lessons and first fights, the arrival, the base and the memory cutscene; day for
+    /// the days from Day 1's morning on, their title cards, the lull and the build phase; dusk for the dusk; night for the night (the
+    /// tutorial night of Day 0 too, and the base visited at night); boss for the Tyrant fight and its core, and (since 2026-11-06) for
+    /// the void trial behind the black hole's hidden gate, by day or in the afternoon; ending, played once, for the ending and the result
+    /// screen of a campaign run. A story scene keeps what is playing.
     /// The tracks are mp3 files in StreamingAssets/Music, loaded at run time, so on the web they are separate files and not part of the
-    /// data file. Until dusk.mp3 and ending.mp3 exist, the dusk borrows night.mp3 and the ending title.mp3; once the files are there
-    /// they are used at the next start, with no change here. A track with no file at all leaves V3WorldAudio's music as it was,
-    /// without an error. A classic run and the enemy lab keep V3WorldAudio's music and its rules (it plays only while the player
-    /// can move); V3WorldAudio borrows the day track for them, and the boss track for the Tyrant's wave and the void trial.
+    /// data file. Until dusk.mp3, ending.mp3 and intro.mp3 exist, the dusk borrows night.mp3 and the ending and the intro title.mp3;
+    /// once the files are there they are used at the next start, with no change here. A track with no file at all leaves V3WorldAudio's
+    /// music as it was, without an error. A classic run and the enemy lab keep V3WorldAudio's music and its rules (it plays only while
+    /// the player can move); V3WorldAudio borrows the day track for them, and the boss track for the Tyrant's wave and the void trial.
     /// Changes cross-fade over fadeSeconds of real time. A looping track plays from its file's head trim to its tail trim and
     /// cross-fades into its own start over loopFadeSeconds, so a file that fades in and out does not dip at the seam. The volume follows
     /// V3WorldAudio's musicGain and masterGain; the pause menu holds the music where it is.
     /// </summary>
     public sealed class CampaignMusic : MonoBehaviour
     {
-        public enum Track { None, Title, Day, Dusk, Night, Boss, Ending }
-        static readonly string[] Files = { null, "title", "day", "dusk", "night", "boss", "ending" };
+        public enum Track { None, Title, Day, Dusk, Night, Boss, Ending, Intro }
+        static readonly string[] Files = { null, "title", "day", "dusk", "night", "boss", "ending", "intro" };
 
         /// <summary>Seconds cut from the start and the end of a file when it loops (its own fade-in and fade-out).</summary>
         [Serializable] public struct Trim
@@ -38,7 +40,7 @@ namespace AnomalyArena
         public static bool Overrides => Instance && Instance.current != Track.None;
         /// <summary>The track playing now (None: V3WorldAudio's music has the channel).</summary>
         public Track Current => current;
-        /// <summary>True once the track can play: its own file, or the one it borrows (dusk: night, ending: title), has been loaded.</summary>
+        /// <summary>True once the track can play: its own file, or the one it borrows (dusk: night, ending and intro: title), has been loaded.</summary>
         public bool Loaded(Track track) => ClipFor(track);
         /// <summary>True once every track's file has been tried, loaded or not there.</summary>
         public bool Settled => loadsLeft <= 0;
@@ -50,7 +52,7 @@ namespace AnomalyArena
         [Min(.1f), Tooltip("Seconds of real time a looping track takes to cross-fade from its end into its own start.")] public float loopFadeSeconds = 2f;
         [Tooltip("Seconds cut from the start and the end of a file while it loops. night.mp3 fades in over about 3 s and out over about 2 s.")]
         public Trim[] trims = { new Trim { file = "night", head = 3f, tail = 2f } };
-        [Tooltip("Folder under StreamingAssets that holds title.mp3, day.mp3, dusk.mp3, night.mp3, boss.mp3 and ending.mp3.")]
+        [Tooltip("Folder under StreamingAssets that holds title.mp3, intro.mp3, day.mp3, dusk.mp3, night.mp3, boss.mp3 and ending.mp3.")]
         public string folder = "Music";
 
         readonly AudioClip[] clips = new AudioClip[Files.Length];
@@ -136,16 +138,20 @@ namespace AnomalyArena
             }
         }
 
-        /// <summary>The clip a track plays: its own file, else the borrowed one (dusk: night, ending: title), else none.</summary>
+        /// <summary>The clip a track plays: its own file, else the borrowed one (dusk: night, ending and intro: title), else none.</summary>
         AudioClip ClipFor(Track track)
         {
             if (track == Track.None) return null;
             var own = clips[(int)track];
             if (own) return own;
             if (track == Track.Dusk) return clips[(int)Track.Night];
-            if (track == Track.Ending) return clips[(int)Track.Title];
+            if (track is Track.Ending or Track.Intro) return clips[(int)Track.Title];
             return null;
         }
+
+        /// <summary>What plays by day: the calm intro all through Day 0 (the combat track is too driving for the story's opening and the
+        /// lessons), the day track from Day 1's morning on.</summary>
+        static Track DayTrack(V2Campaign campaign) => campaign.Day <= 0 ? Track.Intro : Track.Day;
 
         static bool Loops(Track track) => track != Track.Ending;
 
@@ -187,8 +193,8 @@ namespace AnomalyArena
                     case CampaignStage.FinalBoss:
                     case CampaignStage.Core: return Track.Boss;
                     case CampaignStage.Ending: return Track.Ending;
-                    case CampaignStage.Base: return nightTime ? Track.Night : duskTime ? Track.Dusk : Track.Day;
-                    default: return Track.Day; // the title cards, loadout, tutorial, day, lull and build phase
+                    case CampaignStage.Base: return nightTime ? Track.Night : duskTime ? Track.Dusk : DayTrack(campaign);
+                    default: return DayTrack(campaign); // the title cards, loadout, tutorial, day, lull and build phase
                 }
             }
             if (campaignOver && (phase == ArenaUiState.Result || current == Track.Ending)) return Track.Ending;

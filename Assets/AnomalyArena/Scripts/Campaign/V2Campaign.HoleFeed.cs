@@ -4,9 +4,9 @@ using UnityEngine;
 namespace AnomalyArena
 {
     /// <summary>
-    /// The black hole is fed before it can be attacked (2026-11-10). After the first-sight cutscene the side quest asks for monsters to
-    /// be lured into the hole. The campaign counts every monster its hole swallows from then on, alive or as a corpse (the cutscene's own
-    /// three are its demonstration and do not count), and shows the count over the hole and in the side quest's line. By day the
+    /// The black hole is fed before it can be attacked (2026-11-10). Once the player has met the hole (seen it by day or in the
+    /// afternoon) the side quest asks for monsters to be lured into it. The campaign counts every monster its hole swallows from then on,
+    /// alive or as a corpse, and shows the count over the hole and in the side quest's line. By day the
     /// morning's monsters can be led there. In the afternoon none are out, so while the hole is being fed and the player is near it, it
     /// calls small packs of grunts that come for the player from behind (from the far side they would walk across the hole and fall in
     /// by themselves); they give nothing, and they leave when the player goes away, when the hole wakes, and at nightfall with the
@@ -70,11 +70,11 @@ namespace AnomalyArena
         }
 
         /// <summary>WorldMap.HoleFed: a hole swallowed a monster or a monster's corpse. The campaign's own hole counts it once the player
-        /// has met it; what fell in before that, and the cutscene's three, are not the player's luring.</summary>
+        /// has met it; what fell in before that is not the player's luring.</summary>
         void OnHoleFed(BlackHole hole)
         {
             var map = questMap;
-            if (!Running || !map || hole != map.CampaignHole || HoleAwake || !holeSeen || map.HoleIntroPlaying || map.TrialActive) return;
+            if (!Running || !map || hole != map.CampaignHole || HoleAwake || !holeSeen || map.TrialActive) return;
             holeFed = Mathf.Min(HoleFeedGoal, holeFed + 1);
             if (holeFed >= HoleFeedGoal) WakeHole(hole);
         }
@@ -124,7 +124,7 @@ namespace AnomalyArena
         {
             ApplyCampaignHolePull(hole);
             if (HoleAwake || !holeOut) { DismissLured(); return; }
-            if (!holeSeen || !p || !p.IsAlive || map.HoleIntroPlaying) return;
+            if (!holeSeen || !p || !p.IsAlive) return;
             // By day the morning's own monsters are there to lure: the packs are the afternoon's.
             if (Stage != CampaignStage.Dusk) { DismissLured(); return; }
             float away = Query.Flat(p.Position - hole.Centre).magnitude;

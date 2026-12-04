@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.Attributes;
@@ -8,8 +9,9 @@ namespace AnomalyArena
 {
     /// <summary>The story mode's black hole is fed (V2Campaign.HoleFeed.cs): until it has swallowed rules.holeFeedGoal monsters a hit
     /// starts no check; then it opens its portal at once, with no damage check (since 2026-11-24, rules.holeCheckAfterFeed off). Its pull is a
-    /// little faster than the player's walk. The afternoon is opened by the campaign's own call for checks, so the test need not play a
-    /// morning, and the hole's first-sight cutscene is ended at once (WorldMap.SkipHoleIntro).</summary>
+    /// little faster than the player's walk. The side quest says nothing until the hole's purple shards are seen in the afternoon, then
+    /// only to follow them; the hole is met when it is first seen, with no cutscene, and its warnings stand in the side quest only near
+    /// it. The afternoon is opened by the campaign's own call for checks, so the tests need not play a morning.</summary>
     [TestFixture]
     public class CampaignHoleFeedTest
     {
@@ -40,19 +42,13 @@ namespace AnomalyArena
             Assume.That(campaign.HoleFeedGoal, Is.GreaterThan(1), "the rules ask for the hole to be fed");
             Assume.That(campaign.rules.holeCheckAfterFeed, Is.False, "the rules open the portal without a damage check");
 
-            // Beside the hole, outside its pull: the first sight plays the cutscene, which the test ends at once.
+            // Beside the hole, outside its pull: the first sight meets it.
             campaign.DebugPlacePlayer(hole.Centre + new Vector3(-(hole.GravityRadius + 7f), 0f, 0f));
-            float sight = Time.realtimeSinceStartup + 20f;
-            while (!campaign.HoleSeen)
-            {
-                if (Time.realtimeSinceStartup > sight) Assert.Fail("the black hole was never met");
-                if (map.HoleIntroPlaying) map.SkipHoleIntro();
-                await Awaitable.NextFrameAsync();
-            }
+            await Until(() => campaign.HoleSeen, 20f, "the black hole is met at first sight");
             await Awaitable.NextFrameAsync();
 
             Assert.That(campaign.HoleAwake, Is.False, "met, the hole is not awake yet");
-            Assert.That(campaign.HoleFed, Is.Zero, "the cutscene's own three do not count");
+            Assert.That(campaign.HoleFed, Is.Zero, "nothing has been lured into it yet");
             Assert.That(hole.pullSpeed, Is.EqualTo(game.player.moveSpeed * campaign.rules.holePullFactor).Within(.01f), "it pulls as fast as the player walks");
             Assert.That(hole.pullSpeed, Is.GreaterThanOrEqualTo(game.player.moveSpeed - .01f).And.LessThan(game.player.moveSpeed * 2f), "no slower than a walk, slower than a sprint");
 
@@ -73,6 +69,66 @@ namespace AnomalyArena
 
             campaign.HoleTarget.ReceiveDamage(new DamageInfo { amount = 5f, dealer = game.player, source = DamageSource.Hit });
             Assert.That(campaign.CheckState, Is.EqualTo(HoleCheckState.Idle), "and no timed check starts");
+        }
+
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(120000)]
+        public async Task SideQuest_ShowsOnceTheShardsAreSeen_TheHoleIsMetWithoutACutscene_AndItsWarningsStandAtTheHole()
+        {
+            await Awaitable.NextFrameAsync();
+            await Until(() => GameManager.Instance && ArenaText.Ready, 12f, "scene and localization");
+            var game = GameManager.Instance;
+            Assume.That(game.TryGetComponent(out V2Campaign campaign) && campaign.isActiveAndEnabled && campaign.rules, Is.True, "the scene has the V2 campaign");
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (!game.CampaignRunning)
+            {
+                if (Time.realtimeSinceStartup > deadline) Assert.Fail($"StartCampaign timed out in {game.RunPhase}");
+                game.ExecuteUiCommand(ArenaUiCommand.StartCampaign, -1);
+                await Awaitable.NextFrameAsync();
+            }
+            await Until(() => campaign.Stage == CampaignStage.Tutorial && game.State == GameState.Playing, 15f, "Day 0's walk begins");
+
+            campaign.DebugBeginAfternoon(1);
+            Assume.That(campaign.Stage, Is.EqualTo(CampaignStage.Dusk), "the afternoon has begun");
+            game.player.ProtectFor(600f);
+            var map = WorldMap.Active;
+            var hole = map ? map.CampaignHole : null;
+            Assume.That(hole, Is.Not.Null, "the campaign's map has its black hole");
+            Assume.That(campaign.HoleShardSpots.Count, Is.GreaterThan(0), "the hole's shards lie on the map");
+
+            // On the side of the base away from the hole, no shard in sight: the side quest says nothing.
+            Vector3 toHole = Query.Flat(hole.Centre - V2Campaign.BaseCentre).normalized;
+            campaign.DebugPlacePlayer(V2Campaign.BaseCentre - toHole * 22f);
+            for (int frame = 0; frame < 30; frame++) await Awaitable.NextFrameAsync();
+            Assert.That(campaign.HoleShardsSeen, Is.False, "no shard has been seen");
+            Assert.That(campaign.SideQuestLine, Is.Null.Or.Empty, "and the side quest says nothing about the hole yet");
+
+            // Among the shards nearest the base: the side quest shows, and only says to follow them.
+            Vector3 shard = campaign.HoleShardSpots.OrderBy(s => Query.Flat(s - V2Campaign.BaseCentre).sqrMagnitude).First();
+            campaign.DebugPlacePlayer(shard);
+            await Until(() => campaign.HoleShardsSeen, 5f, "the shards are seen");
+            string follow = ArenaText.Pair("跟随紫色碎晶。", "Follow the purple shards.");
+            await Until(() => campaign.SideQuestLine == follow, 3f, "the side quest says to follow the shards");
+            Assert.That(campaign.HoleSeen, Is.False, "the hole itself is not met yet");
+
+            // At the hole, a cell outside its pull so its centre is on screen: met at its first sight, with no cutscene and the world
+            // never stopped; its warnings stand in the side quest.
+            campaign.DebugPlacePlayer(hole.Centre - toHole * (hole.GravityRadius + 1f));
+            float sight = Time.realtimeSinceStartup + 20f;
+            while (!campaign.HoleSeen)
+            {
+                if (Time.realtimeSinceStartup > sight) Assert.Fail("the black hole was never met");
+                Assert.That(game.RunPhase, Is.Not.EqualTo(ArenaUiState.Cutscene), "no cutscene plays at the hole's first sight");
+                Assert.That(Time.timeScale, Is.GreaterThan(0f), "the world never stops for it");
+                await Awaitable.NextFrameAsync();
+            }
+            Assert.That(campaign.HoleFed, Is.Zero, "nothing is fed to the hole for the player");
+            await Until(() => campaign.SideQuestLine != null && campaign.SideQuestLine.Contains("<color="), 3f, "near the hole its warning stands in the side quest");
+            Assert.That(campaign.SideQuestLine, Does.Contain(campaign.HoleFeedGoal.ToString()), "under the feeding line");
+
+            // Away from the hole: the feeding line without the warning.
+            campaign.DebugPlacePlayer(campaign.DoorPoint);
+            await Until(() => campaign.SideQuestLine != null && !campaign.SideQuestLine.Contains("<color="), 3f, "away from the hole its warning goes");
+            Assert.That(campaign.SideQuestLine, Does.Contain(campaign.HoleFeedGoal.ToString()), "the feeding line stays");
         }
 
         static async Task Until(Func<bool> completed, float timeout, string operation)

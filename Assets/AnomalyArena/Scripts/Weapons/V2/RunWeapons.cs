@@ -584,10 +584,10 @@ namespace AnomalyArena
             }
             else if(w.form==WeaponForm.Rifle)
             {
-                // Backfire: the round leaves from your back. Tame (document 5.8) keeps that: each round's recoil pushes
-                // you along the aim, and while an enemy is close in front the 1st, 3rd... round of a clip goes for it instead.
+                // Backfire: the round leaves from your back. Tame keeps that, and while an enemy is close in front the 1st, 3rd...
+                // round of a clip goes for it instead; no round pushes you.
                 Vector3 dir=-aim;
-                if(w.Has(UpgradeAxis.Tame)){var front=(ClipSize(w.form,w.variant)-w.rounds)%2==0?FrontGuardTarget():null;if(front)dir=Query.Flat(front.Position-player.Position).normalized;player.Push(aim,upgrades.reverseTameRecoil);}
+                if(w.Has(UpgradeAxis.Tame)){var front=(ClipSize(w.form,w.variant)-w.rounds)%2==0?FrontGuardTarget():null;if(front)dir=Query.Flat(front.Position-player.Position).normalized;}
                 Bolt(w,dir,damage,0,range,30,false,1);
                 SpendRound(w,.6f);
             }
@@ -905,8 +905,8 @@ namespace AnomalyArena
                 (WeaponForm.Rifle,0,false)=>ArenaText.Pair($"蓄力时你不再减速，被敌人攻击时反而少受 {P(1f-u.chargeTameDamageTaken)}% 的伤害；准星线上的非 Boss 敌人移速降低 {P(1f-u.chargeLineSlowFactor)}%。",
                     $"Charging no longer slows you, and enemy attacks hit you for {P(1f-u.chargeTameDamageTaken)}% less instead of more; non-boss enemies on your aim line move {P(1f-u.chargeLineSlowFactor)}% slower."),
                 (WeaponForm.Rifle,1,true)=>ArenaText.Pair($"子弹第一次弹墙时分裂成 2 颗，各 {P(u.reverseSplitShare)}% 伤害。",$"On its first wall bounce a round splits in two, each at {P(u.reverseSplitShare)}% damage."),
-                (WeaponForm.Rifle,1,false)=>ArenaText.Pair($"仍从背后射击，每发后坐把你往准星方向推 {u.reverseTameRecoil:0.#} 格；身前 {u.reverseGuardRange:0.#} 格内有敌人时，隔一发改为向前打它。",
-                    $"Rounds still leave from your back, and each one's recoil pushes you {u.reverseTameRecoil:0.#} cells along your aim; while an enemy is within {u.reverseGuardRange:0.#} cells in front, every other round flies forward at it."),
+                (WeaponForm.Rifle,1,false)=>ArenaText.Pair($"仍从背后射击；身前 {u.reverseGuardRange:0.#} 格内有敌人时，隔一发改为向前打它。",
+                    $"Rounds still leave from your back; while an enemy is within {u.reverseGuardRange:0.#} cells in front, every other round flies forward at it."),
                 (WeaponForm.Knife,0,true)=>ArenaText.Pair($"飞刃回到出手点时旋斩，{u.knifeSpinRadius:0.#} 格内这次回程没砍到的敌人各受 {P(u.knifeSpinShare)}% 伤害。",$"When the blade comes home it spins: enemies within {u.knifeSpinRadius:0.#} cells that this return did not cut take {P(u.knifeSpinShare)}% damage."),
                 (WeaponForm.Knife,0,false)=>ArenaText.Pair($"折返的飞刃不再伤你；从你身上扫过算接住：冷却缩短 {P(1f-u.knifeCatchCooldownShare)}%，下一刀多弹 {u.knifeCatchTargets} 个敌人、飞行速度 +{P(u.knifeCatchSpeed-1f)}%。",
                     $"The returning blade no longer cuts you; sweeping through you is a catch: {P(1f-u.knifeCatchCooldownShare)}% shorter cooldown, and the next throw bounces to {u.knifeCatchTargets} more enemies and flies {P(u.knifeCatchSpeed-1f)}% faster."),

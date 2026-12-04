@@ -135,7 +135,6 @@ namespace AnomalyArena.EditorTools
             while (gm.RunPhase != ArenaUiState.WaveActive)
             {
                 if (Time.realtimeSinceStartup > deadline) throw new Exception("the first wave never started, phase " + gm.RunPhase);
-                if (gm.RunPhase == ArenaUiState.Cutscene) world.SkipHoleIntro();
                 await Frame();
             }
             await Seconds(1.5f);

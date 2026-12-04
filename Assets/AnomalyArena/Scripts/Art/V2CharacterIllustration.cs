@@ -60,7 +60,7 @@ namespace AnomalyArena
             var gm = GameManager.Instance;
             var camera = gm ? gm.cam : null;
             float speed = motion ? Query.Flat(motion.linearVelocity).magnitude : 0f;
-            float dt = gm ? body.Team == Team.Player ? gm.PlayerDeltaTime : gm.WorldDeltaTime : Time.deltaTime;
+            float dt = gm ? body is PlayerController ? gm.PlayerDeltaTime : gm.WorldDeltaTime : Time.deltaTime;
             if (body.IsAlive && body.State == CharacterState.Normal && !body.ActionsBlocked)
                 walkPhase += speed * dt * walkCyclesPerMetre * Mathf.PI * 2f;
             float moving = Mathf.Clamp01(speed / Mathf.Max(.1f, body.moveSpeed));
@@ -76,6 +76,7 @@ namespace AnomalyArena
             var status = ElementStatus.For(body);
             Color tint = enemy && enemy.definition && enemy.definition.kind == EnemyKind.Hollow ? V2Hud.ElementColors[6] : Color.white;
             if (status && status.Frozen) tint = V2Hud.ElementColors[2];
+            if (enemy && enemy.MindControlled) tint = new Color(.84f, .62f, 1f); // Tinfoil Hat holds it (Enemy.MindControl.cs)
             if (enemy && enemy.WindupTinted) tint = new Color(1f, .87f, .45f);
             if (enemy && enemy.Cloaked)
             {

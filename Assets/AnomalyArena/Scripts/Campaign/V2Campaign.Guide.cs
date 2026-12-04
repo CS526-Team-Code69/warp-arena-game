@@ -15,6 +15,8 @@ namespace AnomalyArena
     /// story scenes, and holds where it is while the game is paused, like the other sounds. The shards are decoration
     /// only: one static mesh with one material (a single draw call), no collider, never on walls, quicksand or inside the hole's pull.
     /// They are built with the campaign's map (SetupCampaignMap) and destroyed with it (RestoreClassicMap); a classic run never has them.
+    /// The first time the player sees the shards in the afternoon (one on screen within ShardSightReach cells), the side quest shows
+    /// (V2Campaign.Hole.cs HoleQuestLine): until then it says nothing about the hole.
     /// </summary>
     public sealed partial class V2Campaign
     {
@@ -39,8 +41,9 @@ namespace AnomalyArena
 
         // Sealed void ore on the same line: a few pieces of the void alloy's ore (larger than the shards, glowing violet), from
         // PathOreStart cells out to PathOreEndGap cells short of the hole's centre, about PathOreGap cells apart and up to PathOreSide
-        // cells to either side. They cannot be mined until the Nash Prophet is beaten; standing within PathOreNear cells of one says what
-        // opens them, at most once every SealedOreRepeat seconds. The line's spots come from the map's seed. Away from the line each
+        // cells to either side. They cannot be mined until the Nash Prophet is beaten; standing within PathOreNear cells of one says that
+        // the player does not know how to mine it yet, at most once every SealedOreRepeat seconds. The line's spots come from the map's
+        // seed. Away from the line each
         // afternoon lays rules.voidOreNodes more sealed pieces at random across the map, like the day's ore (PlaceSealedMapOre, from
         // AfternoonVoidOre). Once the Prophet is beaten every sealed piece goes, and each afternoon's void alloy lies across the map
         // instead (V2Campaign.Void.cs).
@@ -50,6 +53,12 @@ namespace AnomalyArena
 
         Transform holeGuide, pathOre;
         readonly List<Vector3> sealedOre = new();
+        // Where each shard lies (BuildShardMesh), for the sight that shows the side quest (TickShardSight); when that sight is next
+        // looked for (unscaled seconds). A shard on screen within ShardSightReach cells of the player counts as seen; the sight is
+        // looked for every ShardSightSeconds.
+        readonly List<Vector3> shardSpots = new();
+        float shardSightAt;
+        const float ShardSightReach = 12f, ShardSightSeconds = .25f;
         // Today's sealed void ore across the map, and the object that holds its pieces (outside the hole's guide).
         readonly List<Vector3> sealedMapOre = new();
         Transform mapOre;
@@ -72,6 +81,8 @@ namespace AnomalyArena
         public bool SealedOreShown => pathOre && pathOre.gameObject.activeSelf;
         /// <summary>For automated checks: where today's sealed void ore across the map lies (empty once the Prophet is beaten).</summary>
         public IReadOnlyList<Vector3> SealedMapOre => sealedMapOre;
+        /// <summary>For automated checks: where the black hole's shards lie (empty once the hole is gone).</summary>
+        public IReadOnlyList<Vector3> HoleShardSpots => shardSpots;
 
         /// <summary>SetupCampaignMap, once the campaign's map and its black hole are in place: the shards (hidden until the hole shows)
         /// and the hum's source (silent).</summary>
@@ -115,6 +126,7 @@ namespace AnomalyArena
             if (guideMaterial) Destroy(guideMaterial);
             holeGuide = null; pathOre = null; guideShards = null; guideMesh = null; guideMaterial = null; holeHum = null;
             sealedOre.Clear();
+            shardSpots.Clear();
             ClearSealedMapOre();
             humLevel = 0f; humPaused = false; shardCount = 0;
         }
@@ -140,6 +152,7 @@ namespace AnomalyArena
             if (guideShards && guideShards.activeSelf != shown) guideShards.SetActive(shown);
             if (pathOre && pathOre.gameObject.activeSelf != shown) pathOre.gameObject.SetActive(shown);
             TickSealedOreHint(shown);
+            TickShardSight(shown);
             if (shown && guideMaterial) guideMaterial.SetFloat("_Intensity", guideGlow * (1f + ShardBreath * Mathf.Sin(Time.time * ShardBreathSpeed)));
             TickHoleHum(map, hole, shown);
         }
@@ -190,6 +203,7 @@ namespace AnomalyArena
             if (distance < LineStart + ring) return null;
             Vector3 dir = toHole / distance, side = new(-dir.z, 0f, dir.x);
             var rng = new System.Random(MapSeed * 31 + 7);
+            shardSpots.Clear();
             var vertices = new List<Vector3>();
             var colours = new List<Color>();
             var triangles = new List<int>();
@@ -201,6 +215,7 @@ namespace AnomalyArena
                     Vector3 at = BaseCentre + dir * along + side * Mathf.Clamp(Gaussian(rng) * LineSpread, -LineHalfWidth, LineHalfWidth);
                     if (!ShardSpotOk(map, at)) continue;
                     AddShard(vertices, colours, triangles, rng, at, along / distance);
+                    shardSpots.Add(at);
                     break;
                 }
             for (int i = 0; i < FieldShards; i++)
@@ -211,6 +226,7 @@ namespace AnomalyArena
                     Vector3 at = centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
                     if (!ShardSpotOk(map, at)) continue;
                     AddShard(vertices, colours, triangles, rng, at, 1f - .3f * (r - ring) / Mathf.Max(1f, FieldReach - ring));
+                    shardSpots.Add(at);
                     break;
                 }
             // The lead-in: an even row over the line's first cells. It is laid last, so the shards above lie where they always did
@@ -223,6 +239,7 @@ namespace AnomalyArena
                     Vector3 at = BaseCentre + dir * along + side * Mathf.Clamp(Gaussian(rng) * LineSpread * .6f, -LineHalfWidth, LineHalfWidth);
                     if (!ShardSpotOk(map, at)) continue;
                     AddShard(vertices, colours, triangles, rng, at, Mathf.Max(.45f, along / distance));
+                    shardSpots.Add(at);
                     break;
                 }
             if (vertices.Count == 0) return null;
@@ -390,9 +407,9 @@ namespace AnomalyArena
             sealedMapOre.Clear();
         }
 
-        /// <summary>By day and in the afternoon, standing by a piece of sealed void ore says what it is and what opens it, at most once every
-        /// SealedOreRepeat seconds: a piece on the hole's line (while the line shows) also says to follow the pieces to the hole, a piece
-        /// elsewhere on the map only that it cannot be mined yet. Nothing once the Prophet is beaten (void alloy is mined from then on).</summary>
+        /// <summary>By day and in the afternoon, standing by a piece of sealed void ore (on the hole's line while it shows, or elsewhere on
+        /// the map) says what it is and that the player does not know how to mine it yet, at most once every SealedOreRepeat seconds. It
+        /// says nothing of what opens it or where. Nothing once the Prophet is beaten (void alloy is mined from then on).</summary>
         void TickSealedOreHint(bool lineShown)
         {
             if (prophetBeaten || sealedOre.Count == 0 && sealedMapOre.Count == 0 || !ui || !gm || !gm.player) return;
@@ -404,16 +421,34 @@ namespace AnomalyArena
                 {
                     if (Query.Flat(pp - at).sqrMagnitude > PathOreNear * PathOreNear) continue;
                     sealedOreSaidAt = Time.unscaledTime;
-                    ui.Flash(ArenaText.Pair("虚空封住的矿石：只有虚空之力才能开采。顺着它们走就能找到黑洞，虚空之力在黑洞的另一边。",
-                        "Ore sealed by the void: only the void's power can mine it. Follow it to the black hole; that power lies beyond."), 5f);
+                    ui.Flash(SealedOreWords, 4f);
                     return;
                 }
             foreach (var at in sealedMapOre)
             {
                 if (Query.Flat(pp - at).sqrMagnitude > PathOreNear * PathOreNear) continue;
                 sealedOreSaidAt = Time.unscaledTime;
-                ui.Flash(ArenaText.Pair("虚空合金矿：现在还没法开采，要先获得虚空之力。虚空之力在黑洞的另一边。",
-                    "Void alloy ore: you cannot mine it yet. You need the void's power first, and it lies beyond the black hole."), 5f);
+                ui.Flash(SealedOreWords, 4f);
+                return;
+            }
+        }
+
+        /// <summary>What a piece of sealed void ore says.</summary>
+        static string SealedOreWords => ArenaText.Pair("虚空合金矿：现在还不知道怎么开采它。", "Void alloy ore: you don't know how to mine it yet.");
+
+        /// <summary>In the afternoon (and the lull), in play, until the hole is met: the first time a shard lies on screen within
+        /// ShardSightReach cells of the player, the shards count as seen and the side quest shows (HoleQuestLine).</summary>
+        void TickShardSight(bool shown)
+        {
+            if (holeShardsSeen || holeSeen || !shown || shardSpots.Count == 0 || !gm || !gm.player) return;
+            if (Stage is not (CampaignStage.Lull or CampaignStage.Dusk) || !InPlay) return;
+            if (Time.unscaledTime < shardSightAt) return;
+            shardSightAt = Time.unscaledTime + ShardSightSeconds;
+            Vector3 pp = Query.Flat(gm.player.Position);
+            foreach (var at in shardSpots)
+            {
+                if (Query.Flat(at - pp).sqrMagnitude > ShardSightReach * ShardSightReach || !OnScreen(at)) continue;
+                holeShardsSeen = true;
                 return;
             }
         }

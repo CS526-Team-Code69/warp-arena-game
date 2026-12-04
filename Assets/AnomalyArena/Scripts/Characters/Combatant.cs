@@ -14,10 +14,10 @@ namespace AnomalyArena
         readonly System.Collections.Generic.Dictionary<object, float> movementModifiers = new();
         float stunTimer;
         int wallSlams;
-        public bool ActionsBlocked => stunTimer > 0 || elementStatus && elementStatus.BlocksActions || GM&&Team==Team.Player&&GM.skills&&GM.skills.ActionLocked;
+        public bool ActionsBlocked => stunTimer > 0 || elementStatus && elementStatus.BlocksActions || GM&&this is PlayerController&&GM.skills&&GM.skills.ActionLocked;
         public float ExternalMoveMultiplier
         {
-            get { float multiplier = Team==Team.Enemy?SkillLoadout.EnemySlowMultiplier(this):1f; foreach (var value in movementModifiers.Values) multiplier *= value; return multiplier; }
+            get { float multiplier = (this is not PlayerController)?SkillLoadout.EnemySlowMultiplier(this):1f; foreach (var value in movementModifiers.Values) multiplier *= value; return multiplier; }
         }
         public void AddMovementModifier(object source, float multiplier) => movementModifiers[source] = multiplier;
         public void RemoveMovementModifier(object source) => movementModifiers.Remove(source);
@@ -257,9 +257,9 @@ namespace AnomalyArena
         void PlayHitFeedback(float amount, Vector3 dir, HitKind kind, bool crit = false, HitFeel feel = HitFeel.Auto, Combatant attacker = null)
         {
             var fb = GM.feedback;
-            float heavyAt = fb.heavyDamage * (Team == Team.Enemy ? ElementCombat.WaveScale : 1f);
+            float heavyAt = fb.heavyDamage * ((this is not PlayerController) ? ElementCombat.WaveScale : 1f);
             bool heavy = crit || amount >= heavyAt || kind == HitKind.Slam || kind == HitKind.Blast;
-            bool isPlayer = Team == Team.Player;
+            bool isPlayer = this is PlayerController;
             flashTimer = fb.flashTime;
             squashTimer = SquashTime;
             LastHitDirection=Query.Flat(dir).sqrMagnitude>.0001f?Query.Flat(dir).normalized:Vector3.forward;
@@ -444,9 +444,9 @@ namespace AnomalyArena
 
         protected virtual void FixedUpdate()
         {
-            float dt = GM && Team == Team.Enemy ? GM.WorldFixedDeltaTime : Time.fixedDeltaTime;
+            float dt = GM && (this is not PlayerController) ? GM.WorldFixedDeltaTime : Time.fixedDeltaTime;
             if(GM&&!GM.CanPlayerMove){if(!rb.isKinematic)rb.linearVelocity=Vector3.zero;slideVel=Vector3.zero;return;}
-            if(GM&&Team==Team.Player&&GM.skills&&GM.skills.MovementLocked&&IsAlive){if(!rb.isKinematic)rb.linearVelocity=Vector3.zero;slideVel=Vector3.zero;return;}
+            if(GM&&this is PlayerController&&GM.skills&&GM.skills.MovementLocked&&IsAlive){if(!rb.isKinematic)rb.linearVelocity=Vector3.zero;slideVel=Vector3.zero;return;}
             stunTimer=Mathf.Max(0,stunTimer-dt);
             if (protectTimer > 0f) protectTimer -= dt;
 
@@ -472,7 +472,7 @@ namespace AnomalyArena
                     else
                     {
                         // Chill and paralysis slow both the walk and the attack timers of this enemy only.
-                        float rate=Team==Team.Enemy&&elementStatus?elementStatus.SpeedMultiplier:1f;
+                        float rate=this is not PlayerController&&elementStatus?elementStatus.SpeedMultiplier:1f;
                         bool slips=SlipsOnIce;
                         TickNormal(dt*rate);
                         float move=ExternalMoveMultiplier*rate;
@@ -489,7 +489,7 @@ namespace AnomalyArena
                     break;
             }
 
-            if(GM&&Team==Team.Enemy&&!rb.isKinematic&&State is CharacterState.Normal or CharacterState.Knocked or CharacterState.Thrown)
+            if(GM&&this is not PlayerController&&!rb.isKinematic&&State is CharacterState.Normal or CharacterState.Knocked or CharacterState.Thrown)
                 rb.linearVelocity=new Vector3(rb.linearVelocity.x*GM.WorldTimeScale,rb.linearVelocity.y,rb.linearVelocity.z*GM.WorldTimeScale);
 
             if (IsAlive && State != CharacterState.Dashing && State != CharacterState.Hooked)
@@ -543,9 +543,9 @@ namespace AnomalyArena
         {
             if (!IsAlive || Immovable || State == CharacterState.Hooked || State == CharacterState.Dashing) return;
             // The Singularity's invincibility: nothing knocks the player back meanwhile, not even their own blast.
-            if (Team == Team.Player && GM && GM.skills && GM.skills.SingularityActive) return;
+            if (this is PlayerController && GM && GM.skills && GM.skills.SingularityActive) return;
             // Chain Blade Tame (document 5.8): unstoppable during the two-way pull, so nothing knocks the player off it.
-            if (Team == Team.Player && GM && GM.runWeapons && GM.runWeapons.ReelGuarded) return;
+            if (this is PlayerController && GM && GM.runWeapons && GM.runWeapons.ReelGuarded) return;
             dir = Query.Flat(dir);
             if (dir.sqrMagnitude < 1e-6f || distance <= 0f) return;
             dir.Normalize();
@@ -674,7 +674,7 @@ namespace AnomalyArena
                 rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
                 if (damage) TakeWallDamage(-to.normalized, by, byWeapon);
                 if(IsAlive&&damage&&++wallSlams<3&&rebound.magnitude>.3f)
-                {knockVel=rebound;knockKind=KnockKind.Hit;knockBy=by;knockWeapon=byWeapon;SetState(CharacterState.Knocked);rb.linearVelocity=rebound*(Team==Team.Enemy?GM.WorldTimeScale:1);}
+                {knockVel=rebound;knockKind=KnockKind.Hit;knockBy=by;knockWeapon=byWeapon;SetState(CharacterState.Knocked);rb.linearVelocity=rebound*((this is not PlayerController)?GM.WorldTimeScale:1);}
                 return;
             }
         }
@@ -689,7 +689,7 @@ namespace AnomalyArena
             // A monster's slam takes a share of its own max HP (GameManager.Rules.WallSlamShare), so it weighs the same on every wave
             // and every story day; the impact stat raises it by the share it adds to wallDamage. A boss keeps the fixed slam grown with
             // the wave's HP.
-            if(Team==Team.Enemy)
+            if(this is not PlayerController)
             {
                 float impact=GM.progression?GM.progression.Stats.impact:0f;
                 damage=this is Enemy{IsBoss:false} monster
@@ -705,7 +705,7 @@ namespace AnomalyArena
 
         /// <summary>Void Walk and the Singularity: the player takes no damage of any kind (attacks, burn, poison, wall)
         /// and is not killed outright; no hit lands, so nor does the knockback, stun or element stack it would carry.</summary>
-        bool SkillInvincible => Team == Team.Player && GM && GM.skills && GM.skills.Invincible;
+        bool SkillInvincible => this is PlayerController && GM && GM.skills && GM.skills.Invincible;
 
         public virtual bool ReceiveDamage(DamageInfo info)
         {
@@ -715,25 +715,25 @@ namespace AnomalyArena
             bool selfHit = info.dealer != null && info.dealer.Owner == this;
             // Rule R6, Q105: a starting form's backfire takes the starting-form damage factor like its hits (Strike 10 -> 5,
             // knife return 6.1 -> about 3); every other weapon's backfire stays its fixed base value.
-            if (selfHit && info.weapon != null && Team == Team.Player && GM && GM.runWeapons) info.amount *= GM.runWeapons.StartingFormDamageFactor(info.weapon.form);
+            if (selfHit && info.weapon != null && this is PlayerController && GM && GM.runWeapons) info.amount *= GM.runWeapons.StartingFormDamageFactor(info.weapon.form);
             // Design document 4.5: a human missile in flight is immune to knockback only (Knockback skips Dashing); attacks still hurt it.
             if (info.isAttack && Protected && !selfHit) return false;
             // Drain: the same attacks hit protection covers may be taken whole by the player's Energy Shield.
-            if (info.isAttack && !selfHit && Team == Team.Player && GM && GM.runWeapons && GM.runWeapons.EnergyShieldBlocks()) return false;
+            if (info.isAttack && !selfHit && this is PlayerController && GM && GM.runWeapons && GM.runWeapons.EnergyShieldBlocks()) return false;
             float beforeHp=Hp,beforeShield=elementStatus?elementStatus.Shield:0;
             // The player's damage to a monster: the weapons' scale on weapon hits (RunWeapons.WeaponDamageScale) and the enemy lab's
             // scale on everything (PlayerOutput), both before the burn share, the crit and this body's own modifiers.
-            if(Team==Team.Enemy&&!selfHit&&info.dealer?.Owner is Combatant{Team:Team.Player})
+            if(this is not PlayerController&&!selfHit&&info.dealer?.Owner is PlayerController)
                 info.amount*=(info.weapon!=null&&GM&&GM.runWeapons?GM.runWeapons.WeaponDamageScale:1f)*PlayerOutput.Scale;
             // The player's own weapons, and the wall slams their knocks start, hurt the player at RunWeapons.SelfDamageScale; a slam an
             // enemy's knock started (or one whose start is not known) takes RunWeapons.EnemySlamScale.
-            if(Team==Team.Player&&(selfHit||info.source==DamageSource.Wall)&&GM&&GM.runWeapons)
+            if(this is PlayerController&&(selfHit||info.source==DamageSource.Wall)&&GM&&GM.runWeapons)
                 info.amount*=selfHit||info.By==this?GM.runWeapons.SelfDamageScale:GM.runWeapons.EnemySlamScale;
             bool crit=false;
             // A Fire hit's burn follows the hit as dealt, before a crit and this body's own modifiers.
             float baseDamage=info.amount;
             var runStats=GM&&GM.progression?GM.progression.Stats:null;
-            if(runStats!=null&&info.isAttack&&Team==Team.Enemy&&info.source==DamageSource.Hit&&info.dealer?.Owner is Combatant{Team:Team.Player}
+            if(runStats!=null&&info.isAttack&&this is not PlayerController&&info.source==DamageSource.Hit&&info.dealer?.Owner is PlayerController
                &&runStats.critChance>0f&&UnityEngine.Random.value<runStats.critChance)
             {crit=true;info.amount*=runStats.CritMultiplier;}
             LastHitCritical=crit;
@@ -741,11 +741,11 @@ namespace AnomalyArena
             float share=elementStatus?elementStatus.DamageFactor(info.element,info.dealer?.Owner):1f;
             float raw=info.amount*ElementCombat.DirectDamageFactor(this,info.element)*share;
             if(info.isAttack)raw*=ControlVulnerability(info);
-            if(runStats!=null&&Team==Team.Player)raw*=runStats.DamageTakenMultiplier;
+            if(runStats!=null&&this is PlayerController)raw*=runStats.DamageTakenMultiplier;
             // Charged Shot: an enemy attack landing while you charge hurts more, or less once tamed (ticks and walls do not).
-            if(info.isAttack&&!selfHit&&Team==Team.Player&&info.dealer?.Owner is Enemy&&GM&&GM.runWeapons)raw*=GM.runWeapons.ChargeDamageTakenMultiplier;
+            if(info.isAttack&&!selfHit&&this is PlayerController&&info.dealer?.Owner is Enemy&&GM&&GM.runWeapons)raw*=GM.runWeapons.ChargeDamageTakenMultiplier;
             // Blizzard Tame: standing in your own snow cuts the damage you take.
-            if(Team==Team.Player&&GM&&GM.runWeapons)raw*=GM.runWeapons.PlayerDamageTakenFactor;
+            if(this is PlayerController&&GM&&GM.runWeapons)raw*=GM.runWeapons.PlayerDamageTakenFactor;
             // The final rule floors accepted attacks and positive ticks before Shield; a zero non-attack tick, and a hit the body is
             // wholly immune to, stay zero.
             if(share>0f&&(info.isAttack||raw>0f))raw=Mathf.Max(1f,raw);
@@ -762,7 +762,7 @@ namespace AnomalyArena
             float shieldDamage=Mathf.Max(0f,beforeShield-(elementStatus?elementStatus.Shield:0));
             float actualDamage=hpDamage+shieldDamage;
             if(actualDamage>0f){LastDamagedBy=info.By;LastDamageSource=info.source;LastDamageWeapon=info.weapon??(info.source==DamageSource.Wall?slamWeapon:null);DamageTaken?.Invoke(info,actualDamage);}
-            if(actualDamage>0f&&Team==Team.Enemy&&!selfHit&&info.dealer?.Owner is Combatant{Team:Team.Player})PlayerOutput.Record(actualDamage);
+            if(actualDamage>0f&&this is not PlayerController&&!selfHit&&info.dealer?.Owner is PlayerController)PlayerOutput.Record(actualDamage);
             if(!tick&&actualDamage>0f)
             {
                 PlayHitFeedback(hpDamage,info.knockDir,info.kind,crit,info.feel,info.dealer?.Owner);
@@ -779,17 +779,17 @@ namespace AnomalyArena
                 Die(DeathCause.HpDepleted);
             }
             // Only bosses, the Stomper and the Rammer push the player; any other enemy's hit is feedback only (no push, no stun).
-            else if (info.knockDistance > 0f && !(Team == Team.Player && info.dealer?.Owner is Enemy { PushesPlayer: false }))
+            else if (info.knockDistance > 0f && !(this is PlayerController && info.dealer?.Owner is Enemy { PushesPlayer: false }))
             {
                 float distance = info.knockDistance;
                 // In the void trial a boss never pushes the player into an open hole; the platform edge no longer stops it.
                 // The player's own recoil does not come through here.
-                if (Team == Team.Player && info.dealer?.Owner is Enemy { IsBoss: true } && WorldMap.Active && WorldMap.Active.TrialActive)
+                if (this is PlayerController && info.dealer?.Owner is Enemy { IsBoss: true } && WorldMap.Active && WorldMap.Active.TrialActive)
                     distance = WorldMap.Active.LimitBossKnockback(Position, info.knockDir, distance * knockbackScale) / Mathf.Max(.0001f, knockbackScale);
                 if (distance > 0f) Knockback(info.knockDir, distance, KnockKind.Hit, info.dealer?.Owner, info.weapon);
             }
             // Self-hits add no stacks, no Light/Earth/Void payoff and no lifesteal.
-            if(!tick&&!selfHit&&info.source==DamageSource.Hit&&info.dealer?.Owner is Combatant { Team: Team.Player } source)
+            if(!tick&&!selfHit&&info.source==DamageSource.Hit&&info.dealer?.Owner is PlayerController source)
                 ElementCombat.ApplyHit(this,info.element,actualDamage,source,info.builtInElement,info.noLightningJump,info.continuousSource,baseDamage,info.weapon);
             if (floored && IsAlive) OnHpFloorReached();
             return true;
@@ -803,7 +803,7 @@ namespace AnomalyArena
         {
             if (!elementStatus || !elementStatus.Rules) return 1f;
             float multiplier = elementStatus.Frozen ? Mathf.Max(1f, elementStatus.Rules.frozenDamageTaken) : 1f;
-            if (Team == Team.Enemy && info.dealer?.Owner is Combatant { Team: Team.Player }) multiplier *= elementStatus.LightningDamageTaken;
+            if (this is not PlayerController && info.dealer?.Owner is PlayerController) multiplier *= elementStatus.LightningDamageTaken;
             return multiplier;
         }
 
@@ -829,8 +829,8 @@ namespace AnomalyArena
             Hp = Mathf.Max(0f, Hp);
             DeathCause = cause;
             SetState(CharacterState.Dead);
-            if(GM&&Team==Team.Player)V3WorldAudio.Instance?.OnPlayerDeath(this);
-            if(GM&&Team==Team.Enemy)SkillLoadout.NotifyEnemyDied(this);
+            if(GM&&this is PlayerController)V3WorldAudio.Instance?.OnPlayerDeath(this);
+            if(GM&&this is not PlayerController)SkillLoadout.NotifyEnemyDied(this);
             OnDied();
             ReportEliminated();
         }
@@ -846,7 +846,7 @@ namespace AnomalyArena
                 ? Vector3.zero
                 : Query.Flat(rb.linearVelocity);
             SetState(CharacterState.Falling);
-            if(GM&&Team==Team.Player)V3WorldAudio.Instance?.OnPlayerDeath(this);
+            if(GM&&this is PlayerController)V3WorldAudio.Instance?.OnPlayerDeath(this);
             rb.linearVelocity = v + outward * 3f;
             OnFell();
             ReportEliminated();

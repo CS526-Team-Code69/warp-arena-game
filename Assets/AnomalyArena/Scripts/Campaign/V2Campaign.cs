@@ -662,19 +662,6 @@ namespace AnomalyArena
             return best;
         }
 
-        /// <summary>The lamps' HP left in all (it falls while shadows eat a lamp), and where the weakest one stands.</summary>
-        internal float LampHpTotal(out Vector3 weakest)
-        {
-            float total = 0f, low = float.MaxValue;
-            weakest = BaseCentre;
-            foreach (var lamp in lamps)
-            {
-                total += lamp.hp;
-                if (lamp.hp < low) { low = lamp.hp; weakest = lamp.position; }
-            }
-            return total;
-        }
-
         /// <summary>E is held on a node: where it stands.</summary>
         internal bool MiningAt(out Vector3 at)
         {

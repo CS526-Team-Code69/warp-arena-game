@@ -100,7 +100,6 @@ namespace AnomalyArena
             if (gm.RunPhase == ArenaUiState.Title) gm.ExecuteUiCommand(ArenaUiCommand.Start);
             else if (gm.RunPhase == ArenaUiState.SupplyDrop) gm.ExecuteUiCommand(ArenaUiCommand.OpenSupply);
             else if (gm.RunPhase == ArenaUiState.WeaponIntro) gm.ExecuteUiCommand(ArenaUiCommand.DismissWeaponIntro);
-            else if (gm.RunPhase == ArenaUiState.Cutscene && WorldMap.Active) WorldMap.Active.SkipHoleIntro();
             if (gm.player)
             {
                 gm.player.Invulnerable = invulnerable;

@@ -37,9 +37,7 @@ namespace AnomalyArena
             Assume.That(V5HudKit.On, Is.True, "the whole game's pages (the English Alpha shows no such banner)");
             var (game, targets) = await V3CombatSmokeTest.StartSandbox();
             var world = WorldMap.Active;
-            if (world.HoleIntroPlaying) world.SkipHoleIntro();
-            // A hole with a feed already counted never plays its first-sight cutscene; a feed counted here, not through the world's swallowing,
-            // brings no banner.
+            // A feed counted here, not through the world's swallowing, brings no banner.
             foreach (var each in world.holes)
                 if (each && each.Phase == HolePhase.Active && each.Feeds == 0) each.Feed(1, game.waves.WaveIndex + 1);
             var hole = world.holes.FirstOrDefault(h => h && h.Phase == HolePhase.Active && h.Feeds < h.feedsToOpen - 2);

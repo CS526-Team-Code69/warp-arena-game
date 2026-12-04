@@ -4,8 +4,7 @@ using UnityEngine;
 namespace AnomalyArena
 {
     /// <summary>The night's shadow rules (V2 doc section 5): how many shadows a region holds, how fast a hunting shadow is against the
-    /// player's walk, when the shadows at a lamp are a crowd that goes into its light, and how light burns a shadow away. The numbers are
-    /// the rules' defaults.</summary>
+    /// player's walk, and how light burns a shadow away. The numbers are the rules' defaults.</summary>
     [TestFixture]
     public class NightShadowRulesTest
     {
@@ -30,10 +29,6 @@ namespace AnomalyArena
             Assert.That(rules.AmbientShadows(1), Is.EqualTo(1), "the first day has the base number");
             Assert.That(rules.AmbientShadows(5), Is.EqualTo(3), "four days later it has grown by two");
         }
-
-        [Test]
-        public void AmbientShadows_OfThreeNeighbouringRegions_AreNoCrowd() =>
-            Assert.That(rules.Crowd(rules.AmbientShadows(7) * 3), Is.False, "a lamp where nothing was killed holds on the last day too");
 
         [TestCase(0, ExpectedResult = 0, TestName = "No kills raise no shadow")]
         [TestCase(3, ExpectedResult = 0, TestName = "Three kills are not yet one shadow")]
@@ -69,11 +64,6 @@ namespace AnomalyArena
             Assert.That(rules.ShadowChaseSpeed(6f), Is.LessThanOrEqualTo(6f), "a share above 1 set by hand still cannot outrun the walk");
         }
 
-        [TestCase(4, ExpectedResult = false, TestName = "Four shadows at a lamp wait at its edge")]
-        [TestCase(5, ExpectedResult = true, TestName = "Five are a crowd and go in")]
-        [TestCase(9, ExpectedResult = true, TestName = "Nine are a crowd")]
-        public bool Crowd_EnoughShadowsAtOneLamp_GoIntoItsLight(int shadows) => rules.Crowd(shadows);
-
         [Test]
         public void Lights_TheBasesLightIsWiderThanALamps_AndReachesPastTheBaseWalls()
         {
@@ -83,7 +73,7 @@ namespace AnomalyArena
 
         [Test]
         public void ShadowSense_ReachesPastEveryLight_SoShadowsComeToItsEdge() =>
-            Assert.That(rules.shadowSense, Is.GreaterThan(rules.baseLightRadius + rules.lampGatherBand), "a shadow standing by a light senses a player at its middle");
+            Assert.That(rules.shadowSense, Is.GreaterThan(rules.baseLightRadius + 1f), "a shadow waiting at a light's edge senses a player at its middle");
 
         [TestCase(10f, 12f, ExpectedResult = true, TestName = "A player it senses inside its territory is hunted")]
         [TestCase(10f, 30f, ExpectedResult = false, TestName = "A player outside its territory is left alone, however near the shadow is")]
@@ -96,7 +86,7 @@ namespace AnomalyArena
             float regionWidth = rules.mapSize.x / (float)rules.regions.x;
 
             Assert.That(rules.shadowTerritory, Is.LessThan(regionWidth), "a shadow does not follow the player across a whole region");
-            Assert.That(rules.shadowTerritory, Is.GreaterThan(rules.lampRadius + rules.lampGatherBand), "it reaches a lamp set down near the place it rose at");
+            Assert.That(rules.shadowTerritory, Is.GreaterThan(rules.lampRadius + 1f), "it reaches the edge of a lamp set down at the place it rose at");
         }
 
         // A grid six regions wide: region 0 is the first of the first row, region 6 the first of the second.
@@ -165,36 +155,6 @@ namespace AnomalyArena
         [TestCase(3f, ExpectedResult = 1f, TestName = "All of them and it is gone")]
         [TestCase(6f, ExpectedResult = 1f, TestName = "Never more than gone")]
         public float ShadowBurnShare_FollowsTheLightTaken(float exposure) => rules.ShadowBurnShare(exposure);
-
-        [Test]
-        public void LampCrowdWarning_ByDefault_GivesThreeSecondsBeforeACrowdGoesIn() =>
-            Assert.That(rules.lampCrowdWarning, Is.EqualTo(3f), "a crowd at a lamp shows itself for three seconds, time to move or set another lamp");
-
-        [TestCase(2, ExpectedResult = false, TestName = "Two shadows at the player's lamp are not named yet")]
-        [TestCase(3, ExpectedResult = true, TestName = "Three are named in the note")]
-        [TestCase(5, ExpectedResult = true, TestName = "A full crowd is named too")]
-        public bool LampCrowdNoticed_FromThreeShadows_TheNoteNamesThem(int shadows) => rules.LampCrowdNoticed(shadows);
-
-        [TestCase(0, ExpectedResult = 0f, TestName = "No shadow: the ring keeps its warm colour")]
-        [TestCase(3, ExpectedResult = .6f, TestName = "Three of five: the ring is three fifths of the way to violet")]
-        [TestCase(5, ExpectedResult = 1f, TestName = "A crowd: the ring is violet")]
-        [TestCase(8, ExpectedResult = 1f, TestName = "Never past violet")]
-        public float LampCrowdShare_ShadowsGathered_AreTheirShareOfACrowd(int shadows) => rules.LampCrowdShare(shadows);
-
-        [Test]
-        public void LampEdgeColour_FromNoShadowToACrowd_TurnsFromWarmToViolet()
-        {
-            Color none = V2Campaign.LampEdgeColour(0f), some = V2Campaign.LampEdgeColour(rules.LampCrowdShare(3)), crowd = V2Campaign.LampEdgeColour(1f);
-
-            Assert.That(none.r > none.b && crowd.b > crowd.r, Is.True, "warm with no shadow, violet with a crowd");
-            Assert.That(some.b, Is.GreaterThan(none.b).And.LessThan(crowd.b), "three of five on the way: bluer than warm, not yet the crowd's violet");
-            Assert.That(some.g, Is.LessThan(none.g).And.GreaterThan(crowd.g), "and its green fading on the way");
-        }
-
-        [Test]
-        public void Crowd_ThatGoesIntoALampTogether_WearsItOutBeforeTheLightBurnsItAway() =>
-            Assert.That(V2Campaign.LampSecondsAgainst(rules.lampHp, rules.overrunShadows), Is.LessThan(rules.shadowLightSeconds),
-                "the smallest crowd puts a lamp out before it dissolves, so a crowd still puts lamps out");
 
         // ───── Keeping out of the light (V2Campaign.KeptOutOf), a lamp of radius 6.5 at the origin ─────
 

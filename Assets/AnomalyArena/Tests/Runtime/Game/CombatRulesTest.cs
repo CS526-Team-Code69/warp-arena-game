@@ -527,7 +527,7 @@ namespace AnomalyArena
             var english = (string[])typeof(ArenaTerms).GetField("StatEn", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
 
             Assert.That(sut.Title, Is.EqualTo("伤害穿透"), "card title");
-            Assert.That(sut.Description, Does.Contain("伤害穿透 +20%").And.Contain("状态"), "card text: a damage share, never a status");
+            Assert.That(sut.Description, Does.Contain("伤害穿透 +20%").And.Contain("免疫"), "card text, in one line: a share of the element's damage gets through an immunity");
             Assert.That(english[(int)StatId.ElementPenetration], Is.EqualTo("Damage Penetration"), "English name");
         }
 

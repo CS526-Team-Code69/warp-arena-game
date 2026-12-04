@@ -6,10 +6,11 @@ namespace AnomalyArena
 {
     /// <summary>
     /// The black hole's side quest on the campaign map (since 2026-11-06; a timed damage check since 2026-11-10). The campaign's one black
-    /// hole (V2Campaign.Map.cs) stands out by day and in the afternoon and is gone at night. It has no marker at the screen's edge: the
-    /// afternoon's ore trail, purple shards on the ground and its hum lead to it (V2Campaign.Guide.cs). The first time the player sees it
-    /// by day or in the afternoon, the classic first-sight cutscene plays (WorldMap.TickHoleIntro: three monsters spiral in).
-    /// Then the hole is fed first (V2Campaign.HoleFeed.cs): the side quest reads "lure monsters into the black hole", the campaign keeps
+    /// hole (V2Campaign.Map.cs) stands out by day and in the afternoon and is gone at night. It has no marker at the screen's edge: purple
+    /// shards on the ground and its hum lead to it (V2Campaign.Guide.cs). The side quest says nothing until the player first sees the shards
+    /// in an afternoon; then it says to follow them. The first time the player sees the hole itself by day or in the afternoon, the hole is
+    /// met: a flash says what it takes, and its warnings (the pull, the way out) stand in the side quest while the player is near it or in
+    /// its pull. Then the hole is fed first (V2Campaign.HoleFeed.cs): the side quest reads "lure monsters into the black hole", the campaign keeps
     /// its own count of what the hole swallows (BlackHole.countsFeeds stays off, so the hole never opens by feeding alone), and with
     /// rules.holeFeedGoal swallowed the hole wakes for the rest of the run. Until then it takes no hits. Since 2026-11-24 the fed hole
     /// opens its gate at once (rules.holeCheckAfterFeed off, OpenFedHole in V2Campaign.HoleFeed.cs); the timed check below runs only with
@@ -39,6 +40,8 @@ namespace AnomalyArena
 
         WorldMap questMap;
         bool holeSeen, holeFailedToday, holeCheckAnnounced;
+        // The hole's purple shards have been seen in an afternoon (V2Campaign.Guide.cs TickShardSight): the side quest shows from then on.
+        bool holeShardsSeen;
         int holeCheckDay = -1;
         readonly HoleCheck holeCheck = new();
         BlackHoleTarget holeTarget;
@@ -49,6 +52,10 @@ namespace AnomalyArena
 
         /// <summary>For automated checks: whether the player has met the black hole, and the day's damage check as it stands.</summary>
         public bool HoleSeen => holeSeen;
+        /// <summary>The black hole's purple shards have been seen in an afternoon, so the side quest shows.</summary>
+        public bool HoleShardsSeen => holeShardsSeen;
+        /// <summary>For automated checks: the side quest's line as it stands (null while it is hidden).</summary>
+        public string SideQuestLine => sideQuestText;
         public HoleCheckState CheckState => holeCheck.State;
         public float CheckDealt => holeCheck.Dealt;
         public float CheckRequired => holeCheck.Required;
@@ -62,7 +69,7 @@ namespace AnomalyArena
         {
             EndHoleQuest();
             questMap = map;
-            holeSeen = false;
+            holeSeen = holeShardsSeen = false;
             holeEscapeTaught = false; // the pull's hint comes once a run (V2Campaign.Tutorial.cs TickLateTeaching)
             ResetHoleCheck();
             ResetHoleFeeding();
@@ -70,10 +77,8 @@ namespace AnomalyArena
             map.HoleFed -= OnHoleFed;
             map.HoleFed += OnHoleFed;
             map.campaignTick = TickHoleQuest;
-            map.campaignHoleIntroAllowed = HoleIntroAllowed;
             map.campaignPortalAllowed = HoleGateAllowed;
             map.campaignConfirmPortal = AskHiddenGate;
-            map.HoleIntroFinished += OnHoleIntroFinished;
             map.VoidTrialWon -= OnVoidTrialWon;
             map.VoidTrialWon += OnVoidTrialWon;
             var hole = map.CampaignHole;
@@ -123,34 +128,32 @@ namespace AnomalyArena
             V2BlackHolePresentation.AttackProgress = null;
         }
 
-        /// <summary>The cutscene may start: by day or in the afternoon, in play (no panel, story or question open), the player up.</summary>
-        bool HoleIntroAllowed() => Running && Stage is (CampaignStage.Day or CampaignStage.Lull or CampaignStage.Dusk) && InPlay;
-
         /// <summary>E may take the hidden gate: by day or in the afternoon, in play. CanEnterPortal adds the player's own state.</summary>
         bool HoleGateAllowed() => Running && Stage is (CampaignStage.Day or CampaignStage.Lull or CampaignStage.Dusk) && InPlay;
 
         bool InPlay => gm && gm.player && gm.player.IsAlive && Time.timeScale > 0f && gm.RunPhase is (ArenaUiState.WaveActive or ArenaUiState.Night);
 
-        /// <summary>The campaign's black hole is out and pulling: shown (by day or in the afternoon), still a hole, outside the void trial
-        /// and its first-sight cutscene.</summary>
+        /// <summary>The campaign's black hole is out and pulling: shown (by day or in the afternoon), still a hole, outside the void trial.</summary>
         bool HolePulling
         {
             get
             {
                 var map = questMap;
                 var hole = map ? map.CampaignHole : null;
-                return hole && !map.CampaignHoleHidden && !map.TrialActive && !map.HoleIntroPlaying && hole.Phase == HolePhase.Active;
+                return hole && !map.CampaignHoleHidden && !map.TrialActive && hole.Phase == HolePhase.Active;
             }
         }
 
         /// <summary>The player stands in the campaign hole's pull ring now (the pull's hint, V2Campaign.Tutorial.cs).</summary>
         bool PlayerInHolePull(PlayerController p) => p && p.IsAlive && HolePulling && questMap.CampaignHole.InGravity(p.Position);
 
-        void OnHoleIntroFinished()
+        /// <summary>The first sight of the hole by day or in the afternoon, in play: the player has met it. A hole met already open says
+        /// nothing (the side quest's line names the gate); one still to be fed says what it takes, and that it takes the player as well
+        /// (the side quest's line then says how, V2Campaign.HoleFeed.cs).</summary>
+        void MeetHole(BlackHole hole)
         {
             holeSeen = true;
-            // Fed first: the side quest's line says how (V2Campaign.HoleFeed.cs); the flash names what was just seen, and that it takes the
-            // player as well.
+            if (hole.Phase != HolePhase.Active) return;
             if (!HoleAwake && !rules.holeCheckAfterFeed)
                 ui.Flash(ArenaText.Pair($"把 {HoleFeedGoal} 只怪物引进黑洞就能打开传送门。小心，黑洞也会吞掉你。",
                     $"Lure {HoleFeedGoal} monsters into the black hole to open its portal. Keep clear of its center or it will swallow you too."), 5f);
@@ -228,20 +231,20 @@ namespace AnomalyArena
 
             bool daylight = Stage is CampaignStage.Day or CampaignStage.Lull or CampaignStage.Dusk;
             bool shown = !map.CampaignHoleHidden;
-            // Met already open (the check passed before the cutscene could play): no cutscene, the quest line shows the gate at once.
-            if (!holeSeen && (map.HoleIntroDone || shown && daylight && hole.Phase != HolePhase.Active && OnScreen(hole.Centre))) holeSeen = true;
+            // The first sight of the hole by day or in the afternoon, in play, meets it.
+            if (!holeSeen && shown && daylight && InPlay && OnScreen(hole.Centre)) MeetHole(hole);
 
             // The check counts while the hole is out (by day, in the afternoon or during a base visit from it), still a hole, and the
-            // day's check is not over; it takes hits only by day or in the afternoon, outside the cutscene.
+            // day's check is not over; it takes hits only by day or in the afternoon.
             bool holeOut = shown && hole.Phase == HolePhase.Active && Day > 0;
             // Fed first (V2Campaign.HoleFeed.cs): until it is awake the hole has no check and takes no hits.
             TickHoleFeeding(map, hole, p, holeOut && daylight);
             // Since 2026-11-24 a fed hole is no fight: it opens its gate at once (so does a hole fed before the rule, from a save).
-            if (!rules.holeCheckAfterFeed && HoleAwake && holeSeen && holeOut && daylight && !map.HoleIntroPlaying) { OpenFedHole(hole); holeOut = false; }
+            if (!rules.holeCheckAfterFeed && HoleAwake && holeSeen && holeOut && daylight) { OpenFedHole(hole); holeOut = false; }
             bool counting = holeOut && HoleAwake && !holeFailedToday && holeCheck.State is HoleCheckState.Idle or HoleCheckState.Running;
             if (holeCheck.State == HoleCheckState.Passed && hole.Phase == HolePhase.Active) PassHoleCheck(map, hole);
             else if (holeCheck.State == HoleCheckState.Running) TickHoleCheck(map, hole, p, holeOut);
-            ShowHoleTarget(counting && daylight && !map.HoleIntroPlaying && holeCheck.State is HoleCheckState.Idle or HoleCheckState.Running);
+            ShowHoleTarget(counting && daylight && holeCheck.State is HoleCheckState.Idle or HoleCheckState.Running);
             TickHoleAnswers(map, p);
 
             // The afternoon holds no fight until something calls for one (its own phase stops the weapons): near the hole, or while its
@@ -381,15 +384,15 @@ namespace AnomalyArena
             if (holeTarget) holeTarget.Show(on);
         }
 
-        /// <summary>The line under the goal. Before the hole is met it shows once the morning's fight is over, while the hole is out: where
-        /// to find it. Then how to feed it, the timed check, how the day went, or the open gate. While the hole can still hurt the player,
-        /// a second line in the threat colour says how.</summary>
+        /// <summary>The line under the goal. Before the hole is met it shows only once its purple shards have been seen, once the morning's
+        /// fight is over and while the hole is out: follow the shards. Then how to feed it, the timed check, how the day went, or the open
+        /// gate. While the hole can still hurt the player and the player stands near it or in its pull (PlayerNearHole), a second line in
+        /// the threat colour says how.</summary>
         string HoleQuestLine(BlackHole hole, bool shown)
         {
             if (!holeSeen)
-                return shown && Stage is CampaignStage.Lull or CampaignStage.Dusk
-                    ? WithThreat(ArenaText.Pair("远处有一个黑洞，沿着地上的紫色碎晶走过去就能找到它。",
-                        "A black hole waits far out; follow the purple shards on the ground to find it."), PullThreat())
+                return shown && holeShardsSeen && Stage is CampaignStage.Lull or CampaignStage.Dusk
+                    ? ArenaText.Pair("跟随紫色碎晶。", "Follow the purple shards.")
                     : null;
             // The open portal needs no instruction: the line only says it is open; standing on it shows the E (V2WorldLabels).
             bool portal = hole.Phase != HolePhase.Active || HoleAwake && !rules.holeCheckAfterFeed;
@@ -401,8 +404,18 @@ namespace AnomalyArena
             if (!shown)
                 return holeFailedToday ? text
                     : text + (portal ? ArenaText.Pair("（夜里会消失）", " (gone at night)") : ArenaText.Pair("（黑洞到了夜里会消失）", " (the black hole is gone at night)"));
-            if (portal || holeFailedToday) return text;
+            if (portal || holeFailedToday || !PlayerNearHole(hole)) return text;
             return WithThreat(text, HoleAwake ? PillarThreat() : PullThreat());
+        }
+
+        /// <summary>How far outside the hole's pull its warnings show in the side quest, in cells.</summary>
+        const float HoleWarnReach = 8f;
+
+        /// <summary>The player stands in the hole's pull or within HoleWarnReach cells of its edge: there the side quest names its danger.</summary>
+        bool PlayerNearHole(BlackHole hole)
+        {
+            var p = gm ? gm.player : null;
+            return p && hole && Query.Flat(p.Position - hole.Centre).magnitude <= hole.GravityRadius + HoleWarnReach;
         }
 
         /// <summary>The colour of the side quest's threat line.</summary>

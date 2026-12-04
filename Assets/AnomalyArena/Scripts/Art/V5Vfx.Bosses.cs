@@ -41,6 +41,52 @@ namespace AnomalyArena
             }
         }
 
+        /// <summary>A blow of the close combo landing across its fan (from centre along facing; reach from the centre, arc in degrees, body
+        /// its own radius): a hot slash sweeping the fan, sparks flung outward and dust kicked up at its edge, and a light shake. The slam
+        /// also breaks the ground where both blades come down: a glow, cracks, a ring, rock and dust thrown up, and a harder shake.</summary>
+        public void TyrantComboBlow(Vector3 centre, Vector3 facing, float body, float reach, float arc, bool slam)
+        {
+            centre = Query.Flat(centre);
+            Vector3 f = FlatDir(facing, Vector3.forward);
+            float half = Mathf.Clamp(arc, 10f, 360f) * .5f, depth = Mathf.Max(.5f, reach - body);
+            int steps = Mathf.Clamp(Mathf.CeilToInt(half / 8f), 2, 12);
+            for (int i = 0; i <= steps; i++)
+            {
+                Vector3 d = Quaternion.Euler(0f, Mathf.Lerp(-half, half, i / (float)steps), 0f) * f;
+                float angle = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+                slash.Emit(OnGround(centre + d * (body + depth * R(.45f, .75f)), .3f), Vector3.zero, depth * R(.8f, 1.1f), R(.12f, .18f),
+                    new Color(1f, .74f, .42f, .8f), angle);
+                Vector3 edge = centre + d * reach;
+                spark.Emit(new Vector3(edge.x, .5f, edge.z), d * R(5f, 10f) + Vector3.up * R(1f, 3.5f), R(.07f, .12f), R(.18f, .34f),
+                    new Color(1f, .8f, .45f));
+                if (i % 2 == 0)
+                    smokeLow.Emit(OnGround(centre + d * reach * R(.85f, 1f), .35f), d * R(1.5f, 3f), R(1f, 1.6f), R(.35f, .6f), RockDust, R(0f, 360f));
+            }
+
+            var gm = GameManager.Instance;
+            if (!slam)
+            {
+                if (gm) gm.Shake(.06f);
+                return;
+            }
+
+            Vector3 struck = centre + f * (body + depth * .5f);
+            groundGlow.Emit(OnGround(struck), Vector3.zero, depth * 2.2f, .4f, WithAlpha(TyrantHeat, .6f));
+            crack.Emit(OnGround(struck, .05f), Vector3.zero, depth * 1.8f, 3.2f, CrackInk, R(0f, 360f));
+            ringLayer.Emit(OnGround(struck, .09f), Vector3.zero, depth * 1.8f, .3f, WithAlpha(Bright(TyrantHeat, .3f), .9f), R(0f, 360f));
+            int n = Count(10);
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 d = Quaternion.Euler(0f, R(-half, half), 0f) * f;
+                debris.Emit(OnGround(struck, .4f), (d * R(.5f, 1.2f) + Vector3.up * R(1.2f, 2f)) * R(3f, 5.5f), R(.2f, .4f), R(.5f, .9f), RockChip,
+                    R(0f, 360f));
+                cloud.Emit(OnGround(struck + d * depth * R(0f, .6f), .4f), d * R(.6f, 1.6f) + Vector3.up * R(.6f, 1.4f), R(1.2f, 1.9f), R(.5f, .8f),
+                    RockDust, R(0f, 360f));
+            }
+
+            if (gm) gm.Shake(.16f);
+        }
+
         /// <summary>Ground Pound: the shockwave reaching one band of its rectangle (length along facing, width across). The ground breaks
         /// across the band: a line of light, rock thrown up along it in a wall of dust, cracks under a hot glow and sparks; the first band,
         /// under the pound itself, also flashes, rings and shakes the view harder.</summary>

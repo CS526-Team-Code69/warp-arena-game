@@ -65,13 +65,11 @@ namespace AnomalyArena.EditorTools
             while (gm.RunPhase != ArenaUiState.WaveActive)
             {
                 if (Time.realtimeSinceStartup > deadline) throw new Exception("the first wave never started, phase " + gm.RunPhase);
-                if (gm.RunPhase == ArenaUiState.Cutscene) world.SkipHoleIntro();
                 await Frame();
             }
             gm.player.ProtectFor(900f);
             gm.player.Invulnerable = true;
-            // Each hole fed once, so no hole's teaching cutscene stops the world in the middle of a move.
-            world.SkipHoleIntro();
+            // Each hole fed once.
             foreach (var hole in world.holes)
                 if (hole && hole.Phase == HolePhase.Active && hole.Feeds == 0) hole.Feed(1, gm.waves.WaveIndex + 1);
             Clear(null);

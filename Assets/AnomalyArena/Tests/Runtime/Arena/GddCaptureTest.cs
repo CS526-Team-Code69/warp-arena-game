@@ -11,8 +11,8 @@ using Object = UnityEngine.Object;
 namespace AnomalyArena
 {
     /// <summary>Screenshots for the course GDD, taken in English with the HUD: loadout, weapon card, a wave in combat,
-    /// a mid-wave card pick, the black-hole cutscene and the post-wave Armory. Saved to Logs/gdd-*.png; nothing is asserted beyond
-    /// the flow reaching each screen.</summary>
+    /// a mid-wave card pick and the post-wave Armory. Saved to Logs/gdd-*.png; nothing is asserted beyond the flow reaching each
+    /// screen.</summary>
     [TestFixture]
     [Category("VisualVerification")]
     public class GddCaptureTest
@@ -58,9 +58,7 @@ namespace AnomalyArena
             await CommandUntil(game, ArenaUiCommand.DismissWeaponIntro, () => game.RunPhase != ArenaUiState.WeaponIntro);
             game.player.ProtectFor(600f);
 
-            await Until(() => game.RunPhase is ArenaUiState.WaveActive or ArenaUiState.Cutscene, 10f, "the first wave starts");
-            bool cutsceneSeen = false;
-            if (game.RunPhase == ArenaUiState.Cutscene) cutsceneSeen = await CaptureCutscene(game, cam);
+            await Until(() => game.RunPhase == ArenaUiState.WaveActive, 10f, "the first wave starts");
             await Until(() => game.RunPhase == ArenaUiState.WaveActive && game.waves.LivingCount >= 10, 15f, "enemies fill the arena");
             await Seconds(2f);
             if (game.RunPhase == ArenaUiState.WaveActive)
@@ -81,38 +79,12 @@ namespace AnomalyArena
             Capture(cam, "gdd-levelup");
             await CommandUntil(game, ArenaUiCommand.Cancel, () => game.RunPhase == ArenaUiState.WaveActive);
 
-            if (!cutsceneSeen && !WorldMap.Active.HoleIntroPlaying)
-            {
-                var hole = WorldMap.Active.holes.FirstOrDefault(h => h && h.Phase == HolePhase.Active && h.Feeds == 0);
-                if (hole)
-                {
-                    Vector3 away = Query.Flat(game.player.Position - hole.Centre);
-                    away = away.sqrMagnitude > .01f ? away.normalized : Vector3.forward;
-                    Vector3 spot = hole.Centre + away * (hole.GravityRadius + 3f);
-                    game.player.GetComponent<Rigidbody>().position = spot;
-                    game.player.transform.position = spot;
-                    Physics.SyncTransforms();
-                    float deadline = Time.realtimeSinceStartup + 6f;
-                    while (game.RunPhase != ArenaUiState.Cutscene && Time.realtimeSinceStartup < deadline) await Awaitable.NextFrameAsync();
-                    if (game.RunPhase == ArenaUiState.Cutscene) await CaptureCutscene(game, cam);
-                }
-            }
-
-            await Until(() => game.RunPhase == ArenaUiState.WaveActive, 15f, "play resumes");
             await Until(() => game.waves.TimeExpired, 40f, "the wave timer runs out");
             await V3SmokeTest.ClearSurvivors(game); // Splitters leave minis, so the field is cleared until nothing is left
             await Until(() => game.RunPhase == ArenaUiState.SupplyDrop && game.SupplyDropReady, 8f, "the post-wave crate lands");
             await CommandUntil(game, ArenaUiCommand.OpenSupply, () => game.RunPhase == ArenaUiState.Armory);
             await Frames(10);
             Capture(cam, "gdd-armory");
-        }
-
-        static async Task<bool> CaptureCutscene(GameManager game, Camera cam)
-        {
-            await Seconds(2.1f);
-            if (game.RunPhase != ArenaUiState.Cutscene) return false;
-            Capture(cam, "gdd-hole-cutscene");
-            return true;
         }
 
         /// <summary>Renders the game camera with the HUD into a 1920x1080 image: overlay canvases are drawn by the camera for this frame.</summary>

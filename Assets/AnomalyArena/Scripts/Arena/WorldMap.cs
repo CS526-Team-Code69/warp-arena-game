@@ -71,16 +71,10 @@ namespace AnomalyArena
         public event Action VoidTrialEntered;
         public event Action VoidTrialWon;
         public event Action<BlackHole> HoleFed;
-        // Document 12 teaching moment, played as a short cutscene the first time a black hole is in view during a wave: the world
-        // freezes, the view glides onto the hole, three reward-less fodder spiral in and the counter reads 3 / 40, then play resumes.
-        enum HoleIntroStage { Idle, Approach, Pull, Hold, Done }
-        sealed class IntroFodder { public Enemy body; public float angle, startRadius, radius, fedAt; public bool fed, gone; public Vector3 scale; }
-        HoleIntroStage holeIntroStage;
-        float holeIntroClock;
-        readonly List<IntroFodder> holeIntroFodder = new();
-        BlackHole holeIntroHole;
-        CameraRig holeIntroRig;
-        public bool HoleIntroPlaying => holeIntroStage is HoleIntroStage.Approach or HoleIntroStage.Pull or HoleIntroStage.Hold;
+        // The open mode's first sight of a black hole during a wave has brought its warning (TickHoleWarning): once a run.
+        bool holeWarned;
+        /// <summary>The open mode's first sight of a black hole has passed: its warning was shown, or the save it continues had passed it.</summary>
+        public bool HoleWarned => holeWarned;
         public bool CanFeed
         {
             get
@@ -278,7 +272,7 @@ namespace AnomalyArena
         void Update()
         {
             if (!GM || !GM.player) return;
-            TickHoleIntro();
+            TickHoleWarning();
             if (CampaignMapApplied) TickCampaignWorld(); // V2 day campaign: the side quest and a confirmed entry (WorldMap.Campaign.cs)
             // The build phase turns its holes with the panel open as well (GameManager.BuildTimeFlows); E still needs the panel away.
             if (GM.IsCombatActive || GM.CanPlayerMove || GM.BuildTimeFlows)
@@ -301,123 +295,20 @@ namespace AnomalyArena
             }
         }
 
-        const float HoleIntroApproach = .9f, HoleIntroSpiral = 2.4f, HoleIntroStagger = .45f, HoleIntroSink = .6f, HoleIntroHold = 1.6f, HoleIntroZoom = .62f;
-
-        /// <summary>Cutscene driver on unscaled time: trigger on first sight, glide in, spiral the fodder into the hole, sink each one
-        /// as it is counted, hold on the counter, then hand play back. Once per run.</summary>
-        void TickHoleIntro()
+        /// <summary>The open mode's first sight of a black hole: the first time an active hole is on screen during a wave, the banner says
+        /// that it swallows the player too and which key breaks its pull, ahead of any notice waiting, so it comes while the hole is still
+        /// in view. Once a run. The story's hole says its own words when it is met (V2Campaign.Hole.cs). The English Alpha stays as it was
+        /// graded.</summary>
+        void TickHoleWarning()
         {
-            if (holeIntroStage == HoleIntroStage.Done) return;
-            if (holeIntroStage == HoleIntroStage.Idle)
+            if (holeWarned || CampaignMapApplied || TrialActive || !GM.IsCombatActive || !GM.waves || GM.waves.Phase != WavePhase.WaveActive) return;
+            foreach (var hole in holes)
             {
-                // V2 day campaign (since 2026-11-06): the campaign says when its hole may play this (by day or in the afternoon, while it
-                // is out), and the hole's count may already have begun. The classic run keeps its own rule: mid-wave, the first sight.
-                if (CampaignMapApplied) { if (TrialActive || campaignHoleIntroAllowed == null || !campaignHoleIntroAllowed()) return; }
-                else if (TrialActive || !GM.IsCombatActive || GM.waves.Phase != WavePhase.WaveActive) return;
-                BlackHole seen = null;
-                foreach (var hole in holes)
-                    if (hole && hole.Phase == HolePhase.Active && (hole.Feeds == 0 || CampaignMapApplied) && (SkillWorldAPI.IsOnScreen?.Invoke(hole.Centre) ?? false)) { seen = hole; break; }
-                if (!seen) return;
-                holeIntroHole = seen;
-                Vector3 toPlayer = Query.Flat(GM.player.Position - seen.Centre);
-                toPlayer = toPlayer.sqrMagnitude > .01f ? toPlayer.normalized : Vector3.forward;
-                float startRadius = seen.GravityRadius - .35f;
-                for (int i = 0; i < 3; i++)
-                {
-                    Vector3 dir = Quaternion.Euler(0f, 70f + 120f * i, 0f) * toPlayer;
-                    Vector3 at = seen.Centre + dir * startRadius;
-                    if (!Contains(at, .5f) || IsWall(at, .5f)) continue;
-                    var body = CampaignMapApplied ? SpawnCampaignIntroFodder(at) : GM.waves.SpawnIntroFodder(at);
-                    if (!body) continue;
-                    body.enabled = false; // No chase and no escape: the cutscene moves the body itself.
-                    holeIntroFodder.Add(new IntroFodder
-                    {
-                        body = body, angle = Mathf.Atan2(dir.x, dir.z), startRadius = startRadius, radius = startRadius,
-                        scale = body.bodyRenderer ? body.bodyRenderer.transform.localScale : Vector3.one,
-                    });
-                }
-                if (holeIntroFodder.Count == 0) { holeIntroStage = HoleIntroStage.Done; HoleIntroFinished?.Invoke(); return; }
-                holeIntroStage = HoleIntroStage.Approach;
-                holeIntroClock = 0f;
-                GM.BeginCutscene();
-                holeIntroRig = GM.cam ? GM.cam.GetComponent<CameraRig>() : null;
-                holeIntroRig?.Focus(seen.Centre, HoleIntroZoom, HoleIntroApproach);
+                if (!hole || hole.Phase != HolePhase.Active || !(SkillWorldAPI.IsOnScreen?.Invoke(hole.Centre) ?? false)) continue;
+                holeWarned = true;
+                if (V5HudKit.On) V2WorldLabels.Notice(HoleWarning, HoleWarningSeconds, true);
                 return;
             }
-            float dt = Time.unscaledDeltaTime;
-            holeIntroClock += dt;
-            if (holeIntroStage == HoleIntroStage.Approach)
-            {
-                if (holeIntroClock >= HoleIntroApproach) { holeIntroStage = HoleIntroStage.Pull; holeIntroClock = 0f; }
-                return;
-            }
-            if (holeIntroStage == HoleIntroStage.Pull)
-            {
-                bool allGone = true;
-                for (int i = 0; i < holeIntroFodder.Count; i++)
-                {
-                    var f = holeIntroFodder[i];
-                    if (!f.body || f.gone) continue;
-                    allGone = false;
-                    if (f.fed)
-                    {
-                        // Counted: keep turning while sinking and shrinking, then end the fall so nothing lingers in the hole.
-                        float k = Mathf.Clamp01((holeIntroClock - f.fedAt) / HoleIntroSink);
-                        f.angle += dt * 5f;
-                        MoveBody(f.body, holeIntroHole.Centre + Orbit(f.angle) * (f.radius * (1f - k)) + Vector3.down * (1.2f * k));
-                        if (f.body.bodyRenderer) f.body.bodyRenderer.transform.localScale = f.scale * (1f - k);
-                        if (k >= 1f) { f.gone = true; f.body.FinishFallNow(); }
-                        continue;
-                    }
-                    float t = Mathf.Clamp01((holeIntroClock - i * HoleIntroStagger) / HoleIntroSpiral);
-                    if (t <= 0f) continue;
-                    float eased = t * t;
-                    f.radius = Mathf.Lerp(f.startRadius, 0f, eased);
-                    f.angle += dt * (1.6f + 3.5f * eased);
-                    MoveBody(f.body, holeIntroHole.Centre + Orbit(f.angle) * f.radius);
-                    if (f.radius <= holeIntroHole.KillRadius * .55f) FeedIntroFodder(f);
-                }
-                if (allGone) { holeIntroStage = HoleIntroStage.Hold; holeIntroClock = 0f; }
-                return;
-            }
-            if (holeIntroStage == HoleIntroStage.Hold && holeIntroClock >= HoleIntroHold) FinishHoleIntro();
-        }
-
-        static Vector3 Orbit(float angle) => new(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
-
-        /// <summary>Ends the cutscene at once, counting what is left (the enemy lab and tests). No player input calls it: the cutscene
-        /// cannot be skipped.</summary>
-        public void SkipHoleIntro()
-        {
-            if (!HoleIntroPlaying) return;
-            foreach (var f in holeIntroFodder)
-            {
-                if (!f.body || f.gone) continue;
-                if (!f.fed) { MoveBody(f.body, holeIntroHole.Centre); FeedIntroFodder(f); }
-                f.gone = true; f.body.FinishFallNow();
-            }
-            FinishHoleIntro();
-        }
-
-        void FeedIntroFodder(IntroFodder f)
-        {
-            f.fed = true; f.fedAt = holeIntroClock;
-            holeIntroHole.Feed(1, GM.waves.WaveIndex + 1);
-            HoleFed?.Invoke(holeIntroHole);
-            f.body.OnEnterFallZone(Vector3.zero);
-        }
-
-        void FinishHoleIntro()
-        {
-            holeIntroStage = HoleIntroStage.Done;
-            foreach (var f in holeIntroFodder) if (f.body) f.body.enabled = true; // A fall still running completes under normal time.
-            holeIntroRig?.ClearFocus(.8f);
-            GM.EndCutscene();
-            HoleIntroFinished?.Invoke();
-            // The open mode says at first sight that the hole swallows the player too and which key breaks its pull; the story says it in
-            // its own words after this cutscene. Ahead of any notice waiting, so it comes while the hole is still in view. The English
-            // Alpha stays as it was graded.
-            if (!CampaignMapApplied && V5HudKit.On) V2WorldLabels.Notice(HoleWarning, HoleWarningSeconds, true);
         }
 
         const float HoleWarningSeconds = 6f;
@@ -429,13 +320,6 @@ namespace AnomalyArena
             string key = ArenaKeys.SprintKey;
             return ArenaText.Pair("黑洞也会吞掉你", "THE BLACK HOLE SWALLOWS YOU TOO") + "\n" +
                    ArenaText.Pair($"被它的引力拉住时，按住 {key} 朝外冲刺才能逃开。", $"If its pull catches you, hold {key} and sprint outward to break free.");
-        }
-
-        static void MoveBody(Combatant body, Vector3 pos)
-        {
-            var rb = body.GetComponent<Rigidbody>();
-            if (rb) rb.position = pos;
-            body.transform.position = pos;
         }
 
         static void TickDecoy(ref float remaining, Transform visual, bool endBlast, Combatant owner, float dt)
@@ -474,7 +358,7 @@ namespace AnomalyArena
                 {
                     if (!hole.Contains(combatant.Position)) continue;
                     if (combatant is Enemy boss && boss.IsBoss) continue;
-                    if (combatant.Team == Team.Enemy)
+                    if (combatant is not PlayerController) // a monster Tinfoil Hat holds feeds the hole as any monster does
                     {
                         int fedBefore = hole.Feeds;
                         hole.Feed(1, GM.waves.WaveIndex + 1);
@@ -584,7 +468,7 @@ namespace AnomalyArena
         {
             if (combatant.State == CharacterState.Dashing) return;
             var body = combatant.GetComponent<Rigidbody>();
-            if (body && !body.isKinematic) body.linearVelocity += pull * (combatant.Team == Team.Player ? 1f : GM.WorldTimeScale);
+            if (body && !body.isKinematic) body.linearVelocity += pull * (combatant is PlayerController ? 1f : GM.WorldTimeScale);
         }
         // Design document 4.4: the pull is a plain velocity (8 cells/s on the fixed holes), so walking (6) loses 2 cells/s and only a
         // sprint (12) gets out at 4 cells/s; there is no extra rule holding a walking player in place.
@@ -617,10 +501,10 @@ namespace AnomalyArena
         }
 
         /// <summary>The open mode's hole counted a monster or a corpse: the first in a run brings the banner on what feeding it opens
-        /// (V2WorldLabels.HoleFirstFed). The story's hole and the first-sight cutscene's three are not counted here.</summary>
+        /// (V2WorldLabels.HoleFirstFed). The story's hole is not counted here.</summary>
         void NoteOpenFeed(BlackHole hole, int fedBefore)
         {
-            if (CampaignMapApplied || HoleIntroPlaying || !hole || hole.Feeds <= fedBefore) return;
+            if (CampaignMapApplied || !hole || hole.Feeds <= fedBefore) return;
             V2WorldLabels.HoleFirstFed();
         }
 

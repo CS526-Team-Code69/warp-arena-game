@@ -91,30 +91,24 @@ namespace AnomalyArena.EditorTools
             await Shot("03-first-sight-spitter");
             Note($"first sight: named {V2WorldLabels.NamedForFirstSight(EnemyKind.Spitter)}, notice \"{notice}\"");
 
-            // The black hole: its first sight in the open mode ends with a warning, and its pull puts the sprint key on the hint plate.
+            // The black hole: its first sight in the open mode brings a warning, and its pull puts the sprint key on the hint plate.
             var hole = world.holes.FirstOrDefault(h => h && h.isActiveAndEnabled && h.Phase == HolePhase.Active && h.GravityRadius > h.KillRadius + .5f);
             if (!hole) throw new Exception("no active black hole on this map");
             Vector3 home = player.Position;
-            if (!world.HoleIntroDone)
+            if (!world.HoleWarned)
             {
                 Teleport(player, hole.Centre + Vector3.left * (hole.GravityRadius + 4f));
                 float until = Time.realtimeSinceStartup + 8f;
-                while (!world.HoleIntroPlaying && !world.HoleIntroDone && Time.realtimeSinceStartup < until) await Frame();
-                if (world.HoleIntroPlaying)
-                {
-                    await Seconds(1.5f);
-                    world.SkipHoleIntro();
-                }
-
+                while (!world.HoleWarned && Time.realtimeSinceStartup < until) await Frame();
                 await Seconds(1.2f);
                 await Shot("04-hole-warning");
                 Note($"hole warning: last shown \"{V2WorldLabels.LastShown}\"");
             }
-            else Note("the hole's first sight had already played: no warning shot");
+            else Note("the hole's first sight had already passed: no warning shot");
 
             Vector3 ring = hole.Centre + Vector3.left * ((hole.KillRadius + hole.GravityRadius) * .5f);
             Note($"before the pull: phase {gm.RunPhase}, waves {gm.waves.Phase}, combat {gm.IsCombatActive}, can move {gm.CanPlayerMove}, " +
-                 $"feeds {hole.Feeds}, on screen {SkillWorldAPI.IsOnScreen?.Invoke(hole.Centre)}, intro done {world.HoleIntroDone}, pull at the ring {world.GetPull(ring, player).magnitude:0.0}");
+                 $"feeds {hole.Feeds}, on screen {SkillWorldAPI.IsOnScreen?.Invoke(hole.Centre)}, warned {world.HoleWarned}, pull at the ring {world.GetPull(ring, player).magnitude:0.0}");
             float pullUntil = Time.realtimeSinceStartup + 1.6f;
             while (Time.realtimeSinceStartup < pullUntil)
             {
@@ -141,53 +135,6 @@ namespace AnomalyArena.EditorTools
             await Until(() => gm.RunPhase == ArenaUiState.Result, 12f, "the result screen");
             await Seconds(2f);
             await Shot("06-result-cause");
-        }
-
-        /// <summary>The open mode's first sight of a black hole, step for step as HoleIntroTest takes it (the player protected for 30 s, set
-        /// down just outside a ring), with what the cutscene asks noted every quarter second for six seconds.</summary>
-        [MenuItem("Anomaly Arena/Checks/Round 11-20 hole intro probe")]
-        static async void HoleProbe()
-        {
-            if (!EditorApplication.isPlaying) { Debug.LogError(Tag + "enter Play and wait for the title first"); return; }
-            folder = Path.GetFullPath(Path.Combine(Application.dataPath, "../work/gold-1117/captures-1120/survey"));
-            Directory.CreateDirectory(folder);
-            logPath = Path.Combine(folder, "hole-probe.txt");
-            File.WriteAllText(logPath, "");
-            EditorApplication.LockReloadAssemblies();
-            try
-            {
-                var gm = GameManager.Instance;
-                var map = WorldMap.Active;
-                await Until(() => gm && map && ArenaText.Ready, 30f, "the game and its texts");
-                await Command(gm, ArenaUiCommand.Start, () => gm.RunPhase == ArenaUiState.SupplyDrop);
-                await Until(() => gm.SupplyDropReady, 6f, "the crate lands");
-                await Command(gm, ArenaUiCommand.OpenSupply, () => gm.RunPhase == ArenaUiState.Loadout);
-                await Command(gm, ArenaUiCommand.ChooseLoadout, () => gm.RunPhase == ArenaUiState.WeaponIntro, 1);
-                await Command(gm, ArenaUiCommand.DismissWeaponIntro, () => gm.RunPhase != ArenaUiState.WeaponIntro, -1, 6f);
-                gm.player.ProtectFor(30f);
-                await Until(() => gm.RunPhase == ArenaUiState.WaveActive || gm.RunPhase == ArenaUiState.Cutscene, 10f, "the first wave");
-                var hole = map.holes.FirstOrDefault(h => h && h.Phase == HolePhase.Active);
-                Note($"holes {map.holes.Length}; chosen {(hole ? hole.name : "none")} at {(hole ? hole.Centre : Vector3.zero)}; phase {gm.RunPhase}");
-                if (hole && gm.RunPhase != ArenaUiState.Cutscene)
-                {
-                    Vector3 away = Query.Flat(gm.player.Position - hole.Centre);
-                    away = away.sqrMagnitude > .01f ? away.normalized : Vector3.forward;
-                    Teleport(gm.player, hole.Centre + away * (hole.GravityRadius + 3f));
-                }
-
-                for (int i = 0; i < 24 && gm.RunPhase != ArenaUiState.Cutscene; i++)
-                {
-                    string holes = string.Join("; ", map.holes.Where(h => h).Select(h =>
-                        $"{h.name} {h.Phase} feeds {h.Feeds} on screen {SkillWorldAPI.IsOnScreen?.Invoke(h.Centre)} dist {Query.Flat(h.Centre - gm.player.Position).magnitude:0.0} active {h.isActiveAndEnabled}"));
-                    Note($"phase {gm.RunPhase}, waves {gm.waves.Phase}, combat {gm.IsCombatActive}, trial {map.TrialActive}, campaign map {map.CampaignMapApplied}, " +
-                         $"intro playing {map.HoleIntroPlaying} done {map.HoleIntroDone}, time scale {Time.timeScale} | {holes}");
-                    await Seconds(.25f);
-                }
-
-                Note($"END phase {gm.RunPhase}, intro playing {map.HoleIntroPlaying} done {map.HoleIntroDone}");
-            }
-            catch (Exception e) { Note("END error: " + e); }
-            finally { EditorApplication.UnlockReloadAssemblies(); }
         }
 
         static void Clear(Enemy keep = null)

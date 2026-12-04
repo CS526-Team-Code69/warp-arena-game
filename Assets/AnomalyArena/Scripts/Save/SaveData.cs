@@ -81,7 +81,8 @@ namespace AnomalyArena
         /// <summary>The map laid, by its place in WorldMap.biomes; -1 when unknown.</summary>
         public int mapIndex = -1;
         public bool trialWon;
-        /// <summary>The first black hole's cutscene has played in this run.</summary>
+        /// <summary>The open mode's first sight of a black hole has passed in this run (its warning was shown). The key keeps the name
+        /// it had when that sight played a cutscene, so older saves read the same.</summary>
         public bool holeIntroDone;
     }
 
@@ -195,6 +196,9 @@ namespace AnomalyArena
 
         // the black hole's side quest
         public bool holeSeen, holeFailedToday, holeAwake;
+        /// <summary>The black hole's purple shards were seen in an afternoon, so the side quest shows (V2Campaign.HoleShardsSeen); false
+        /// in a save made before it was kept.</summary>
+        public bool holeShardsSeen;
         public int holeCheckDay = -1, holeFed;
         public HoleCheckState checkState;
         public float checkRequired, checkSeconds, checkDealt, checkElapsed;

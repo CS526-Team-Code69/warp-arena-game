@@ -71,7 +71,8 @@ namespace AnomalyArena
                     var plate = flash.Value;
                     var parts = ui.DebugBaseParts();
                     Assert.That(parts, Is.Not.Empty, "the page has its parts");
-                    var covered = parts.Where(id => ui.DebugBasePartRect(id) is Rect part && part.Overlaps(plate)).ToArray();
+                    // A part counts by what of it shows: a card scrolled out of the research list's view is clipped by the list's mask.
+                    var covered = parts.Where(id => ui.DebugBasePartShownRect(id) is Rect part && part.Overlaps(plate)).ToArray();
                     Assert.That(covered, Is.Empty, $"over the {screen} page the flash ({plate}) lies over no button, card or way out (\"{line}\")");
                     Assert.That(plate.xMin >= 0f && plate.xMax <= Screen.width && plate.yMin >= 0f && plate.yMax <= Screen.height, Is.True,
                         $"and stays on the {Screen.width} x {Screen.height} screen ({plate})");
@@ -123,7 +124,6 @@ namespace AnomalyArena
             while (campaign.Stage != CampaignStage.Dusk)
             {
                 if (Time.realtimeSinceStartup > deadline) Assert.Fail($"The morning never ended: {campaign.Stage}, {game.RunPhase}, {game.waves.Remaining} enemies left.");
-                if (game.RunPhase == ArenaUiState.Cutscene && WorldMap.Active) WorldMap.Active.SkipHoleIntro();
                 if (game.waves.TimeExpired)
                     foreach (var enemy in game.waves.Alive.ToArray())
                     {

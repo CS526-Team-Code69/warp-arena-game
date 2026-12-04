@@ -122,8 +122,6 @@ namespace AnomalyArena
             float deadline = Time.realtimeSinceStartup + timeout;
             while (true)
             {
-                var map = WorldMap.Active;
-                if (map && map.HoleIntroPlaying) map.SkipHoleIntro();
                 if (completed()) return;
                 if (Time.realtimeSinceStartup > deadline) Assert.Fail("Timed out waiting for: " + operation);
                 await Awaitable.NextFrameAsync();

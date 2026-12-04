@@ -265,7 +265,6 @@ namespace AnomalyArena
             while (campaign.Stage != CampaignStage.Dusk)
             {
                 if (Time.realtimeSinceStartup > deadline) Assert.Fail($"The morning never ended: {campaign.Stage}, {game.RunPhase}, {game.waves.Remaining} enemies left.");
-                if (game.RunPhase == ArenaUiState.Cutscene && WorldMap.Active) WorldMap.Active.SkipHoleIntro();
                 if (game.waves.TimeExpired) KillAll(game);
                 await Awaitable.NextFrameAsync();
             }

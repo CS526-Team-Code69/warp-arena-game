@@ -241,7 +241,7 @@ namespace AnomalyArena
             if (spawnVersion != body.SpawnVersion) ResetPose();
 
             var gm = GameManager.Instance;
-            float dt = gm ? body.Team == Team.Player ? gm.PlayerDeltaTime : gm.WorldDeltaTime : Time.deltaTime;
+            float dt = gm ? body is PlayerController ? gm.PlayerDeltaTime : gm.WorldDeltaTime : Time.deltaTime;
             float clockScale = enemy && gm ? gm.WorldTimeScale : 1f;
             var status = ElementStatus.For(body);
             bool frozen = body.ActionsBlocked || status && status.Frozen;

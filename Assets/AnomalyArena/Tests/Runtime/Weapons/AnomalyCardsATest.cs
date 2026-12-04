@@ -174,14 +174,14 @@ namespace AnomalyArena
             Assert.That(Vector3.Angle(split[0].direction, split[1].direction), Is.EqualTo(tuning.reverseSplitAngle * 2f).Within(1f), "either side of the bounce");
         }
 
-        // Document 5.8, Q7-Q9: the tamed rounds still leave from your back; while an enemy is close in front (120°, 3 cells,
-        // no wall) the 1st and 3rd round of a clip go for it instead, and every round's recoil pushes you 0.7 cells along the aim.
+        // Document 5.8, Q8-Q9: the tamed rounds still leave from your back; while an enemy is close in front (120°, 3 cells,
+        // no wall) the 1st and 3rd round of a clip go for it instead. No round pushes you.
         [Test, LoadScene(Scene), Category("Integration"), Timeout(40000)]
-        public async Task ReverseShotTame_EnemyCloseInFront_EveryOtherRoundGoesForItAndTheRecoilPushesYouForward()
+        public async Task ReverseShotTame_EnemyCloseInFront_EveryOtherRoundGoesForIt_AndNoRoundPushesYou()
         {
             var (game, targets) = await V3CombatSmokeTest.StartSandbox();
             var tuning = game.runWeapons.upgrades;
-            Assert.That((tuning.reverseGuardRange, tuning.reverseGuardAngle, tuning.reverseTameRecoil), Is.EqualTo((3f, 120f, .7f)), "Q9 A and Q7 A numbers");
+            Assert.That((tuning.reverseGuardRange, tuning.reverseGuardAngle), Is.EqualTo((3f, 120f)), "Q9 A numbers");
             // Aiming forward: the lane target at 3 is inside the guarded range in front of you.
             var rifle = Equip(game, WeaponForm.Rifle, 1, UpgradeAxis.Tame);
             var directions = new List<Vector3>();
@@ -203,7 +203,7 @@ namespace AnomalyArena
             var plain = Actors(rifle, AttackMode.Bolt).OrderByDescending(a => a.Sequence).First();
             Assert.That(Vector3.Dot(plain.direction, Vector3.back), Is.GreaterThan(.99f), "with nobody close in front the round leaves from your back");
 
-            // The recoil: each round pushes you along the aim and a burst stacks; a push, so you keep control.
+            // No recoil: a burst leaves you where you stood.
             foreach (var t in targets) t.DiscardWithoutReward();
             var player = game.player;
             player.CancelDisplacement(); // the pushes of the rounds above never played out (the sandbox player is paused)
@@ -215,9 +215,9 @@ namespace AnomalyArena
             bool knocked = false;
             float until = Time.time + .8f;
             while (Time.time < until) { knocked |= player.State == CharacterState.Knocked; await Awaitable.NextFrameAsync(); }
-            float moved = Vector3.Dot(player.Position - start, Vector3.forward);
-            Assert.That(moved, Is.EqualTo(3f * tuning.reverseTameRecoil).Within(.5f), "three rounds push you about three times the recoil");
-            Assert.That(knocked, Is.False, "a push, never a knockback");
+            float moved = Query.Flat(player.Position - start).magnitude;
+            Assert.That(moved, Is.LessThan(.1f), "three rounds leave you where you stood");
+            Assert.That(knocked, Is.False, "and never knock you back");
             Assert.That(player.Hp, Is.EqualTo(hp));
         }
 

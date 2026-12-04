@@ -90,7 +90,6 @@ namespace AnomalyArena
             for (int frame = 0; !done(); frame++)
             {
                 if (Time.realtimeSinceStartup > until) Assert.Fail($"{failure} (stage {campaign.Stage}, crates on the map {campaign.CratesOnMap})");
-                if (map && map.HoleIntroPlaying) map.SkipHoleIntro();
                 if (frame % 20 == 0) campaign.DebugPlacePlayer(at + Spots[frame / 20 % Spots.Length]);
                 campaign.debugPressE = true;
                 await Awaitable.NextFrameAsync();

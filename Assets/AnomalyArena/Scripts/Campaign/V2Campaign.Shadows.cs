@@ -6,18 +6,14 @@ namespace AnomalyArena
     /// <summary>
     /// The night's shadow monsters (V2 doc section 5). Every region of the map holds some at night, and a region gets more for the
     /// morning's kills there; those are dark doubles of the monsters that were killed. A shadow that notices the player comes for them a
-    /// little faster than the player walks, so only a sprint opens the distance. Light burns shadows: one inside a lamp's light or the
-    /// base's loses itself second by second, fades and leaves by the nearest edge, and once it has taken rules.shadowLightSeconds of light
-    /// in all (it does not heal during the night) it dissolves. So they wait at a light's edge. A lamp's ring turns from its warm colour
-    /// toward violet with each shadow that gathers at it (CampaignRules.LampCrowdShare), and the goal panel's note names them once
-    /// rules.lampCrowdNotice gather at the player's lamp (V2Campaign.Night.cs). Once a crowd of them (rules.overrunShadows) waits at one
-    /// lamp it shows itself for rules.lampCrowdWarning seconds, then they go in together, attack and wear the lamp down while it burns
-    /// them: a crowd that wears it out first puts it out, and a lamp whose crowd burned away or left shines again. The base's light is
-    /// never put out.
+    /// little slower than the player walks (rules.shadowChaseFactor). Light burns shadows: one inside a lamp's light or the base's loses
+    /// itself second by second, fades and leaves by the nearest edge, and once it has taken rules.shadowLightSeconds of light in all (it
+    /// does not heal during the night) it dissolves. So they wait at a light's edge, however many gather there: no shadow goes into a lit
+    /// lamp's light or the base's, and nothing puts a light out, so a light stays a safe place for the whole night.
     /// Weapons and skills work at night and pass through shadows: only light hurts one.
     /// The tutorial night's shadows hunt wherever the player goes, a little slower than a walk, and touch for a share of a normal hit
-    /// (rules.tutorialShadowHitScale), so the first night shows that a touch hurts; they never join a crowd at a lamp, and light burns
-    /// them like any other. The first of them to reach a lamp's edge while the player stands in its light says that light burns them.
+    /// (rules.tutorialShadowHitScale), so the first night shows that a touch hurts; light burns them like any other. The first of them to
+    /// reach a lamp's edge while the player stands in its light says that light burns them.
     /// </summary>
     public sealed partial class V2Campaign
     {
@@ -26,10 +22,7 @@ namespace AnomalyArena
             public Vector3 position, home, wander; public int region; public Transform view; public Animator animator;
             public float hitAt, wanderAt, bob, side, rippleUntil;
             public bool moving, alert;
-            /// <summary>The lamp at whose edge this shadow waits (it counts toward that lamp's crowd), or null.</summary>
-            public Lamp waitingAt;
-            /// <summary>One of the tutorial night's: it hunts wherever the player goes, a little slower than a walk, touches lightly and
-            /// never joins a crowd.</summary>
+            /// <summary>One of the tutorial night's: it hunts wherever the player goes, a little slower than a walk, and touches lightly.</summary>
             public bool tutorial;
             /// <summary>Seconds of light it has taken this night (CampaignRules.ShadowExposure): it never heals, and at
             /// rules.shadowLightSeconds it dissolves (BurnAway).</summary>
@@ -47,8 +40,6 @@ namespace AnomalyArena
             ShadowEyeDim = new(.3f, .12f, .42f);
         static readonly int ShadowBaseColorId = Shader.PropertyToID("_BaseColor"), ShadowEmissionId = Shader.PropertyToID("_EmissionColor");
         static readonly int ShadowRunState = Animator.StringToHash("Base Layer.Run"), ShadowIdleState = Animator.StringToHash("Base Layer.Idle");
-        // A crowd inside a lamp's light wears the lamp down this fast per shadow (lampHp is the seconds one shadow needs at rate 1).
-        const float CrowdDrain = .5f;
         // Shadows farther than this from the player stand still as far as their animation goes (the map holds dozens of them).
         const float ShadowAnimationReach = 45f;
         // Shadows keep this far from one another, so a pack closes in as a ring of bodies and not as one heap.
@@ -294,52 +285,12 @@ namespace AnomalyArena
             bool away = WorldMap.Active && WorldMap.Active.TrialActive; // in the void trial, off the map
             float lampRadius = LampRadius, lampSq = lampRadius * lampRadius;
 
-            // Each lamp's crowd: the shadows at its edge or inside it. A crowd goes in, and a lamp a crowd went into shelters no more
-            // while that crowd is in it.
-            float band = lampRadius + rules.lampGatherBand;
-            foreach (var lamp in lamps)
-            {
-                int crowd = 0, inside = 0;
-                foreach (var s in shadows)
-                {
-                    if (s.tutorial) continue;
-                    float apart = Query.Flat(s.position - lamp.position).sqrMagnitude;
-                    if (apart <= band * band) crowd++;
-                    if (apart <= lampSq) inside++;
-                }
-                lamp.crowd = crowd;
-                if (lamp.smothered)
-                {
-                    // The light burned the crowd away, or it left after the player, before the lamp went out: worn as they left it,
-                    // the lamp shines and shelters again.
-                    if (inside == 0 && !rules.Crowd(crowd)) { lamp.smothered = false; lamp.crowdSince = 0f; DrawLampEdge(lamp); }
-                    continue;
-                }
-                if (!rules.Crowd(crowd))
-                {
-                    // The crowd thinned before it went in: the lamp holds.
-                    if (lamp.crowdSince > 0f) { lamp.crowdSince = 0f; DrawLampEdge(lamp); }
-                }
-                else if (lamp.crowdSince <= 0f)
-                {
-                    lamp.crowdSince = Time.time;
-                    DrawLampEdge(lamp);
-                    Fx.Ring(lamp.position, LampRadius + rules.lampGatherBand, ShadowEye, .6f);
-                    // The crowd's low drone with its whispers (CampaignAudio plays it at most every few seconds).
-                    CampaignAudio.PlayAt(CampaignSfx.ZoneOverrunWarning, lamp.position);
-                }
-                // A crowd shows itself for rules.lampCrowdWarning seconds (the ring violet, the lamp flickering), then goes in.
-                else if (Time.time - lamp.crowdSince >= rules.lampCrowdWarning) Smother(lamp);
-                // The ring turns toward violet as the shadows gather and back as they thin (drawn again only when their number changed).
-                if (lamp.drawnCrowd != crowd) DrawLampEdge(lamp);
-            }
-
-            // What shelters the player now: the base's light, or a lamp no crowd has gone into.
+            // What shelters the player now: the base's light, or a lit lamp's.
             bool inBase = InBaseLight(pp);
             Lamp shelter = null;
             if (!inBase)
                 foreach (var lamp in lamps)
-                    if (!lamp.smothered && Query.Flat(pp - lamp.position).sqrMagnitude <= lampSq) { shelter = lamp; break; }
+                    if (lamp.lit && Query.Flat(pp - lamp.position).sqrMagnitude <= lampSq) { shelter = lamp; break; }
             bool sheltered = inBase || shelter != null;
             float chase = rules.ShadowChaseSpeed(p.moveSpeed);
 
@@ -349,7 +300,6 @@ namespace AnomalyArena
                 float toPlayer = to.magnitude;
                 // Every shadow hunts inside its own territory only; the tutorial night's hunt wherever the player goes.
                 bool noticed = !away && p.IsAlive && (s.tutorial ? toPlayer <= rules.shadowSense : rules.ShadowHunts(toPlayer, Query.Flat(pp - s.home).magnitude));
-                s.waitingAt = null;
                 s.alert = noticed;
                 Vector3 target;
                 float speed;
@@ -373,7 +323,6 @@ namespace AnomalyArena
                     float angle = Mathf.Atan2(from.z, from.x) + s.side * .12f;
                     target = centre + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (radius + .9f);
                     speed = Query.Flat(target - s.position).magnitude > 2.5f ? chase : rules.shadowSpeed * .35f;
-                    if (!inBase && !s.tutorial) s.waitingAt = shelter;
                     // The tutorial night: the first shadow at a lamp's edge while the player stands in its light shows what the light
                     // does: it burns them, so they keep to its edge (that night's shadows never crowd a lamp, so the light holds).
                     if (s.tutorial && !inBase && !tutEdgeSaid && Query.Flat(s.position - centre).magnitude <= radius + TutorialEdgeSeen)
@@ -401,18 +350,12 @@ namespace AnomalyArena
                 s.position = next;
 
                 // Light burns a shadow: what it takes is lost for the night, the body fades with it, and at rules.shadowLightSeconds the
-                // shadow dissolves (the pass after this loop). KeptOutOfLight above takes one caught inside out by the nearest edge; a
-                // crowd that went into a lamp burns there while it wears the lamp down.
+                // shadow dissolves (the pass after this loop). KeptOutOfLight above takes one caught inside out by the nearest edge.
                 if (BurnsShadow(s.position))
                 {
                     s.burned = CampaignRules.ShadowExposure(s.burned, true, dt);
                     ShowBurn(s);
                 }
-
-                // Inside a lamp a crowd went into, every shadow wears the lamp down.
-                if (!s.tutorial)
-                    foreach (var lamp in lamps)
-                        if (lamp.smothered && Query.Flat(lamp.position - s.position).sqrMagnitude <= lampSq) lamp.hp -= dt * CrowdDrain;
 
                 if (s.view)
                 {
@@ -445,15 +388,14 @@ namespace AnomalyArena
             RippleUnderFire();
         }
 
-        /// <summary>Where a shadow that wants to step from one point to the next ends up: no shadow stays in the base's light, or in a
-        /// lamp's light before a crowd has gone into it. One caught inside (a lamp was set down beside it) leaves straight out by the
-        /// nearest edge, faster than it hunts, and burns until it is out (BurnsShadow); one that would step in slides along the edge
-        /// instead.</summary>
+        /// <summary>Where a shadow that wants to step from one point to the next ends up: no shadow stays in the base's light or a lit
+        /// lamp's. One caught inside (a lamp was set down beside it) leaves straight out by the nearest edge, faster than it hunts, and
+        /// burns until it is out (BurnsShadow); one that would step in slides along the edge instead.</summary>
         Vector3 KeptOutOfLight(Vector3 from, Vector3 next, float flee)
         {
             next = KeptOutOf(BaseCentre, rules.baseLightRadius, from, next, flee);
             foreach (var lamp in lamps)
-                if (!lamp.smothered) next = KeptOutOf(lamp.position, LampRadius, from, next, flee);
+                if (lamp.lit) next = KeptOutOf(lamp.position, LampRadius, from, next, flee);
             return next;
         }
 
@@ -490,27 +432,14 @@ namespace AnomalyArena
             return centre + (slid.sqrMagnitude > 1e-6f ? slid.normalized : outward) * radius;
         }
 
-        /// <summary>A crowd has gathered at this lamp: from now on its light holds no shadow back, and they wear it down.</summary>
-        void Smother(Lamp lamp)
-        {
-            lamp.smothered = true;
-            Fx.Ring(lamp.position, LampRadius, ShadowEye, .5f);
-            CampaignAudio.PlayAt(CampaignSfx.LightFlicker, lamp.position);
-            DrawLampEdge(lamp);
-        }
-
-        /// <summary>A crowd of this many shadows that goes into a lamp together wears it out in this many seconds (lampHp at CrowdDrain
-        /// per shadow); the light burns them away in rules.shadowLightSeconds meanwhile.</summary>
-        public static float LampSecondsAgainst(float lampHp, int crowd) => crowd > 0 ? lampHp / (crowd * CrowdDrain) : float.PositiveInfinity;
-
-        /// <summary>The point lies in light that burns a shadow: the base's light or any lamp's, a lamp a crowd has gone into too (it
-        /// still shines while they wear it down). A shadow held on the edge itself (KeptOutOf) is outside.</summary>
+        /// <summary>The point lies in light that burns a shadow: the base's light or a lit lamp's. A shadow held on the edge itself
+        /// (KeptOutOf) is outside.</summary>
         bool BurnsShadow(Vector3 point)
         {
             float baseEdge = rules.baseLightRadius - BurnInset, lampEdge = LampRadius - BurnInset;
             if (Query.Flat(point - BaseCentre).sqrMagnitude < baseEdge * baseEdge) return true;
             foreach (var lamp in lamps)
-                if (Query.Flat(point - lamp.position).sqrMagnitude < lampEdge * lampEdge) return true;
+                if (lamp.lit && Query.Flat(point - lamp.position).sqrMagnitude < lampEdge * lampEdge) return true;
             return false;
         }
 
@@ -623,15 +552,6 @@ namespace AnomalyArena
 
         public void DebugPlacePlayer(Vector3 at) => PlacePlayer(at);
 
-        /// <summary>Lamp index's crowd (the shadows at its edge or inside it) and whether a crowd has gone into it; false when there is no
-        /// such lamp.</summary>
-        public bool DebugLampState(int index, out int crowd, out bool goneIn)
-        {
-            bool there = index >= 0 && index < lamps.Count;
-            crowd = there ? lamps[index].crowd : 0;
-            goneIn = there && lamps[index].smothered;
-            return there;
-        }
         /// <summary>A lamp set down at a point without the key or the stock: at night it gives light at once, in the afternoon it
         /// stands dark until nightfall.</summary>
         public void DebugPlaceLamp(Vector3 at) { if (Stage is CampaignStage.Night or CampaignStage.Dusk) PlaceLamp(Query.Flat(at)); }
@@ -645,7 +565,7 @@ namespace AnomalyArena
         }
 
         /// <summary>The night in one line: the shadows within reach cells of the player (how many have noticed them, the nearest's
-        /// distance), and each lamp's crowd, wear and whether a crowd has gone in.</summary>
+        /// distance), and each lamp, lit or not.</summary>
         public string DebugNightReport(float reach = 30f)
         {
             var p = gm.player;
@@ -665,7 +585,7 @@ namespace AnomalyArena
             text.Append($"shadows {shadows.Count} (model doubles {doubles}, burned away {Mathf.Max(0, shadowsRaised - shadows.Count)}), within {reach:0}: {near}, noticed {alert}, nearest {(near > 0 ? nearest.ToString("0.0") : "-")}");
             text.Append($"; player at ({pp.x:0.0}, {pp.z:0.0}) hp {(p ? p.Hp : 0f):0}/{(p ? p.maxHp : 0f):0} in base light {InBaseLight(pp)} in light {InLampLight(pp)}");
             for (int i = 0; i < lamps.Count; i++)
-                text.Append($"; lamp {i} at ({lamps[i].position.x:0.0}, {lamps[i].position.z:0.0}) crowd {lamps[i].crowd} hp {lamps[i].hp:0.0} gone in {lamps[i].smothered}");
+                text.Append($"; lamp {i} at ({lamps[i].position.x:0.0}, {lamps[i].position.z:0.0}) lit {lamps[i].lit}");
             return text.ToString();
         }
     }

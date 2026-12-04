@@ -169,13 +169,13 @@ namespace AnomalyArena
             float damageNow = rules.MkDamage(from), damageNext = rules.MkDamage(from + 1);
             string who = rules.sharedWeaponMk ? ArenaText.Pair("所有异常武器", "every anomaly weapon") : target != null ? target.FormName : ArenaText.Pair("异常武器", "the anomaly weapon");
             string mkDetail = rules.sharedWeaponMk
-                ? ArenaText.Pair("武器型号对所有异常武器一起生效：升一次，手上的和以后拿到的异常武器都按新型号计算伤害。开局的小手枪不受型号影响。",
-                    "The weapon Mk covers all your anomaly weapons at once: raise it once, and every anomaly weapon you hold now or get later deals damage at that Mk. The starting pistol isn't affected.")
-                : ArenaText.Pair("每把武器的型号单独升级，先升手上这一把。开局的小手枪不能升级。", "Each weapon's Mk is raised on its own, starting with the one in your hand. The starting pistol can't be upgraded.");
+                ? ArenaText.Pair("所有异常武器一起升级（开局的小手枪除外）。", "Raises every anomaly weapon at once (not the starting pistol).")
+                : ArenaText.Pair("先升手上这把异常武器。", "Raises the anomaly weapon in your hand first.");
             string milestones = string.Join(" / ", Array.ConvertAll(rules.weaponMkMilestones ?? Array.Empty<int>(), m => "Mk " + m));
-            mkDetail += "\n" + ArenaText.Pair($"型号每达到 {milestones} 中的一档，武器就额外获得 {rules.mkMilestoneDamage * 100f:0}% 固定伤害和 {rules.mkMilestonePenetration * 100f:0}% 穿透，这些加成可以叠加。穿透能打穿 Boss 的属性免疫，你现在的穿透是 {rules.MkPenetration(from) * 100f:0}%。",
-                $"At each of {milestones}, your weapons gain another {rules.mkMilestoneDamage * 100f:0}% fixed damage and {rules.mkMilestonePenetration * 100f:0}% penetration, and these bonuses stack. Penetration gets through a boss's element immunity; yours is now {rules.MkPenetration(from) * 100f:0}%.");
-            if (mkPrice == null) mkDetail += "\n" + ArenaText.Pair($"用合金最多只能升到 Mk {rules.MaxAlloyMk}。", $"Alloy can raise it only as far as Mk {rules.MaxAlloyMk}.");
+            if (milestones.Length > 0)
+                mkDetail += "\n" + ArenaText.Pair($"到 {milestones} 时，每档再加 {rules.mkMilestoneDamage * 100f:0}% 伤害和 {rules.mkMilestonePenetration * 100f:0}% 穿透。",
+                    $"At {milestones}: +{rules.mkMilestoneDamage * 100f:0}% damage and +{rules.mkMilestonePenetration * 100f:0}% penetration each.");
+            if (mkPrice == null) mkDetail += "\n" + ArenaText.Pair($"合金最多升到 Mk {rules.MaxAlloyMk}。", $"Alloy takes it up to Mk {rules.MaxAlloyMk}.");
             var mk = StudyItem("mk", StudyRoom.Armament, category, StudyLadder(Mathf.Min(from + 1, rules.MaxAlloyMk), rules.MaxAlloyMk), StudyAxisIcon(UpgradeAxis.Power),
                 ArenaText.Pair("武器型号", "Weapon Mk"),
                 $"Mk {from}", mkPrice != null ? $"Mk {from + 1}" : "",
@@ -197,8 +197,8 @@ namespace AnomalyArena
                 ArenaText.Pair("护甲", "Armor"),
                 ArenaText.Pair($"{armor} 级", $"Level {armor}"),
                 armorPrice != null ? ArenaText.Pair($"{armor + 1} 级", $"Level {armor + 1}") : "",
-                ArenaText.Pair($"护甲每升一级，生命上限 +{hpStep:0}、充能上限 +{energyStep:0}，并立刻回满生命。护甲一共 {rules.MaxArmorLevel} 级，你现在的充能上限是 {maxEnergy:0}。",
-                    $"Each armor level adds {hpStep:0} max HP and {energyStep:0} max charge, and heals you to full. Armor has {rules.MaxArmorLevel} levels in all, and your max charge is now {maxEnergy:0}."),
+                ArenaText.Pair($"每级生命上限 +{hpStep:0}、充能上限 +{energyStep:0}，并回满生命（共 {rules.MaxArmorLevel} 级）。",
+                    $"Each level: max HP +{hpStep:0}, max charge +{energyStep:0}, and a full heal ({rules.MaxArmorLevel} levels)."),
                 armorPrice, armorPrice == null, null, TryBuyPlayerLevel);
             armorItem.effect = armorPrice != null
                 ? ArenaText.Pair($"生命上限 {hp:0} → {hp + hpStep:0}", $"Max HP {hp:0} → {hp + hpStep:0}")
@@ -229,7 +229,9 @@ namespace AnomalyArena
                 else
                 {
                     bool owned = w.Has(axis);
-                    string text = (w.revealed ? weapons.UpgradeDescription(w, axis) : ArenaText.Pair("这把武器的异常还没揭晓。", "This weapon's anomaly hasn't been revealed yet."))
+                    string brief = w.revealed ? ArenaTerms.BriefUpgradeDescription(w.form, w.variant, axis) : "";
+                    string text = (!w.revealed ? ArenaText.Pair("这把武器的异常还没揭晓。", "This weapon's anomaly hasn't been revealed yet.")
+                                      : brief.Length > 0 ? brief : weapons.UpgradeDescription(w, axis))
                         + "\n" + TameTwistBonusText(axis); // its attack speed or damage besides (V2Campaign.Days.cs)
                     string blocked = !w.revealed ? ArenaText.Pair("先用它攻击一次，揭晓它的异常", "Fire it once first to reveal its anomaly") : null;
                     var weapon = w;
@@ -258,7 +260,7 @@ namespace AnomalyArena
             var tile = StudyItem("tier." + line, StudyRoom.Energy, tab.name, price != null ? opens : CardRarity.Legendary, art ? art.energyLab : null,
                 ResearchName(line),
                 ArenaText.Pair($"{tier} 级", $"Level {tier}"), price != null ? ArenaText.Pair($"{tier + 1} 级", $"Level {tier + 1}") : "",
-                ArenaText.Pair($"研究每升一级，就开放更稀有、更强的项目（一共 {rules.MaxResearchTier} 级）。", $"Each research level opens rarer, stronger items ({rules.MaxResearchTier} levels in all)."),
+                ArenaText.Pair($"每升一级开放更强的项目（共 {rules.MaxResearchTier} 级）。", $"Each level opens stronger items ({rules.MaxResearchTier} levels)."),
                 price, price == null, null, () => TryBuyResearchTier(line));
             string opened = string.Join(ArenaText.Pair("和", " and "), colours);
             tile.effect = price != null && colours.Count > 0 ? ArenaText.Pair($"开放{opened}品质", $"Opens {opened} items") : "";
@@ -300,8 +302,7 @@ namespace AnomalyArena
                     string blocked = stats.AtCap(stat) ? ArenaText.Pair("这项已到上限", "This stat is at its cap") : null;
                     tab.entries.Add(StudyItem(id, StudyRoom.Energy, tab.name, rarity, StudyArt ? StudyIcon(StudyArt.statIcons, (int)stat) : null, offer.Title,
                         StudyStatValue(stat, stats), owned ? "" : StudyStatValue(stat, after),
-                        offer.Description + "\n" + ArenaText.Pair($"{ArenaTerms.Rarity(rarity)}：每项属性在每种稀有度下只能买一次，买下后立刻生效。", $"{ArenaTerms.Rarity(rarity)}: each stat can be bought once at each rarity, and it takes effect right away."),
-                        new CampaignCost(0, rules.RarityEnergy(rarity)), owned, blocked, () => TryBuyStat(stat, rarity)));
+                        offer.Description, new CampaignCost(0, rules.RarityEnergy(rarity)), owned, blocked, () => TryBuyStat(stat, rarity)));
                 }
         }
 
@@ -344,9 +345,9 @@ namespace AnomalyArena
                     if (!top && rules.RarityTier(rarity) > tier) { tab.entries.Add(StudyUnknown(key, StudyRoom.Energy, tab.name, StudyTierNote(ResearchLine.Skills, rules.RarityTier(rarity)))); continue; }
                     string blocked = !learned && skills.OwnedCount >= skills.Slots.Length ? ArenaText.Pair($"技能栏已满（一共 {skills.Slots.Length} 个）", $"All {skills.Slots.Length} skill slots are full") : null;
                     int shown = Mathf.Min(next, SkillDefinition.MaxLevel);
-                    string detail = definition.Description(shown) + "\n" + ArenaText.Pair($"每次使用消耗 {definition.cost * costScale:0} 充能，冷却 {definition.Cooldown(shown) * cooldownScale:0.#} 秒。",
-                        $"Each cast costs {definition.cost * costScale:0} charge and has a {definition.Cooldown(shown) * cooldownScale:0.#} s cooldown.");
-                    tab.entries.Add(StudyItem(key, StudyRoom.Energy, tab.name, rarity, StudyArt ? StudyIcon(StudyArt.skillIcons, (int)id) : art ? art.skill : null, ArenaTerms.Skill(id),
+                    string detail = SkillInShort(definition, shown) + "\n" + ArenaText.Pair($"消耗 {definition.cost * costScale:0} 充能 · 冷却 {definition.Cooldown(shown) * cooldownScale:0.#} 秒",
+                        $"{definition.cost * costScale:0} charge · {definition.Cooldown(shown) * cooldownScale:0.#} s cooldown");
+                    tab.entries.Add(StudyItem(key, StudyRoom.Energy, tab.name, rarity, StudyArt ? WhiteboxIcons.SkillOr(StudyIcon(StudyArt.skillIcons, (int)id), (int)id) : art ? art.skill : null, ArenaTerms.Skill(id),
                         learned ? ArenaText.Pair($"等级 {next - 1}", $"Level {next - 1}") : ArenaText.Pair("未学", "Not learned"),
                         top ? "" : ArenaText.Pair($"等级 {next}", $"Level {next}"),
                         detail, top ? null : new CampaignCost(0, rules.RarityEnergy(rarity)), top, blocked, () => TryBuySkill(id)));
@@ -362,13 +363,7 @@ namespace AnomalyArena
             {
                 int tier = ResearchTierShown(ResearchLine.Infusion);
                 float floor = rules.InfusionFloor(Mathf.Max(1, Day), tier, TyrantFight);
-                // The floor follows a table by day (CampaignRules.infusionFloorByDay); the linear rule only without it.
-                float perTier = rules.InfusionFloor(Mathf.Max(1, Day), 1, TyrantFight);
-                string floorNote = rules.infusionFloorByDay is { Length: > 0 }
-                    ? ArenaText.Pair($"附魔保底：身上有附魔过的武器时，你造成的燃烧和中毒每秒伤害至少 {floor:0}。保底按附魔研究的等级计算，今天每级 {perTier:0.#}，每天都不一样。",
-                        $"Infusion floor: while you carry an infused weapon, your burns and poisons always deal at least {floor:0} per second. The floor is {perTier:0.#} per Infusion research level today, and it changes from day to day.")
-                    : ArenaText.Pair($"附魔保底：身上有附魔过的武器时，你造成的燃烧和中毒每秒伤害至少 {floor:0}（{rules.infusionFloorPerDay:0} × 天数 × 附魔研究等级）。",
-                        $"Infusion floor: while you carry an infused weapon, your burns and poisons always deal at least {floor:0} per second ({rules.infusionFloorPerDay:0} × day × Infusion research level).");
+                string floorNote = ArenaText.Pair($"附魔保底：燃烧和中毒每秒至少造成 {floor:0} 伤害。", $"Infusion floor: your burns and poisons deal at least {floor:0} per second.");
                 var held = new List<(RunWeapon weapon, int hand)>();
                 for (int i = 0; i < weapons.Hand.Length; i++) if (weapons.Hand[i] is { IsAnomalous: true, builtInElement: false } w) held.Add((w, i));
                 foreach (var w in weapons.Auto) if (w is { IsAnomalous: true, builtInElement: false }) held.Add((w, -1));
@@ -386,7 +381,7 @@ namespace AnomalyArena
                         else
                         {
                             bool owned = own == element;
-                            string rule = ArenaTerms.ElementRule(element);
+                            string rule = ElementInShort(element);
                             string detail = (string.IsNullOrEmpty(rule) ? "" : rule + "\n")
                                 + (own != ElementKind.None && !owned ? ArenaText.Pair($"会替换这把武器现有的{ArenaTerms.Element(own)}属性。", $"This replaces the weapon's current {ArenaTerms.Element(own)}.") + "\n" : "") + floorNote;
                             entry = StudyItem(id, StudyRoom.Energy, tab.name, choice.rarity, StudyElementIcon(element),
@@ -402,6 +397,20 @@ namespace AnomalyArena
             }
             AddResearchTile(tab, ResearchLine.Infusion);
         }
+
+        /// <summary>What an element does, in one short line for its infusion tile (the cards keep the full rule, ArenaTerms.ElementRule).</summary>
+        static string ElementInShort(ElementKind element) => element switch
+        {
+            ElementKind.Fire => ArenaText.Pair("命中会点燃敌人，让它持续掉血。", "Hits set enemies on fire, so they keep losing HP."),
+            ElementKind.Poison => ArenaText.Pair("命中会叠毒，毒每秒都会伤害敌人，无视护盾。", "Hits stack poison that hurts every second, through shields."),
+            ElementKind.Frost => ArenaText.Pair("命中会叠冰冻，让敌人变慢，叠满会把它冻住。", "Hits stack frost that slows enemies and freezes them when full."),
+            ElementKind.Lightning => ArenaText.Pair("命中会叠雷电，让敌人受到更多伤害，叠满会麻痹它；雷电还会传给附近的敌人。",
+                "Hits stack lightning: enemies take more damage and are paralysed when full, and it jumps to enemies nearby."),
+            ElementKind.Earth => ArenaText.Pair("命中时把一部分伤害变成你的护盾。", "Hits turn part of their damage into your shield."),
+            ElementKind.Light => ArenaText.Pair("命中时按伤害给你回血，对虚空敌人伤害更高。", "Hits heal you by part of their damage and hurt void enemies more."),
+            ElementKind.Void => ArenaText.Pair("命中时按伤害给你回充能。", "Hits restore your charge by part of their damage."),
+            _ => ""
+        };
 
         // ───── The final overload ─────
 
@@ -420,10 +429,9 @@ namespace AnomalyArena
                         art ? shield ? art.shield : art.durability : null,
                         shield ? ArenaText.Pair("最终决战开局护盾", "Final Battle: opening shield") : ArenaText.Pair("最终决战伤害加成", "Final Battle: damage bonus"),
                         $"+{bought * share * 100f:0}%", full ? "" : $"+{(bought + 1) * share * 100f:0}%",
-                        (shield ? ArenaText.Pair($"最终决战开始时，每买一次，你开场就多得到相当于生命上限 {share * 100f:0}% 的护盾，可以超过平时的护盾上限。几秒后，它会像普通护盾一样慢慢消退。",
-                                $"When the Final Battle begins, each purchase gives you a shield worth {share * 100f:0}% of your max HP, even above the usual cap. After a few seconds it fades like any other shield.")
-                            : ArenaText.Pair($"最终决战中，每买一次，武器和技能的伤害就 +{share * 100f:0}%，可以叠加。", $"In the Final Battle, each purchase adds +{share * 100f:0}% to your weapon and skill damage. Purchases stack."))
-                        + "\n" + ArenaText.Pair($"护盾和伤害各最多买 {rules.overloadMaxBuys} 次，用合金买和用异星能量买都算在内。", $"You can buy the shield and the damage up to {rules.overloadMaxBuys} times each, whether you pay with alloy or alien energy."),
+                        (shield ? ArenaText.Pair($"决战开场多一层护盾：每次 +生命上限的 {share * 100f:0}%。", $"The final battle opens with a shield: +{share * 100f:0}% of max HP each time.")
+                            : ArenaText.Pair($"决战中武器和技能伤害 +{share * 100f:0}%，可以叠加。", $"Weapons and skills deal +{share * 100f:0}% in the final battle; it stacks."))
+                        + "\n" + ArenaText.Pair($"合金和能量合计最多买 {rules.overloadMaxBuys} 次。", $"Up to {rules.overloadMaxBuys} times, alloy and energy together."),
                         price, full, null, () => TryBuyOverload(s, e)));
                 }
         }

@@ -298,6 +298,26 @@ namespace AnomalyArena
         [Range(0f, 1f), Tooltip("Shield it gains per minion devoured, as a share of its max HP (0.025 = 2.5%).")] public float astralShieldPerMinion = .025f;
         [Range(0f, 1f), Tooltip("This never raises its shield past this share of its max HP.")] public float astralShieldCap = .2f;
 
+        // Unlike the Nash Prophet, the Tyrant fights hand to hand: a player who stands close gets a combo of ordinary blows between its
+        // skills. The skills keep their own clock and ranges: one that is due goes first, and the combo fills the walk between two of them.
+        [Header("Tyrant: close combo (ordinary blows when you stand close)")]
+        [Min(0f), Tooltip("It starts a combo when the edge of your body is within this many cells of the edge of its body, no skill is due (tyrantMoveGap after its last) and no wall stands between. Between skills it walks up to tyrantWalkStop from your centre, which leaves about 1.8 cells: a player who stays close is caught.")]
+        public float comboStartReach = 2.6f;
+        [Min(0f), Tooltip("After each blow it goes on to the next while your edge is within this many cells of its edge, stepping after you meanwhile; farther, the combo ends early.")]
+        public float comboChainReach = 4f;
+        [Range(1, 3), Tooltip("Blows in a whole combo, in this order: the slash, the thrust, the slam.")]
+        public int comboBlows = 3;
+        [Min(0f), Tooltip("Seconds after a combo before it may start the next one. Enraged (phase 2) this rest is tyrantEnragedGapShare as long.")]
+        public float comboRest = 2.5f;
+        [Min(0f), Tooltip("Degrees a second it turns after you between two blows; each blow's wind-up then faces you and locks.")]
+        public float comboTurnRate = 240f;
+        [Tooltip("First blow: an overhead slash across a fan in front of it (its StarThrow clip, without the meteor).")]
+        public TyrantBlow comboSlash = new() { windup = .65f, reach = 2.6f, arc = 120f, damage = .4f, knock = KnockTier.Light, recover = .4f };
+        [Tooltip("Second blow: a lunging thrust of one blade down a narrow fan (its ScepterSummon clip). It reaches farthest, so it winds up longer than the slash.")]
+        public TyrantBlow comboThrust = new() { windup = .7f, reach = 3.6f, arc = 40f, damage = .4f, knock = KnockTier.Light, recover = .45f };
+        [Tooltip("Third blow: both blades slammed into the ground before it, across a wide fan (its GroundPound clip); a longer pause follows.")]
+        public TyrantBlow comboSlam = new() { windup = .8f, reach = 3.2f, arc = 160f, damage = .7f, knock = KnockTier.Medium, recover = .7f };
+
         [Header("Both bosses: phase change")]
         [Min(.1f), Tooltip("Seconds the Tyrant's change of phase lasts (its Roar clip is 2.4 s). A hit stops on the HP line of its next phase; it then starts no move and takes no damage for this long.")]
         public float tyrantShiftSeconds = 2.4f;
@@ -313,5 +333,23 @@ namespace AnomalyArena
         public float shiftResumeHold = .5f;
 
         public static readonly BossTuning Defaults = new();
+    }
+
+    /// <summary>One ordinary blow of the Tyrant's close combo: a fan in front of it that shows on the ground while the blow winds up.</summary>
+    [Serializable]
+    public struct TyrantBlow
+    {
+        [Min(0f), Tooltip("Seconds of the wind-up: its body turns yellow and the fan shows on the ground, filling from its body to the fan's edge. The same in both phases. Every blow can be sprinted out of: keep it at least 0.3 s (to see it and react) plus reach ÷ 12 (the sprint's speed in cells a second: a walk of 6, doubled, reached at once), so a player touching its body still gets out straight away in time; a void dash gets out of any of them.")]
+        public float windup;
+        [Min(0f), Tooltip("How far the blow reaches past the edge of its body, cells (your body counts).")]
+        public float reach;
+        [Range(10f, 360f), Tooltip("Width of the fan in degrees, centred on where it faced when the wind-up began.")]
+        public float arc;
+        [Min(0f), Tooltip("Damage, × attack damage (raised while enraged, tyrantEnragedDamage). Its own minions are spared and a wall between stops it.")]
+        public float damage;
+        [Tooltip("Knockback tier on you, away from it.")]
+        public KnockTier knock;
+        [Min(0f), Tooltip("Seconds it holds after the blow before the next one winds up, or after the last before it acts again. Shorter while enraged (tyrantEnragedWindupShare).")]
+        public float recover;
     }
 }

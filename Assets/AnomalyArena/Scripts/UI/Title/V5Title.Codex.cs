@@ -133,7 +133,7 @@ namespace AnomalyArena
                         entries.Add(new CodexEntry
                         {
                             shelf = shelf, id = (int)id, met = ArenaCodexProgress.SkillDiscovered(id), name = ArenaTerms.Skill(id), skill = data,
-                            picture = on ? At(set ? set.skillIcons : null, (int)id) : WhiteboxIcons.Skill((int)id),
+                            picture = on ? WhiteboxIcons.SkillOr(At(set ? set.skillIcons : null, (int)id), (int)id) : WhiteboxIcons.Skill((int)id),
                         });
                     break;
                 default:

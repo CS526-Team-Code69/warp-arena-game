@@ -321,7 +321,7 @@ namespace AnomalyArena
                         bool met = ArenaCodexProgress.SkillDiscovered(id);
                         total++; if (met) found++;
                         AddEntry(met, ArenaTerms.Skill(id), met && data ? data.Description(1) : "",
-                            Art.Enabled ? SpriteAt(hud.art ? hud.art.skillIcons : null, (int)id) : WhiteboxIcons.Skill((int)id));
+                            Art.Enabled ? WhiteboxIcons.SkillOr(SpriteAt(hud.art ? hud.art.skillIcons : null, (int)id), (int)id) : WhiteboxIcons.Skill((int)id));
                     }
                     break;
                 default:

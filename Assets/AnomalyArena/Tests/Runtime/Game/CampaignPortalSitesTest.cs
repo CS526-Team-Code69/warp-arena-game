@@ -9,8 +9,9 @@ using UnityEngine;
 namespace AnomalyArena
 {
     /// <summary>The morning's portals and the sites they leave (V2Campaign.Portals.cs), in a running story. Morning: the day's portals
-    /// stand a short way from the base and the raid is born inside them. Afternoon: each portal has become a site that shows and says
-    /// what it is to a player who stands at it, and the day's ore lies scattered round the base with no marker on it. Night: the night's
+    /// stand a short way from the base and the raid is born inside them. Afternoon: the player's HP is full again; each portal has become a
+    /// site that shows and says what it holds to a player who stands at it, the first one found with the base system's and the hero's
+    /// lines, and the day's ore lies scattered round the base with no marker on it. Night: the night's
     /// dark matter stands at the sites, and the first such night teaches the lamp. Lamps: five free each afternoon, a crafted one kept,
     /// the price the day's, and one set down by day lights at nightfall. The afternoon and the night are opened with the campaign's own
     /// calls for checks; only the first test plays a morning.</summary>
@@ -140,20 +141,56 @@ namespace AnomalyArena
             Assert.That(campaign.ObjectiveText, Does.Contain(ArenaText.Pair("矿石散在基地四周", "scattered round the base")), "the first afternoon says the ore lies scattered");
             Assert.That(campaign.ObjectiveText, Does.Not.Contain("矿脉").And.Not.Contain("ore trail"), "and names no ore trail: " + campaign.ObjectiveText);
 
-            // Standing at a site says what it is; once the first night at the sites is behind the player, it gives the numbers.
+            // Until a site is found, the first afternoon's goal points at where the portals stood.
+            string sitesLine = ArenaText.Pair("上午传送门的位置还残留着能量", "Energy still lingers where the morning's portals stood");
+            Assert.That(campaign.ObjectiveText, Does.Contain(sitesLine), "the first afternoon points at the portals' sites");
+
+            // Standing at a site says from the first afternoon on what it holds: its portal's size, tonight's dark matter, the shadows
+            // and the lamp key.
             campaign.DebugPlacePlayer(campaign.SitePosition(0));
-            await Until(() => campaign.PromptText.Contains(ArenaText.Pair("这是怪物出来的地方", "The monsters came out here")), 3f, "the site's first words");
-            Assert.That(campaign.PromptText, Does.Contain(ArenaText.Pair("天黑后再来看看", "come back tonight")), "it says to come back after dark");
-            campaign.SiteNightTaught = true;
             string amount = ArenaText.Pair($"（+{campaign.SiteDark(0)}）", $"(+{campaign.SiteDark(0)})");
-            await Until(() => campaign.PromptText.Contains(amount), 3f, "the site's words once taught: tonight's dark matter here");
+            await Until(() => campaign.PromptText.Contains(amount), 3f, "the site's words: tonight's dark matter here");
             Assert.That(campaign.PromptText, Is.EqualTo(campaign.DebugSiteWords(0)), "the prompt is the site's words");
+            Assert.That(campaign.PromptText, Does.Contain(ArenaText.Pair("传送门留下的能量残留", "Energy left by")), "it names the portal that left it");
             Assert.That(campaign.PromptText, Does.Contain(ArenaText.Pair("影子", "shadows")), "it names the shadows that will be near");
             Assert.That(campaign.PromptText, Does.Contain(ArenaKeys.LampKey), "and, with a lamp in hand and none set here, the lamp key");
+            Assert.That(campaign.PromptText, Does.Not.Contain(ArenaText.Pair("灭灯", "put a lamp out")), "nothing puts a lamp out");
+            Assert.That(campaign.ObjectiveText, Does.Not.Contain(sitesLine), "a site found, the goal no longer points at the sites");
+            var byShare = Enumerable.Range(0, campaign.SiteCount).OrderByDescending(i => campaign.SiteShare(i)).ToArray();
+            Assert.That(campaign.DebugSiteWords(byShare[0]), Does.StartWith(ArenaText.Pair("大传送门", "Energy left by a large portal")), "the biggest portal's site says it was large");
+            Assert.That(campaign.DebugSiteWords(byShare[byShare.Length - 1]), Does.StartWith(ArenaText.Pair("小传送门", "Energy left by a small portal")), "the smallest portal's that it was small");
 
-            // Away from every site the prompt is gone.
+            // The first site found: the base system says what the residue is, then the hero says to set a lamp there while it is light.
+            // The afternoon's own lines are cleared away rather than waited out.
+            foreach (var line in new[] { V2Campaign.Line.P01, V2Campaign.Line.P02 })
+                for (float until = Time.realtimeSinceStartup + 30f; campaign.LastSaid != line;)
+                {
+                    if (Time.realtimeSinceStartup > until) Assert.Fail($"{line} was never said (last said {campaign.LastSaid})");
+                    campaign.Ui.ClearSubtitle();
+                    await Awaitable.NextFrameAsync();
+                }
+            Assert.That(new[] { "P01", "P02" }.All(id => campaign.art.voices.Any(v => v.line == id && v.clip)), Is.True, "both lines have their recording");
+
+            // Away from every site the prompt is gone; at the base door it names the sites still without a lamp.
             campaign.DebugPlacePlayer(campaign.DoorPoint + Vector3.back * 6f);
             await Until(() => !campaign.PromptText.Contains(amount), 3f, "away from the site its words go");
+            campaign.DebugPlacePlayer(campaign.DoorPoint);
+            string door = ArenaText.Pair($"还有 {campaign.SiteCount} 处能量残留没放矿灯", $"{campaign.SiteCount} sites of leftover energy still have no lamp");
+            await Until(() => campaign.PromptText.Contains(door), 3f, "at the base door the sites still without a lamp are named");
+        }
+
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(90000)]
+        public async Task AfternoonBegins_WithThePlayersHpFullAgain()
+        {
+            var (game, campaign) = await StartStory();
+            campaign.DebugBeginAfternoon(1);
+            var player = game.player;
+            player.ReceiveDamage(new DamageInfo { amount = player.maxHp * .6f, source = DamageSource.Hit, ignoreShield = true });
+            Assume.That(player.IsAlive && player.Hp < player.maxHp - 1f, Is.True, "the player is hurt");
+
+            campaign.DebugBeginAfternoon(2);
+
+            Assert.That(player.Hp, Is.EqualTo(player.maxHp).Within(.01f), "the held morning's afternoon begins with full HP");
         }
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(90000)]
@@ -257,14 +294,15 @@ namespace AnomalyArena
         [Test]
         public void StorySave_KeepsTheCraftedLampsAndTheLessons_AndAnOlderSaveKeepsEveryLamp()
         {
-            var save = new StorySave { lampStock = 7, craftedLamps = 2, siteHintSeen = true, siteNightTaught = true, dayLampSaid = true, oreScatterTaught = true };
+            var save = new StorySave { lampStock = 7, craftedLamps = 2, siteHintSeen = true, siteNightTaught = true, dayLampSaid = true, oreScatterTaught = true, holeShardsSeen = true };
             var back = JsonUtility.FromJson<StorySave>(JsonUtility.ToJson(save));
             Assert.That((back.lampStock, back.craftedLamps), Is.EqualTo((7, 2)), "the lamps in hand and how many of them were crafted");
             Assert.That((back.siteHintSeen, back.siteNightTaught, back.dayLampSaid, back.oreScatterTaught), Is.EqualTo((true, true, true, true)), "what was taught once");
+            Assert.That(back.holeShardsSeen, Is.True, "and that the black hole's shards were seen, so the side quest shows");
 
             var older = JsonUtility.FromJson<StorySave>("{\"lampStock\":4}");
             Assert.That((older.lampStock, older.craftedLamps), Is.EqualTo((4, -1)), "a save from before the two were told apart: -1, so every lamp it holds is kept");
-            Assert.That((older.siteHintSeen, older.siteNightTaught), Is.EqualTo((false, false)), "and nothing of the sites was taught yet");
+            Assert.That((older.siteHintSeen, older.siteNightTaught, older.holeShardsSeen), Is.EqualTo((false, false, false)), "and nothing of the sites was taught yet, nor the shards seen");
         }
 
         // ───── Helpers ─────

@@ -82,8 +82,6 @@ namespace AnomalyArena
             {
                 if (Time.realtimeSinceStartup > opening)
                     Assert.Fail($"the crate never opened (stage {campaign.Stage}, phase {game.RunPhase}, crates on the map {campaign.CratesOnMap})");
-                // Should the walk to the crate bring the black hole into sight, its first-sight cutscene is ended at once.
-                if (map && map.HoleIntroPlaying) map.SkipHoleIntro();
                 if (frame % 20 == 0) campaign.DebugPlacePlayer(crateAt + Spots[frame / 20 % Spots.Length]);
                 campaign.debugPressE = true;
                 await Awaitable.NextFrameAsync();

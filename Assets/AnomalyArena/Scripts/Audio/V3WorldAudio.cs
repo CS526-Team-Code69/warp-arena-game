@@ -45,7 +45,7 @@ namespace AnomalyArena
         public void OnConfirmedHit(Combatant victim,HitKind kind)
         {
             if(!victim)return;
-            Play(victim.Team==Team.Player?ArenaWorldCue.PlayerHit:ArenaWorldCue.NpcHit,victim.Position);
+            Play(victim is PlayerController?ArenaWorldCue.PlayerHit:ArenaWorldCue.NpcHit,victim.Position);
         }
         public void OnPlayerDeath(Combatant player)
         {

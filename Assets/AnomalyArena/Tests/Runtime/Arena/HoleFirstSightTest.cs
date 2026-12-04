@@ -7,11 +7,11 @@ using UnityEngine;
 
 namespace AnomalyArena
 {
-    /// <summary>The first-sight black-hole cutscene (document 12): it starts the first time an active, unfed hole is on screen during a
-    /// wave, three fodder spiral in and feed the hole, and play resumes with the open mode's banner that the hole swallows the player too
-    /// and the sprint key breaks its pull. It lives in run memory only, so a new run plays it again.</summary>
+    /// <summary>The open mode's first sight of a black hole (WorldMap.TickHoleWarning): the first time an active hole is on screen during a
+    /// wave, the banner says that the hole swallows the player too and names the sprint key that breaks its pull. No cutscene plays: the
+    /// wave runs on and the world never stops. It lives in run memory only, so a new run warns again.</summary>
     [TestFixture]
-    public class HoleIntroTest
+    public class HoleFirstSightTest
     {
         const string Scene = "Assets/AnomalyArena/Scenes/ArenaV2.unity";
 
@@ -19,10 +19,11 @@ namespace AnomalyArena
         public void TearDown() => Time.timeScale = 1f;
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(60000)]
-        public async Task FirstSight_ActiveUnfedHoleOnScreen_CutscenePlaysFeedsTheHoleAndResumes()
+        public async Task FirstSight_ActiveHoleOnScreen_TheWarningShows_WithNoCutscene()
         {
             await Awaitable.NextFrameAsync();
             await Until(() => GameManager.Instance && ArenaText.Ready && WorldMap.Active, 12f, "scene, localization and map initialize");
+            Assume.That(V5HudKit.On, Is.True, "the whole game's pages (the English Alpha shows no such banner)");
             var game = GameManager.Instance;
             await CommandUntil(game, ArenaUiCommand.Start, () => game.RunPhase == ArenaUiState.SupplyDrop);
             await Until(() => game.SupplyDropReady, 4f, "supply crate lands");
@@ -30,31 +31,31 @@ namespace AnomalyArena
             await CommandUntil(game, ArenaUiCommand.ChooseLoadout, () => game.RunPhase == ArenaUiState.WeaponIntro, 1);
             await CommandUntil(game, ArenaUiCommand.DismissWeaponIntro, () => game.RunPhase != ArenaUiState.WeaponIntro);
             game.player.ProtectFor(30f);
-            await Until(() => game.RunPhase == ArenaUiState.WaveActive || game.RunPhase == ArenaUiState.Cutscene, 10f, "the first wave starts");
+            await Until(() => game.RunPhase == ArenaUiState.WaveActive, 10f, "the first wave starts");
 
             var map = WorldMap.Active;
             var hole = map.holes.FirstOrDefault(h => h && h.Phase == HolePhase.Active);
             Assume.That(hole, Is.Not.Null, "the arena has an active fixed hole");
-            if (game.RunPhase != ArenaUiState.Cutscene)
-            {
-                // Stand just outside the gravity ring, a cell from its edge, so the hole's centre is on screen: a wide ring (11 cells)
-                // near a corner of the map leaves the centre past the picture's edge from three cells further out.
-                Vector3 away = Query.Flat(game.player.Position - hole.Centre);
-                away = away.sqrMagnitude > .01f ? away.normalized : Vector3.forward;
-                Vector3 spot = hole.Centre + away * (hole.GravityRadius + 1f);
-                game.player.GetComponent<Rigidbody>().position = spot;
-                game.player.transform.position = spot;
-                Physics.SyncTransforms();
-            }
+            // Stand just outside the gravity ring, a cell from its edge, so the hole's centre is on screen.
+            Vector3 away = Query.Flat(game.player.Position - hole.Centre);
+            away = away.sqrMagnitude > .01f ? away.normalized : Vector3.forward;
+            Vector3 spot = hole.Centre + away * (hole.GravityRadius + 1f);
+            game.player.GetComponent<Rigidbody>().position = spot;
+            game.player.transform.position = spot;
+            Physics.SyncTransforms();
 
-            await Until(() => game.RunPhase == ArenaUiState.Cutscene, 6f, "the cutscene starts on first sight of the hole");
-            Assert.That(Time.timeScale, Is.Zero, "the battlefield is frozen during the cutscene");
-            await Until(() => game.RunPhase == ArenaUiState.WaveActive, 12f, "the cutscene ends and play resumes");
-            Assert.That(map.holes.Any(h => h && h.Feeds >= 3), Is.True, "the three fodder fed the hole");
             string warning = ArenaText.Pair("黑洞也会吞掉你", "THE BLACK HOLE SWALLOWS YOU TOO");
-            await Until(() => V2WorldLabels.LastShown.StartsWith(warning, StringComparison.Ordinal), 8f,
-                "the open mode's banner says that the hole swallows the player too");
-            Assert.That(V2WorldLabels.LastShown, Does.Contain(ArenaKeys.SprintKey), "and names the sprint key that breaks its pull");
+            float deadline = Time.realtimeSinceStartup + 8f;
+            while (!V2WorldLabels.LastShown.StartsWith(warning, StringComparison.Ordinal))
+            {
+                if (Time.realtimeSinceStartup > deadline) Assert.Fail($"the open mode's banner never said that the hole swallows the player too (warned {map.HoleWarned})");
+                Assert.That(game.RunPhase, Is.Not.EqualTo(ArenaUiState.Cutscene), "no cutscene plays at the hole's first sight");
+                Assert.That(Time.timeScale, Is.GreaterThan(0f), "the world never stops for it");
+                await Awaitable.NextFrameAsync();
+            }
+            Assert.That(map.HoleWarned, Is.True, "the first sight has passed");
+            Assert.That(V2WorldLabels.LastShown, Does.Contain(ArenaKeys.SprintKey), "and the banner names the sprint key that breaks its pull");
+            Assert.That(game.RunPhase, Is.EqualTo(ArenaUiState.WaveActive), "the wave runs on");
         }
 
         static async Task CommandUntil(GameManager game, ArenaUiCommand command, Func<bool> completed, int index = -1)

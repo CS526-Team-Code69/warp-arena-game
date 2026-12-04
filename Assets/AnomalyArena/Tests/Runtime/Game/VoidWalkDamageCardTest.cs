@@ -159,7 +159,7 @@ namespace AnomalyArena
             var card = new StatCardOffer(StatId.Damage, CardRarity.Common, row.common, row.bonus, row.bonusCommon);
 
             Assert.That(row.bonus, Is.EqualTo(StatBonus.None), "no bonus effect");
-            Assert.That(card.Description, Does.Contain("直接伤害（包括技能伤害）按比例提高"), "the card says what it scales");
+            Assert.That(card.Description, Does.Contain("武器和技能"), "the card says what it scales: weapons and skills");
             Assert.That(card.Description, Does.Not.Contain("暴击"), "and mentions no crit");
         }
 

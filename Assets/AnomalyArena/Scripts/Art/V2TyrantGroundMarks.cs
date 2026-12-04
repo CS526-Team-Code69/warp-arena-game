@@ -6,8 +6,9 @@ namespace AnomalyArena
     /// Ground marks of the Tyrant's moves (system doc 13.2), drawn like V2BossGroundMarks draws the Nash Prophet's: flat line renderers in the
     /// material of the enemy's own warning, so no scene objects or art files are needed. The landing circle at the end of the Rampage Charge,
     /// the tail crossing the Tail Sweep's fan, the Ground Pound's rectangle with the band its shockwave has reached, the Star Throw's impact
-    /// circle filling from the rim as the meteor nears (and the meteor itself in the air), and the reach of the Astral Guard while it
-    /// channels. The charge line and the sweep fan of the wind-ups stay on the saved warning sprite. Added to the Tyrant at runtime.
+    /// circle filling from the rim as the meteor nears (and the meteor itself in the air), the reach of the Astral Guard while it
+    /// channels, and the fan of each blow of its close combo while the blow winds up, filling from its body toward the fan's edge. The
+    /// charge line and the sweep fan of the wind-ups stay on the saved warning sprite. Added to the Tyrant at runtime.
     /// </summary>
     public sealed class V2TyrantGroundMarks : MonoBehaviour
     {
@@ -21,6 +22,12 @@ namespace AnomalyArena
         public Color astralColor = new(.6f, .75f, 1f, .9f);
         [Tooltip("The meteor in the air.")]
         public Color meteorColor = new(1f, .7f, .35f, 1f);
+        [Tooltip("Rim of the fan of a blow of the close combo while it winds up, with the art on.")]
+        public Color blowColor = new(1f, .5f, .2f, .95f);
+        [Tooltip("Fill of that fan, growing from its body to the fan's edge as the blow nears, with the art on.")]
+        public Color blowFillColor = new(1f, .32f, .12f, .38f);
+        [Tooltip("Rim of the fan in the whitebox look, in the red of the other enemies' warnings; its fill is the same colour, fainter.")]
+        public Color blowWhiteboxColor = new(1f, .25f, .2f, .8f);
         [Min(.01f), Tooltip("Width of the rims, cells.")] public float lineWidth = .14f;
         [Min(.05f), Tooltip("Diameter of the meteor in the air, cells.")] public float meteorSize = 1.4f;
         const int Segments = 72;
@@ -28,7 +35,7 @@ namespace AnomalyArena
         Enemy enemy;
         Material material;
         int sortingLayer, sortingOrder;
-        LineRenderer landing, tail, fanRim, pound, poundBand, impactRim, impactFill, meteor, astral;
+        LineRenderer landing, tail, fanRim, pound, poundBand, impactRim, impactFill, meteor, astral, blowRim, blowFill;
 
         void LateUpdate()
         {
@@ -41,11 +48,12 @@ namespace AnomalyArena
             DrawPound(on && enemy.PoundShown);
             DrawMeteor(on && enemy.MeteorFlying);
             DrawAstral(on && enemy.AstralChanneling);
+            DrawBlow(on && enemy.BlowWarningShown);
         }
 
         void OnDisable()
         {
-            foreach (var line in new[] { landing, tail, fanRim, pound, poundBand, impactRim, impactFill, meteor, astral })
+            foreach (var line in new[] { landing, tail, fanRim, pound, poundBand, impactRim, impactFill, meteor, astral, blowRim, blowFill })
                 if (line)
                     line.enabled = false;
         }
@@ -184,6 +192,37 @@ namespace AnomalyArena
             if (!Show(ref astral, "TyrantAstralRing", Segments, true, show)) return;
             Circle(astral, enemy.Position, enemy.AstralReach, .055f);
             Style(astral, lineWidth, astralColor);
+        }
+
+        /// <summary>A blow of the close combo winding up: the outline of its fan from the edge of its body out to the blow's reach, and a
+        /// band that fills the fan from its body outward as the blow nears; the last fifth of a second blinks, as the other enemies' warnings
+        /// do (V2EnemyTelegraphPresentation). The whitebox look draws it too, in the red of the other warnings.</summary>
+        void DrawBlow(bool show)
+        {
+            bool rim = Show(ref blowRim, "TyrantBlowRim", Segments + 2, true, show);
+            bool fill = Show(ref blowFill, "TyrantBlowFill", Segments, false, show);
+            if (!rim || !fill) return;
+            Vector3 centre = Query.Flat(enemy.Position), facing = Query.Flat(enemy.TelegraphFacing).normalized;
+            float body = enemy.Radius, reach = Mathf.Max(body + .1f, enemy.BlowReach), half = enemy.BlowArc * .5f;
+            Vector3 lift = Vector3.up * .06f;
+            // From the body's edge out along the left side, round the arc, and back in along the right side.
+            blowRim.SetPosition(0, centre + Quaternion.Euler(0f, -half, 0f) * facing * body + lift);
+            for (int i = 0; i < Segments; i++)
+                blowRim.SetPosition(i + 1, centre + Quaternion.Euler(0f, Mathf.Lerp(-half, half, i / (Segments - 1f)), 0f) * facing * reach + lift);
+            blowRim.SetPosition(Segments + 1, centre + Quaternion.Euler(0f, half, 0f) * facing * body + lift);
+            Flatten(blowRim);
+            // One band along the arc, as wide as the part filled so far, its inner side on the body's edge.
+            float filled = (reach - body) * enemy.BlowWindup01, middle = body + filled * .5f;
+            for (int i = 0; i < Segments; i++)
+                blowFill.SetPosition(i, centre + Quaternion.Euler(0f, Mathf.Lerp(-half, half, i / (Segments - 1f)), 0f) * facing * middle + Vector3.up * .05f);
+            Flatten(blowFill);
+            float left = enemy.WindupSecondsRemaining, blink = left <= .2f && Mathf.Sin((.2f - left) * Mathf.PI * 20f) < 0f ? .45f : 1f;
+            Color edge = Art.Enabled ? blowColor : blowWhiteboxColor;
+            Color inside = Art.Enabled ? blowFillColor : new Color(blowWhiteboxColor.r, blowWhiteboxColor.g, blowWhiteboxColor.b, blowWhiteboxColor.a * .4f);
+            edge.a *= blink;
+            inside.a *= blink;
+            Style(blowRim, lineWidth, edge);
+            Style(blowFill, Mathf.Max(.02f, filled), inside);
         }
 
         /// <summary>Makes the line on first use and shows or hides it; true when it should be drawn this frame.</summary>
