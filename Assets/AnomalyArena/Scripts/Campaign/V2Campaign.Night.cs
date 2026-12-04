@@ -531,12 +531,23 @@ namespace AnomalyArena
             // At night the note names what a death would cost: everything gained since nightfall or the last base visit (the afternoon is kept).
             // That weapons pass through shadows is said where it shows, the first time a shot crosses one (RippleUnderFire).
             var risk = TonightsHaul;
-            // Named only while there is something to lose.
-            string atRisk = risk.alloy + risk.energy + risk.dark <= 0 ? ""
-                : ArenaText.Pair($"现在倒下，会丢掉身上的合金 {risk.alloy}、异星能量 {risk.energy}、暗物质 {risk.dark}，回到基地就能存下。",
-                    $"If you fall now, you lose the {risk.alloy} alloy, {risk.energy} alien energy and {risk.dark} dark matter you carry; reach the base to keep them. ");
+            string atRisk = HaulAtRiskWords(risk.alloy, risk.energy, risk.dark);
             return atRisk + (EveningsOpenEnded ? ArenaText.Pair("想结束今晚，就回基地等待天亮。", "When you're done for the night, wait for dawn at the base.")
                 : ArenaText.Pair($"今晚已采到合金 {nightAlloy}、暗物质 {nightDark}。", $"Tonight so far: {nightAlloy} alloy, {nightDark} dark matter."));
+        }
+
+        /// <summary>The night note's sentence about what a death would cost, naming only the currencies carried (none carried: empty).</summary>
+        public static string HaulAtRiskWords(int alloy, int energy, int dark)
+        {
+            var zh = new List<string>();
+            var en = new List<string>();
+            if (alloy > 0) { zh.Add($"合金 {alloy}"); en.Add($"{alloy} alloy"); }
+            if (energy > 0) { zh.Add($"异星能量 {energy}"); en.Add($"{energy} alien energy"); }
+            if (dark > 0) { zh.Add($"暗物质 {dark}"); en.Add($"{dark} dark matter"); }
+            if (en.Count == 0) return "";
+            string english = en.Count == 1 ? en[0] : string.Join(", ", en.GetRange(0, en.Count - 1)) + " and " + en[en.Count - 1];
+            return ArenaText.Pair($"现在倒下，会丢掉身上的{string.Join("、", zh)}，回到基地就能存下。",
+                $"If you fall now, you lose the {english} you carry; reach the base to keep {(en.Count == 1 ? "it" : "them")}. ");
         }
 
         // ───── Lamps ─────

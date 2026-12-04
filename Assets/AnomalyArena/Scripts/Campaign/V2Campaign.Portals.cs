@@ -248,8 +248,8 @@ namespace AnomalyArena
 
         /// <summary>The first site found, once the subtitle on screen and any line waiting for it are over: the base system says what the
         /// residue is, that it crystallises into dark matter after dark and that a portal that let out more monsters leaves more (P01);
-        /// with a lamp in hand the hero then says to set one down here while it is light (P02). Nothing is said once the afternoon is
-        /// over.</summary>
+        /// with a lamp in hand the hero then says to set one down here while it is light (P02), only while the player still stands at a
+        /// site with no lamp (PlayerAtUnlitSite). Nothing is said once the afternoon is over.</summary>
         IEnumerator TellSiteResidue(int day)
         {
             float giveUp = Time.realtimeSinceStartup + SiteLineWait;
@@ -257,7 +257,15 @@ namespace AnomalyArena
             while ((ui && ui.SubtitleShowing || quietLinesWaiting > 0) && Time.realtimeSinceStartup < giveUp);
             if (!Running || Day != day || Stage != CampaignStage.Dusk) yield break;
             Say(Line.P01);
-            if (lampStock > 0) SayWhenQuiet(Line.P02, () => Running && Day == day && Stage == CampaignStage.Dusk && lampStock > 0, SiteLineWait);
+            if (lampStock > 0) SayWhenQuiet(Line.P02, () => Running && Day == day && Stage == CampaignStage.Dusk && lampStock > 0 && PlayerAtUnlitSite(), SiteLineWait);
+        }
+
+        /// <summary>The player stands within rules.siteNoteReach of a site that has no lamp yet.</summary>
+        bool PlayerAtUnlitSite()
+        {
+            var p = gm ? gm.player : null;
+            var site = p && p.IsAlive ? SiteNear(p.Position) : null;
+            return site != null && !SiteHasLamp(site);
         }
 
         /// <summary>What a site says in the afternoon, from the first afternoon on: the size of the portal that left it (SiteSizeRank),
@@ -270,7 +278,7 @@ namespace AnomalyArena
             string enSize = size switch { 0 => "a large portal", 1 => "a medium portal", 2 => "a small portal", _ => "a portal" };
             string words = ArenaText.Pair($"{zhSize}传送门留下的能量残留：今晚这里会结出暗物质（+{site.dark}）", $"Energy left by {enSize}: dark matter (+{site.dark}) will form here tonight");
             words += site.shadowsNear <= 0 ? ArenaText.Pair("，附近没有影子。", ", with no shadows near.")
-                : ArenaText.Pair($"，附近会有 {site.shadowsNear} 只影子。", $", with {site.shadowsNear} shadows near.");
+                : ArenaText.Pair($"，附近会有 {site.shadowsNear} 只影子。", site.shadowsNear == 1 ? ", with 1 shadow near." : $", with {site.shadowsNear} shadows near.");
             if (SiteHasLamp(site)) words += ArenaText.Pair("这里已经放了矿灯。", " A lamp stands here.");
             else if (lampStock > 0)
                 words += ArenaText.Pair($"按 {ArenaKeys.LampKey} 现在就能放矿灯，天黑后它自己亮。", $" Press {ArenaKeys.LampKey} to set a lamp now; it lights at nightfall.");
