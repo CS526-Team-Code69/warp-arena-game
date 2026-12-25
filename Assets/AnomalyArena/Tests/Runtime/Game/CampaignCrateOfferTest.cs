@@ -119,6 +119,79 @@ namespace AnomalyArena
             Assert.That(rows[0].stage, Is.EqualTo("dusk"), "an afternoon crate is opened in the afternoon");
         }
 
+        /// <summary>With both auto slots taken a crate still offers the auto weapon the player lacks. Its card shows the two held side by side,
+        /// the player picks the one that goes, the go button names it, and that one alone is replaced.</summary>
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(90000)]
+        public async Task Crate_WithBothAutoSlotsTaken_OffersAnAutoWeapon_AndReplacesTheOneThePlayerPicks()
+        {
+            await Awaitable.NextFrameAsync();
+            await Until(() => GameManager.Instance && ArenaText.Ready, 12f, "scene and localization");
+            var game = GameManager.Instance;
+            Assume.That(game.TryGetComponent(out V2Campaign campaign) && campaign.isActiveAndEnabled && campaign.rules, Is.True, "the scene has the V2 campaign");
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (!game.CampaignRunning)
+            {
+                if (Time.realtimeSinceStartup > deadline) Assert.Fail($"StartCampaign timed out in {game.RunPhase}");
+                game.ExecuteUiCommand(ArenaUiCommand.StartCampaign, -1);
+                await Awaitable.NextFrameAsync();
+            }
+            await Until(() => campaign.Stage == CampaignStage.Tutorial && game.State == GameState.Playing, 15f, "Day 0's walk begins");
+            campaign.DebugBeginAfternoon(1);
+            var weapons = game.runWeapons;
+            RunWeapon blades = new() { form = WeaponForm.OrbitBlades, revealed = true }, ring = new() { form = WeaponForm.ShieldRing, revealed = true };
+            weapons.Auto[0] = blades;
+            weapons.Auto[1] = ring;
+            // No hand weapon is left in the crate's draw, so it holds the third auto weapon alone.
+            var roster = weapons.roster;
+            var autoOnly = UnityEngine.Object.Instantiate(roster);
+            foreach (var definition in autoOnly.definitions) definition.unlockWave = RunWeapon.IsAutoForm(definition.form) ? 1 : int.MaxValue;
+            try
+            {
+                weapons.roster = autoOnly;
+                await OpenTheCrate(game, campaign);
+                weapons.roster = roster;
+                Assert.That(campaign.CrateOfferForms, Is.EqualTo(new[] { WeaponForm.SentryDrone }), "the auto weapon the player lacks is on offer");
+                var window = UnityEngine.Object.FindAnyObjectByType<V5PickCrate>().transform.Find("V5Crate");
+                string Words(string path) => window.Find(path).GetComponent<UnityEngine.UI.Text>().text;
+                void Press(string path) => window.Find(path).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                for (float until = Time.realtimeSinceStartup + .4f; Time.realtimeSinceStartup < until;) await Awaitable.NextFrameAsync();
+                Assert.That((Words("Weapon1/Swap1/Name"), Words("Weapon1/Swap2/Name")), Is.EqualTo((blades.FormName, ring.FormName)), "both held weapons to pick from");
+
+                Press("Weapon1/Swap2");
+                string second = Words("Take/Label");
+                Press("Weapon1/Swap1");
+                string first = Words("Take/Label");
+                Press("Weapon1/Swap2");
+                Press("Take");
+
+                Assert.That(first, Does.Contain(blades.FormName).And.Not.Contain(ring.FormName), "the go button names the first when it is picked");
+                Assert.That(second, Does.Contain(ring.FormName).And.Not.Contain(blades.FormName), "and the second when that one is");
+                Assert.That(campaign.CratePanelOpen, Is.False, "taken");
+                Assert.That(weapons.Auto[0], Is.SameAs(blades), "the one not picked stays");
+                Assert.That(weapons.Auto[1].form, Is.EqualTo(WeaponForm.SentryDrone), "the one picked makes room");
+            }
+            finally
+            {
+                weapons.roster = roster;
+                UnityEngine.Object.Destroy(autoOnly);
+            }
+        }
+
+        /// <summary>Stands at the afternoon's crate and presses E until its panel opens.</summary>
+        static async Task OpenTheCrate(GameManager game, V2Campaign campaign)
+        {
+            Assert.That(campaign.TryNearestCrate(game.player.Position, out var crateAt), Is.True, "the afternoon put its crate on the map");
+            float opening = Time.realtimeSinceStartup + 20f;
+            for (int frame = 0; !campaign.CratePanelOpen; frame++)
+            {
+                if (Time.realtimeSinceStartup > opening) Assert.Fail($"the crate never opened (stage {campaign.Stage}, phase {game.RunPhase})");
+                if (frame % 20 == 0) campaign.DebugPlacePlayer(crateAt + Spots[frame / 20 % Spots.Length]);
+                campaign.debugPressE = true;
+                await Awaitable.NextFrameAsync();
+            }
+            campaign.debugPressE = false;
+        }
+
         /// <summary>The fifth pass's crate window over the open panel: the line under its banner, and on each card the weapon's attack in a
         /// few words (one of its form's two, as the crate rolled it) with the trait still "? ? ?".</summary>
         static void CheckCrateWindow(WeaponForm[] forms)

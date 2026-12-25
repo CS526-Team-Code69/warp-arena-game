@@ -14,7 +14,8 @@ namespace AnomalyArena
     /// The banner "Weapon Crate · Pick One of Three", the line under it, then one card per weapon on the crate lid's frame: its key, the weapon's picture,
     /// its name with its tier beside it, the attack row (a stripe at its left, "How it attacks" and under it this weapon's attack in a few words,
     /// WeaponGuide.Style), "Trait ???" (the trait shows only once it is taken) and, when taking it pushes a weapon out, "Replaces" and that
-    /// weapon.
+    /// weapon. An auto weapon with every auto slot taken shows the auto weapons held instead, side by side: a click or Tab picks the one that
+    /// goes, and the go button names it.
     /// Taking is two steps, as the mock-up shows: 1 / 2 / 3 or a click chooses a card (it lifts, glows orange and the pointer stands over
     /// it); the go button "Take…", a click on the chosen card or the interact key takes it. Enter cannot be the key: the game reads Space
     /// and Enter only on the weapon card that follows (SourceKeysTest). Esc leaves the crate when it may be left, as the "Leave it" button does.
@@ -35,6 +36,8 @@ namespace AnomalyArena
             public string replaces = "";
             /// <summary>The weapon pushed out carries upgrades, which go with it.</summary>
             public bool replacedUpgrades;
+            /// <summary>The auto weapons held, slot by slot, when taking this one pushes out the one the player picks; null otherwise.</summary>
+            public string[] swaps;
         }
 
         sealed class Card
@@ -46,6 +49,8 @@ namespace AnomalyArena
             public V5PickChip tier;
             public Image attack, stripe, trait;
             public Text attackLabel, attackStyle, traitLabel, traitMark;
+            public readonly V5Plate[] swapPlates = new V5Plate[RunWeapons.AutoSlotCount];
+            public readonly Text[] swapNames = new Text[RunWeapons.AutoSlotCount];
             public int formIndex = -1;
         }
 
@@ -67,6 +72,8 @@ namespace AnomalyArena
         const float AttackPadTop = 14f, AttackPadRight = 16f, AttackPadFoot = 16f, AttackPadLeft = 18f, StripeW = 4f, AttackLabelPx = 18f,
             StylePx = 30f, StyleSmallestPx = 18f, StyleGap = 10f;
         const float TraitH = 48f, TraitPadLeft = 22f, TraitPadRight = 18f, TraitPx = 18f, MarkPx = 22f;
+        // The row that picks which auto weapon goes: its words, then a plate for each weapon, SwapGap apart.
+        const float SwapRowH = 36f, SwapGap = 10f, SwapPad = 8f, SwapCut = 7f;
 
         RectTransform root;
         Image veil, banner;
@@ -78,9 +85,11 @@ namespace AnomalyArena
         readonly Card[] cards = new Card[RunWeapons.ArmoryOfferCount];
         readonly List<(string[] keys, string word)> hintItems = new();
         readonly List<Offer> offers = new();
-        Action<int> take;
+        Action<int, int> take;
         Action leaveCrate;
         int count, chosen = -1;
+        // The auto slot whose weapon goes for the auto weapon taken, while every slot is taken.
+        int swapPick;
         // Canvas units per mock-up pixel for the cards: Css, or less on a screen too narrow for them (Layout).
         float cardCss = Css;
         bool mayLeave, open;
@@ -89,10 +98,11 @@ namespace AnomalyArena
         int shownState = int.MinValue;
 
         /// <summary>Opens the window over the campaign's crate panel that was just opened: the panel's own look and keys are set aside
-        /// (the window takes them), the panel stays open behind it. onTake gets the index taken; onLeave runs when the crate is left.
+        /// (the window takes them), the panel stays open behind it. onTake gets the index taken and the auto slot picked to give way (0 where
+        /// there is nothing to pick); onLeave runs when the crate is left.
         /// Should the window fail to be drawn, the panel is left as it is, so the crate can still be taken or left.</summary>
         public static V5PickCrate Over(V2CratePanel panel, string headingText, string subText, IReadOnlyList<Offer> weapons, bool canLeave,
-            Action<int> onTake, Action onLeave)
+            Action<int, int> onTake, Action onLeave)
         {
             if (!panel) return null;
             V5PickCrate window = null;
@@ -174,6 +184,17 @@ namespace AnomalyArena
             V5TitleKit.Painted(card.traitMark);
             card.traitMark.text = "? ? ?";
             card.swap = V5PickKit.Label(parent, "Swap", SwapPx, Css, V5TitleKit.Ink3, TextAnchor.MiddleCenter);
+            for (int s = 0; s < card.swapPlates.Length; s++)
+            {
+                int slot = s;
+                card.swapPlates[s] = V5Plate.Make(parent, "Swap" + (s + 1), V5Plate.Look.Plate, SwapCut, () => PickSwap(index, slot));
+                // The plain weight: at this size the bold one closes up a character of many strokes.
+                card.swapNames[s] = V5PickKit.Label(card.swapPlates[s].transform, "Name", SwapPx, Css, V5TitleKit.Ink, TextAnchor.MiddleCenter);
+                var words = card.swapNames[s].rectTransform;
+                V5TitleKit.Stretch(words);
+                words.offsetMin = new Vector2(SwapPad * Css, 0f);
+                words.offsetMax = new Vector2(-SwapPad * Css, 0f);
+            }
             return card;
         }
 
@@ -188,7 +209,7 @@ namespace AnomalyArena
             return row;
         }
 
-        void Show(string headingText, string subText, IReadOnlyList<Offer> weapons, bool canLeave, Action<int> onTake, Action onLeave)
+        void Show(string headingText, string subText, IReadOnlyList<Offer> weapons, bool canLeave, Action<int, int> onTake, Action onLeave)
         {
             Build();
             offers.Clear();
@@ -198,6 +219,7 @@ namespace AnomalyArena
             leaveCrate = onLeave;
             mayLeave = canLeave;
             chosen = -1;
+            swapPick = 0;
             open = true;
             openedAt = Time.unscaledTime;
             root.gameObject.SetActive(true);
@@ -219,7 +241,14 @@ namespace AnomalyArena
                 card.traitLabel.text = ArenaText.Pair("特性", "Trait");
                 card.key.SetText(ArenaKeys.Name(GameAction.Skill1 + i));
                 card.swap.supportRichText = true;
-                card.swap.text = string.IsNullOrEmpty(offer.replaces) ? ""
+                bool picks = PicksSwap(i);
+                for (int s = 0; s < card.swapPlates.Length; s++)
+                {
+                    V5PickKit.Show(card.swapPlates[s], picks);
+                    if (picks) card.swapNames[s].text = offer.swaps[s];
+                }
+                card.swap.color = picks ? V5TitleKit.Ink2 : V5TitleKit.Ink3;
+                card.swap.text = picks ? ArenaText.Pair("换掉哪一把", "Replace") : string.IsNullOrEmpty(offer.replaces) ? ""
                     : ArenaText.Pair($"会换下 <b><color={V5PickKit.SwapHex}>{offer.replaces}</color></b>", $"Replaces the <b><color={V5PickKit.SwapHex}>{offer.replaces}</color></b>");
                 card.view.Chosen = false;
                 card.view.Live = false;
@@ -303,6 +332,21 @@ namespace AnomalyArena
             V5PickKit.Place(card.traitLabel.rectTransform, TraitPadLeft * c, 0f, inW * .6f, traitH);
             V5PickKit.Place(card.traitMark.rectTransform, inW * .4f, 0f, inW * .6f - TraitPadRight * c, traitH);
             float swapH = SwapPx * c * 1.6f;
+            if (card.swapPlates[0].gameObject.activeSelf)
+            {
+                // The words, then the auto weapons held, each on its plate, sharing the rest of the row.
+                float rowH = SwapRowH * c, rowGap = SwapGap * c, rowTop = inTop + inH - rowH;
+                card.swap.fontSize = V5PickKit.Px(SwapPx, c);
+                float wordsW = Mathf.Ceil(card.swap.preferredWidth) + 2f;
+                float plateW = (inW - wordsW - rowGap * card.swapPlates.Length) / card.swapPlates.Length;
+                V5PickKit.Place(card.swap.rectTransform, inLeft, rowTop, wordsW, rowH);
+                for (int s = 0; s < card.swapPlates.Length; s++)
+                {
+                    card.swapPlates[s].Place(inLeft + wordsW + rowGap + s * (plateW + rowGap), rowTop, plateW, rowH);
+                    V5TitleKit.FitWidth(card.swapNames[s], V5PickKit.Px(SwapPx, c), V5PickKit.Px(11f, c));
+                }
+                return;
+            }
             V5PickKit.Place(card.swap.rectTransform, inLeft - 6f * c, inTop + inH - swapH, inW + 12f * c, swapH);
             V5TitleKit.FitWidth(card.swap, V5PickKit.Px(SwapPx, c), V5PickKit.Px(11f, c));
         }
@@ -322,7 +366,8 @@ namespace AnomalyArena
                     Choose(i);
                     return;
                 }
-            if (chosen >= 0 && ArenaKeys.Pressed(GameAction.Interact)) Take();
+            if (PicksSwap(chosen) && keys.tabKey.wasPressedThisFrame) PickSwap(chosen, (swapPick + 1) % offers[chosen].swaps.Length);
+            else if (chosen >= 0 && ArenaKeys.Pressed(GameAction.Interact)) Take();
             else if (mayLeave && keys.escapeKey.wasPressedThisFrame) Leave();
         }
 
@@ -350,7 +395,7 @@ namespace AnomalyArena
             bool picked = chosen >= 0 && chosen < count;
             go.Button.interactable = open && picked;
             // The words and keys change only with the choice, the language, the keys the player set and the art switch.
-            int state = (chosen + 1) | (mayLeave ? 1 << 3 : 0) | (count << 4) | (ArenaText.IsChinese ? 1 << 7 : 0) | (art ? 1 << 8 : 0) | (ArenaKeys.Revision << 9);
+            int state = (chosen + 1) | (mayLeave ? 1 << 3 : 0) | (count << 4) | (swapPick << 6) | (ArenaText.IsChinese ? 1 << 7 : 0) | (art ? 1 << 8 : 0) | (ArenaKeys.Revision << 9);
             if (state != shownState)
             {
                 shownState = state;
@@ -359,9 +404,19 @@ namespace AnomalyArena
                     cards[i].view.Chosen = i == chosen;
                     cards[i].key.SetDark(i != chosen);
                     cards[i].key.SetText(ArenaKeys.Name(GameAction.Skill1 + i));
+                    if (!PicksSwap(i)) continue;
+                    // The one that goes is the lit one.
+                    for (int s = 0; s < cards[i].swapPlates.Length; s++)
+                    {
+                        cards[i].swapPlates[s].Chosen = s == swapPick;
+                        cards[i].swapNames[s].color = s == swapPick ? V5TitleKit.OrangeHi : V5TitleKit.Ink2;
+                    }
                 }
                 go.Dim = !picked;
-                V5PickKit.SetText(goLabel, picked ? ArenaText.Pair($"拿下{offers[chosen].name}", $"Take the {offers[chosen].name}") : ArenaText.Pair("先选一件武器", "Choose a weapon first"));
+                bool picksSwap = PicksSwap(chosen);
+                V5PickKit.SetText(goLabel, !picked ? ArenaText.Pair("先选一件武器", "Choose a weapon first")
+                    : picksSwap ? ArenaText.Pair($"拿下{offers[chosen].name}，换掉{offers[chosen].swaps[swapPick]}", $"Take the {offers[chosen].name}, drop the {offers[chosen].swaps[swapPick]}")
+                    : ArenaText.Pair($"拿下{offers[chosen].name}", $"Take the {offers[chosen].name}"));
                 goLabel.color = V5PickKit.GoInk(art);
                 V5PickKit.Show(hazard, art);
                 goKey.SetText(ArenaKeys.InteractKey);
@@ -371,6 +426,7 @@ namespace AnomalyArena
                 var numbers = new string[count];
                 for (int i = 0; i < count; i++) numbers[i] = ArenaKeys.Name(GameAction.Skill1 + i);
                 hintItems.Add((numbers, ArenaText.Pair("选择", "Choose")));
+                if (picksSwap) hintItems.Add((new[] { "Tab" }, ArenaText.Pair("换掉另一把", "Drop the other")));
                 // The interact key takes only once a card is chosen, so it is shown from then on.
                 if (picked) hintItems.Add((new[] { ArenaKeys.InteractKey }, ArenaText.Pair("拿下", "Take")));
                 if (mayLeave) hintItems.Add((new[] { "Esc" }, ArenaText.Pair("不拿", "Leave it")));
@@ -411,18 +467,34 @@ namespace AnomalyArena
             Refresh();
         }
 
+        /// <summary>The offer is an auto weapon the player has to give up one of the auto weapons held for.</summary>
+        bool PicksSwap(int index) => index >= 0 && index < count && offers[index].swaps != null && offers[index].swaps.Length == RunWeapons.AutoSlotCount;
+
+        /// <summary>The auto weapon in this slot goes for the weapon on this card, which is chosen with it.</summary>
+        void PickSwap(int index, int slot)
+        {
+            if (!Ready || !PicksSwap(index) || slot < 0 || slot >= offers[index].swaps.Length || slot == swapPick && index == chosen) return;
+            swapPick = slot;
+            if (index != chosen) Choose(index);
+            else
+            {
+                V5PickKit.Sound(V5UiSound.Ui.Tab, 1.04f - slot * .04f);
+                Refresh();
+            }
+        }
+
         bool Ready => open && Time.unscaledTime - openedAt >= InputDelay;
 
         void Take()
         {
             if (!Ready || chosen < 0 || chosen >= count) return;
-            int index = chosen;
+            int index = chosen, slot = PicksSwap(chosen) ? swapPick : 0;
             var then = take;
             open = false;
             take = null;
             leaveCrate = null;
             V5PickKit.Sound(V5UiSound.Ui.Press);
-            then?.Invoke(index);
+            then?.Invoke(index, slot);
         }
 
         void Leave()

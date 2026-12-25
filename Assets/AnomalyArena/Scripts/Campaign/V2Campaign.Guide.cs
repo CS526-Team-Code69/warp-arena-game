@@ -44,9 +44,9 @@ namespace AnomalyArena
         // cells to either side. They cannot be mined until the Nash Prophet is beaten; standing within PathOreNear cells of one says that
         // the player does not know how to mine it yet, at most once every SealedOreRepeat seconds. The line's spots come from the map's
         // seed. Away from the line each
-        // afternoon lays rules.voidOreNodes more sealed pieces at random across the map, like the day's ore (PlaceSealedMapOre, from
-        // AfternoonVoidOre). Once the Prophet is beaten every sealed piece goes, and each afternoon's void alloy lies across the map
-        // instead (V2Campaign.Void.cs).
+        // afternoon lays rules.voidOreNodes more sealed pieces at random across the map (PlaceSealedMapOre, from AfternoonVoidOre). Once
+        // the Prophet is beaten every sealed piece goes, and each afternoon's void alloy lies round the base with the day's ore instead
+        // (V2Campaign.Void.cs).
         const float PathOreStart = 26f, PathOreGap = 12f, PathOreEndGap = 12f, PathOreSide = 1.6f, PathOreClearance = 1.1f, PathOreNear = 3.2f,
             SealedOreRepeat = 25f;
         const int PathOreMin = 3, PathOreMax = 7;
@@ -385,8 +385,8 @@ namespace AnomalyArena
         }
 
         /// <summary>AfternoonVoidOre while the Nash Prophet stands, from Day 1: yesterday's sealed pieces across the map go and
-        /// rules.voidOreNodes new ones lie at random on open ground, as the day's ore does (TryNodePoint), so void alloy is seen all over
-        /// the map before it can be mined.</summary>
+        /// rules.voidOreNodes new ones lie at random on open ground anywhere on it (TryNodePoint), so void alloy is seen all over the map
+        /// before it can be mined.</summary>
         void PlaceSealedMapOre()
         {
             ClearSealedMapOre();

@@ -33,7 +33,8 @@ namespace AnomalyArena
                     return ArenaText.Pair($"在光标处立一道墙挡住敌人，同时给你一层护盾（{shieldZh}）。", $"Raises a wall at the cursor that holds enemies back, and gives you a shield ({shieldEn}).")
                            + Top("满级时护盾更能扛住直接伤害。", " At max level the shield takes direct hits better.");
                 case SkillId.Radiance:
-                    return ArenaText.Pair($"清除你身上的状态，之后 {duration:0.#} 秒内攻击吸血 {strength * 100f:0}%。", $"Clears your statuses; for {duration:0.#} s your attacks heal you ({strength * 100f:0}% lifesteal).")
+                    // No percentage: the share of the damage that heals shrinks as the days' damage grows (rules.payoffScaleByDay).
+                    return ArenaText.Pair($"清除你身上的状态，之后 {duration:0.#} 秒内攻击会给你回血。", $"Clears your statuses; for {duration:0.#} s your attacks heal you.")
                            + Top($"满级时还会立刻回 {d.healOnCast:0.#} 点生命。", $" At max level it also heals {d.healOnCast:0.#} HP at once.");
                 case SkillId.Devour:
                     return ArenaText.Pair($"吞掉附近一个生命低于 {strength * 100f:0}% 的敌人，回复 {d.energyReward:0.#} 充能（Boss 除外）。",

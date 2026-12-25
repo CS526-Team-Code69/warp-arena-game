@@ -110,7 +110,8 @@ namespace AnomalyArena
             SkillId.Bulwark => $"在光标处立一道墙，碰到墙的敌人会被击退，只有 Boss 能摧毁它：暴虐君王的冲锋、纳什先知的斥力脉冲；同时获得护盾（墙长 {Radius(level):0.#} 单位，{Duration(level):0.#} 秒，击退 {ContactKnockback(level):0.#} 单位，"
                 + (shieldScalesWithMaxHp ? $"护盾为最大生命的 {Strength(level) * 100:0}%）。" : $"护盾 {Strength(level):0.#} 点）。")
                 + (level >= 2 ? "比 1 级护盾更厚、击退更远、墙更长" + (level >= MaxLevel ? $"；满级时护盾特别厚，减伤也更高，打在这层护盾上的直接伤害只算 {bulwarkShieldDirectFactor * 100:0}%" : "") + "。" : ""),
-            SkillId.Radiance => $"清除你身上所有状态；之后攻击吸血，异常抗性提高（{Duration(level):0.#} 秒，吸血 {Strength(level) * 100:0}%，抗性 {StatusResistance(level) * 100:0}%）。"
+            // The story's payoff by day shrinks the share that heals (CampaignRules.payoffScaleByDay), so it names no share there.
+            SkillId.Radiance => $"清除你身上所有状态；之后攻击{(InCampaign ? "会给你回血" : "吸血")}，异常抗性提高（{Duration(level):0.#} 秒，{(InCampaign ? "" : $"吸血 {Strength(level) * 100:0}%，")}抗性 {StatusResistance(level) * 100:0}%）。"
                 + (level >= 2 ? "比 1 级持续更久、抗性更高" + (level >= MaxLevel ? $"，满级时释放还会立刻回 {healOnCast:0.#} 点生命" : "") + "。" : ""),
             SkillId.Devour => $"在你周围 {Range(level):0.#} 单位内、生命低于 {Strength(level) * 100:0}% 的敌人里，吞掉离光标最近的一个，回复 {energyReward:0.#} 充能；精英也能吞，Boss 不行（冷却 {Cooldown(level):0.#} 秒）。"
                 + (level >= 2 ? "比 1 级能吞的血线更高" + (level >= MaxLevel ? "，满级时冷却更短" : "") + "。" : ""),
@@ -146,7 +147,7 @@ namespace AnomalyArena
             SkillId.Bulwark => $"A wall at the cursor knocks back enemies touching it; only a boss can destroy it: the Tyrant King's charge or the Nash Prophet's Repulse Pulse. You also gain a Shield (wall {Radius(level):0.#} long, {Duration(level):0.#} s, knockback {ContactKnockback(level):0.#}, "
                 + (shieldScalesWithMaxHp ? $"Shield {Strength(level) * 100f:0}% of max HP)." : $"Shield {Strength(level):0.#}).")
                 + (level >= 2 ? " A thicker Shield, farther knockback and a longer wall than at level 1" + (level >= MaxLevel ? $"; at max level the Shield is very thick and direct hits on it count {bulwarkShieldDirectFactor * 100f:0}%" : "") + "." : ""),
-            SkillId.Radiance => $"Clear your statuses; then your attacks heal you and status resistance rises ({Duration(level):0.#} s, {Strength(level) * 100f:0}% lifesteal, {StatusResistance(level) * 100f:0}% resistance)."
+            SkillId.Radiance => $"Clear your statuses; then your attacks heal you and status resistance rises ({Duration(level):0.#} s, {(InCampaign ? "" : $"{Strength(level) * 100f:0}% lifesteal, ")}{StatusResistance(level) * 100f:0}% resistance)."
                 + (level >= 2 ? " Lasts longer and resists more than at level 1" + (level >= MaxLevel ? $"; at max level it also heals {healOnCast:0.#} HP the moment you cast it" : "") + "." : ""),
             SkillId.Devour => $"Of the enemies within {Range(level):0.#} of you and below {Strength(level) * 100f:0}% HP, swallow the one nearest the cursor and restore {energyReward:0.#} Charge. Elites can be swallowed, bosses never (cooldown {Cooldown(level):0.#} s)."
                 + (level >= 2 ? " Takes enemies at higher HP than at level 1" + (level >= MaxLevel ? "; at max level the cooldown is shorter" : "") + "." : ""),

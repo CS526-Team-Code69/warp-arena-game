@@ -157,6 +157,28 @@ namespace AnomalyArena
             if (Running && (still == null || still())) Say(id);
         }
 
+        /// <summary>Says a line as soon as whoever is speaking has finished and the game is not paused, if still() holds then. Day 0's lines
+        /// follow each other this way, since its steps do not wait for them (RunNextStep): one does not cut the other short, and one whose
+        /// moment has passed is left out. Only the answers to what the player just did (the weapon taken, the lamp set down) are said at
+        /// once. Unlike SayWhenQuiet it gives the subtitle before it no more time to be read.</summary>
+        void SayNext(Line id, System.Func<bool> still) => StartCoroutine(SayingNext(id, still));
+
+        IEnumerator SayingNext(Line id, System.Func<bool> still)
+        {
+            quietLinesWaiting++;
+            while (Time.unscaledTime < speechUntil || gm && gm.RunPhase == ArenaUiState.Paused) yield return null;
+            quietLinesWaiting = Mathf.Max(0, quietLinesWaiting - 1);
+            if (Running && still()) Say(id);
+        }
+
+        /// <summary>Whoever is speaking stops, and the subtitle goes.</summary>
+        void StopSpeech()
+        {
+            if (voiceSource) voiceSource.Stop();
+            speechUntil = 0f;
+            ui.ClearSubtitle();
+        }
+
         /// <summary>How long saying a line takes: its recording, or for a line shown as a subtitle only a short while by its length.</summary>
         static float SpeakingSeconds(AudioClip voice, string text) => voice ? voice.length : Mathf.Min(3.5f, 1.2f + .06f * text.Length);
 
@@ -165,8 +187,8 @@ namespace AnomalyArena
 
         int quietLinesWaiting;
         float speechUntil;
-        /// <summary>Someone is still talking: a line is being spoken, or one waits for the subtitle on screen to end. Day 0 holds its next
-        /// step back meanwhile, so that what the hero says comes before what the player then does.</summary>
+        /// <summary>Someone is still talking: a line is being spoken, or one waits its turn. Day 0 holds its next step back meanwhile, for
+        /// rules.tutorialLineWait at most.</summary>
         bool SpeechBusy => quietLinesWaiting > 0 || Time.unscaledTime < speechUntil;
 
         // ───── Voice (D9: English in both editions; lines without a recording show the subtitle only) ─────
@@ -203,13 +225,6 @@ namespace AnomalyArena
         };
 
         static bool AtDefaultKey(GameAction action) => ArenaKeys.KeyNameOf(action) == ArenaKeys.DefaultKeyNameOf(action);
-
-        /// <summary>How long a scripted moment waits after a line: its recording's length when it has one, at least the planned time.</summary>
-        float LineSeconds(Line id, float planned)
-        {
-            var clip = VoiceClip(id);
-            return clip ? Mathf.Max(planned, clip.length + .25f) : planned;
-        }
 
         static AudioSource Source2D(GameObject host)
         {
@@ -261,24 +276,31 @@ namespace AnomalyArena
         /// <summary>The current objective's words as given to the goal plate (automated checks read it).</summary>
         public string ObjectiveText { get; private set; } = "";
 
+        // The arrival is on its way to the base page.
+        bool arriving;
+
+        /// <summary>The player reaches the base on Day 0: the camera rests on the wreck for rules.arrivalLook seconds, then the base page
+        /// opens. The two lines hold nothing back and go on over the page: Felix's about the ship, then the base system's, which tells
+        /// the main goal. Felix's is left out while a line of the walk is still being said, so that the goal is told in time.</summary>
         IEnumerator Arrival()
         {
             Stage = CampaignStage.Story;
+            arriving = true;
             Objective("", null);
             EndDayZeroWalk();
             gm.CampaignSetPhase(ArenaUiState.Story, 1f);
             CameraRig rig = null;
             if (gm.cam && gm.cam.TryGetComponent(out rig)) rig.Focus(ShipCentre, .75f, 1.2f);
-            Say(Line.M01);
-            yield return new WaitForSecondsRealtime(LineSeconds(Line.M01, 2.6f));
-            Say(Line.S01);
-            yield return new WaitForSecondsRealtime(LineSeconds(Line.S01, 5.2f));
+            if (!SpeechBusy) Say(Line.M01);
+            SayNext(Line.S01, () => arriving || BaseAfterTutorial);
+            yield return new WaitForSecondsRealtime(rules.arrivalLook);
             if (rig) rig.ClearFocus(.8f);
             // The arrival tops Day 0 up to rules.dayZeroAlloy and dayZeroEnergy (V2Campaign.Days.cs): with both ores mined and the first
             // fight's energy picked up that is arrivalAlloy and 11 energy. B01 (build the Armament Bay and the Energy Lab) is no longer
             // said: nothing at the base is built.
             Gain(DayZeroArrivalGift());
             OpenBase();
+            arriving = false;
         }
 
         // ───── Base visits ─────
@@ -336,6 +358,7 @@ namespace AnomalyArena
             baseVisitFrom = CampaignStage.Off;
             if (Day == 0 && from == CampaignStage.Story)
             {
+                StopSpeech(); // the arrival's lines stay with the page
                 if (dayZeroSkipped) SkipToDayOne();
                 else StartCoroutine(MemoryCg());
                 return;

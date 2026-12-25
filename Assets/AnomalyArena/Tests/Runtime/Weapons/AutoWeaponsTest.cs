@@ -175,6 +175,29 @@ namespace AnomalyArena
             Assert.That(game.player.Hp, Is.EqualTo(hp), "you never do");
         }
 
+        /// <summary>A drone that makes room for another auto weapon while its beam holds an enemy sets that enemy down, free to act.</summary>
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(40000)]
+        public async Task TakeOffer_InPlaceOfADroneHoldingAnEnemy_LetsTheEnemyGo()
+        {
+            var (game, targets) = await V3CombatSmokeTest.StartSandbox();
+            var weapons = game.runWeapons;
+            weapons.Hand[0] = weapons.Hand[1] = null;
+            targets[1].DiscardWithoutReward();
+            targets[2].DiscardWithoutReward();
+            Place(targets[0], game.player.Position + Vector3.forward * 9f, movable: true);
+            var whirl = EquipAuto(game, WeaponForm.SentryDrone, 1);
+            weapons.Auto[1] = new RunWeapon { form = WeaponForm.OrbitBlades, revealed = true };
+            await Until(() => whirl.whirled, 3f, "the beam locks on the lone enemy");
+            Assume.That(targets[0].State, Is.EqualTo(CharacterState.Hooked));
+            weapons.Offers[0] = new RunWeapon { form = WeaponForm.ShieldRing };
+
+            bool taken = weapons.TakeOffer(0, System.Array.IndexOf(weapons.Auto, whirl));
+
+            Assert.That(taken, Is.True);
+            Assert.That(weapons.Auto, Has.No.Member(whirl), "the drone is gone");
+            Assert.That(targets[0].State, Is.EqualTo(CharacterState.Normal), "and what it held is let go");
+        }
+
         // ───── Energy Ring ─────
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(40000)]
@@ -330,6 +353,7 @@ namespace AnomalyArena
             try
             {
                 tuning.drainShieldWait = .4f;
+                tuning.drainShieldWaitMin = 0f;
                 game.progression.UnlockEnergy();
                 Assume.That(game.progression.TrySpendEnergy(50f), Is.True);
                 float energy = game.progression.Energy;
@@ -371,6 +395,7 @@ namespace AnomalyArena
             try
             {
                 tuning.drainShieldWait = .4f;
+                tuning.drainShieldWaitMin = 0f;
                 game.progression.UnlockEnergy();
                 Assume.That(game.progression.TrySpendEnergy(50f), Is.True);
                 var player = game.player;
@@ -413,7 +438,9 @@ namespace AnomalyArena
             float wait = tuning.drainShieldWait;
             try
             {
+                float floor = tuning.drainShieldWaitMin;
                 tuning.drainShieldWait = .6f;
+                tuning.drainShieldWaitMin = 0f;
                 var drain = EquipAuto(game, WeaponForm.ShieldRing, 1);
                 await Until(() => drain.drainShieldUp, 2f, "the Energy Shield forms");
                 var player = game.player;
@@ -436,6 +463,8 @@ namespace AnomalyArena
                 var mk3 = new RunWeapon { form = WeaponForm.ShieldRing, variant = 1, mk = 3 };
                 Assert.That(weapons.DrainShieldWait(mk3), Is.EqualTo(tuning.drainShieldWait / weapons.MkDamage(mk3)).Within(.0001f), "a higher Mk divides the wait (Q99)");
                 Assert.That(weapons.DrainShieldWait(mk3), Is.LessThan(weapons.DrainShieldWait(drain)));
+                tuning.drainShieldWaitMin = floor;
+                Assert.That((floor, weapons.DrainShieldWait(mk3)), Is.EqualTo((1f, 1f)), "but no Mk brings it under a second");
             }
             finally { tuning.drainShieldWait = wait; }
         }

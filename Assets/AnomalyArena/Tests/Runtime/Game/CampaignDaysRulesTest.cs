@@ -87,28 +87,28 @@ namespace AnomalyArena
 
         static readonly Dictionary<EnemyKind, int[]> PlainHp = new()
         {
-            [EnemyKind.Grunt] = new[] { 3, 4, 10, 22, 43, 86, 218 },
-            [EnemyKind.Skitter] = new[] { 3, 4, 10, 22, 43, 86, 218 },
-            [EnemyKind.Splitter] = new[] { 3, 4, 10, 22, 43, 86, 218 },
-            [EnemyKind.Brute] = new[] { 6, 8, 20, 44, 86, 172, 435 },
-            [EnemyKind.Spitter] = new[] { 6, 8, 20, 44, 86, 172, 435 },
-            [EnemyKind.Warden] = new[] { 15, 21, 51, 111, 216, 432, 1090 },
-            [EnemyKind.Chanter] = new[] { 15, 21, 51, 111, 216, 432, 1090 },
-            [EnemyKind.Rammer] = new[] { 16, 22, 53, 116, 225, 451, 1137 },
-            [EnemyKind.Bloater] = new[] { 10, 14, 35, 77, 151, 301, 760 },
-            [EnemyKind.Spire] = new[] { 20, 27, 66, 145, 282, 564, 1421 },
-            [EnemyKind.Stomper] = new[] { 11, 15, 36, 79, 154, 307, 775 },
-            [EnemyKind.Shade] = new[] { 9, 13, 31, 68, 132, 264, 667 },
+            [EnemyKind.Grunt] = new[] { 3, 4, 10, 22, 43, 86, 174 },
+            [EnemyKind.Skitter] = new[] { 3, 4, 10, 22, 43, 86, 174 },
+            [EnemyKind.Splitter] = new[] { 3, 4, 10, 22, 43, 86, 174 },
+            [EnemyKind.Brute] = new[] { 6, 8, 20, 44, 86, 172, 348 },
+            [EnemyKind.Spitter] = new[] { 6, 8, 20, 44, 86, 172, 348 },
+            [EnemyKind.Warden] = new[] { 15, 21, 51, 111, 216, 432, 872 },
+            [EnemyKind.Chanter] = new[] { 15, 21, 51, 111, 216, 432, 872 },
+            [EnemyKind.Rammer] = new[] { 16, 22, 53, 116, 225, 451, 909 },
+            [EnemyKind.Bloater] = new[] { 10, 14, 35, 77, 151, 301, 608 },
+            [EnemyKind.Spire] = new[] { 20, 27, 66, 145, 282, 564, 1137 },
+            [EnemyKind.Stomper] = new[] { 11, 15, 36, 79, 154, 307, 620 },
+            [EnemyKind.Shade] = new[] { 9, 13, 31, 68, 132, 264, 534 },
         };
 
         static readonly Dictionary<EnemyKind, int[]> EliteHp = new()
         {
-            [EnemyKind.Chanter] = new[] { 50, 68, 168, 366, 714, 1428, 3602 },
-            [EnemyKind.Rammer] = new[] { 50, 68, 168, 366, 714, 1428, 3602 },
-            [EnemyKind.Bloater] = new[] { 43, 59, 145, 317, 619, 1237, 3120 },
-            [EnemyKind.Spire] = new[] { 36, 50, 122, 266, 518, 1035, 2610 },
-            [EnemyKind.Stomper] = new[] { 31, 42, 104, 228, 444, 888, 2240 },
-            [EnemyKind.Shade] = new[] { 40, 55, 134, 293, 572, 1143, 2883 },
+            [EnemyKind.Chanter] = new[] { 50, 68, 168, 366, 714, 1428, 2881 },
+            [EnemyKind.Rammer] = new[] { 50, 68, 168, 366, 714, 1428, 2881 },
+            [EnemyKind.Bloater] = new[] { 43, 59, 145, 317, 619, 1237, 2496 },
+            [EnemyKind.Spire] = new[] { 36, 50, 122, 266, 518, 1035, 2088 },
+            [EnemyKind.Stomper] = new[] { 31, 42, 104, 228, 444, 888, 1792 },
+            [EnemyKind.Shade] = new[] { 40, 55, 134, 293, 572, 1143, 2306 },
         };
 
         static IEnumerable<TestCaseData> HpCases(Dictionary<EnemyKind, int[]> table)
@@ -148,7 +148,7 @@ namespace AnomalyArena
 
             float actual = sut.BodyHp(EnemyKind.Splitter, 7, false, 0f, ShieldDirect, .4f);
 
-            Assert.That(actual, Is.EqualTo(87f));
+            Assert.That(actual, Is.EqualTo(70f));
         }
 
         [Test]
@@ -168,12 +168,12 @@ namespace AnomalyArena
 
             float actual = sut.BodyHp(EnemyKind.Grunt, 7, false, 0f, ShieldDirect, 1f, true);
 
-            Assert.That(actual, Is.EqualTo(Mathf.Round(930f * .375f)));
+            Assert.That(actual, Is.EqualTo(Mathf.Round(744f * .375f)));
         }
 
         [TestCase(EnemyKind.Hollow, 1, 8200f)]
         [TestCase(EnemyKind.Hollow, 7, 8200f)]
-        [TestCase(EnemyKind.Tyrant, 7, 43000f)]
+        [TestCase(EnemyKind.Tyrant, 7, 34400f)]
         public void BodyHp_Boss_IsFixedWhateverTheDay(EnemyKind kind, int day, float expected)
         {
             var sut = CreateRules();
@@ -200,7 +200,7 @@ namespace AnomalyArena
 
             float actual = sut.tyrantHp * (sut.tyrantStartShieldShare + sut.tyrantPhaseShieldShare);
 
-            Assert.That(actual, Is.EqualTo(12509f).Within(10f));
+            Assert.That(actual, Is.EqualTo(10010f).Within(10f));
         }
 
         // ───── Skills, statuses, payoffs ─────
@@ -462,6 +462,23 @@ namespace AnomalyArena
             Assert.That(sut.MorningCrowdOn(0), Is.EqualTo(1.25f).Within(1e-5f), "Day 0 fights no morning: the plain factor");
             sut.morningCrowdByDay = new float[0];
             Assert.That(sut.MorningCrowdOn(2), Is.EqualTo(1.25f).Within(1e-5f), "an empty table changes nothing");
+        }
+
+        // ───── A night's dark matter that lamps light ─────
+
+        [TestCase(1, 5, 10)]
+        [TestCase(5, 5, 26)]
+        [TestCase(6, 5, 33)]
+        [TestCase(7, 5, 38)]
+        [TestCase(7, 7, 45)]
+        [TestCase(7, 0, 0)]
+        public void DarkLitOn_LampsAtTheBiggestSites_IsTheirShareOfTheNight(int day, int lamps, int expected)
+        {
+            var sut = CreateRules();
+
+            int actual = sut.DarkLitOn(day, lamps);
+
+            Assert.That(actual, Is.EqualTo(expected));
         }
 
         // ───── Day 0's gifts ─────

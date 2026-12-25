@@ -58,11 +58,11 @@ namespace AnomalyArena
         public int voidEnergyReward = 100;
         [Min(0), Tooltip("Void alloy the won void trial gives in the campaign.")]
         public int voidAlloyReward = 30;
-        [Min(0), Tooltip("Void ore each afternoon from Day 1, at random on open ground across the map like the day's ore: sealed pieces that cannot be mined while the Nash Prophet stands, nodes of void alloy once it is beaten.")]
+        [Min(0), Tooltip("Void ore each afternoon from Day 1. While the Nash Prophet stands: sealed pieces that cannot be mined, at random across the map. Once it is beaten: nodes of void alloy, round the base within the same ring as the day's ore.")]
         public int voidOreNodes = 4;
         [Min(1), Tooltip("Void alloy from one of those nodes.")]
         public int voidOreYield = 5;
-        [Min(2f), Tooltip("No longer read: the void alloy lies across the map (V2Campaign.Void.cs AfternoonVoidOre).")]
+        [Min(2f), Tooltip("No longer read: the void alloy lies in the ring of the day's ore (V2Campaign.Void.cs AfternoonVoidOre).")]
         public float voidOreReach = 8f;
         [Min(0), Tooltip("Void energy to learn one void skill (Pocket Void, Void Walk or Singularity; they have no levels).")]
         public int voidSkillCost = 100;

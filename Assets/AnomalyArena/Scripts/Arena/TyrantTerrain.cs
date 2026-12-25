@@ -116,8 +116,7 @@ namespace AnomalyArena
 
             if (map.temporaryWalls != null)
                 foreach (var wall in map.temporaryWalls)
-                    if (wall && wall.gameObject.activeInHierarchy && wall.TryGetComponent(out Collider body) &&
-                        body.bounds.Contains(new Vector3(point.x, wall.transform.position.y, point.z)) && !RunTouches(wall, a, b, runRadius))
+                    if (wall && wall.gameObject.activeInHierarchy && wall.Covers(point) && !RunTouches(wall, a, b, runRadius))
                         return false;
             return true;
 

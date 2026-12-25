@@ -83,11 +83,12 @@ namespace AnomalyArena
         // the strip the base panel keeps free, the two sizes and the gap between the line and the speaker over it.
         const float SubtitleWidth = 1240f, SubtitleBottom = 250f, BaseSubtitleBottom = 104f, SubtitleSpeakerGap = 8f;
 
-        /// <summary>The subtitle's foot over an open base panel: BaseSubtitleBottom over the page's own foot. The fifth pass's page is a
-        /// 16:9 frame in the middle of the canvas, so on a taller screen it stands higher than the canvas's foot by half the difference;
-        /// measured from the page the subtitle keeps to the strip between its columns and its ways out. The old panel fills the canvas.</summary>
-        float BaseSubtitleOver() => BaseSubtitleBottom
-            + (V5HudKit.On && b5Page && b5Page.gameObject.activeInHierarchy ? Mathf.Max(0f, (root.rect.height - b5Page.rect.height) * .5f) : 0f);
+        /// <summary>The fifth pass's base page is open: a 16:9 frame in the middle of the canvas, shrunk to fit a narrower or shorter screen.</summary>
+        bool OverBasePage => V5HudKit.On && b5Page && b5Page.gameObject.activeInHierarchy;
+        /// <summary>The subtitle's foot over an open base panel. On the fifth pass's page the subtitle stands in the middle of the strip
+        /// between the page's columns and its ways out, whatever its height, and shrinks with the page. The old panel fills the canvas.</summary>
+        float BaseSubtitleOver() => !OverBasePage ? BaseSubtitleBottom
+            : root.rect.height * .5f - b5Page.localScale.y * (Sp((B5Floor + B5FootTop) * .5f - B5Height * .5f) + subtitleRoot.rect.height * .5f);
         const int SubtitleLineSize = 32, SubtitleSpeakerSize = 22;
         // How far the goal panels stand below their place now (0 without a banner over them).
         float goalDrop;
@@ -749,7 +750,10 @@ namespace AnomalyArena
             bool subtitleShown = now <= subtitleUntil && !(gm && gm.RunPhase is ArenaUiState.WeaponIntro or ArenaUiState.Paused) && !storySubtitleInBanner;
             if (subtitleRoot.gameObject.activeSelf != subtitleShown) subtitleRoot.gameObject.SetActive(subtitleShown);
             // Over the base panel the subtitle stands in the strip the panel keeps free for it, above its ways out.
-            subtitleRoot.anchoredPosition = new Vector2(0f, baseScreen.gameObject.activeSelf ? BaseSubtitleOver() : SubtitlePlayBottom);
+            bool overBase = baseScreen.gameObject.activeSelf;
+            if (subtitleShown && V5HudKit.On && overBase != storySubOverBase) LayOutStorySubtitle(overBase);
+            subtitleRoot.localScale = OverBasePage ? b5Page.localScale : Vector3.one;
+            subtitleRoot.anchoredPosition = new Vector2(0f, overBase ? BaseSubtitleOver() : SubtitlePlayBottom);
             flashBack.gameObject.SetActive(now < flashUntil && !string.IsNullOrEmpty(flashText.text));
             if (flashBack.gameObject.activeSelf) PlaceFlash(); // the goal panels may grow or step down while the line shows
             if (whiteOutLength > 0f)

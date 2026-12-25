@@ -47,6 +47,34 @@ namespace AnomalyArena
             await Until(() => campaign.TutorialStepNow != TutorialStep.Fire, 20f, "the last shot passes the step");
         }
 
+        /// <summary>A step done while the hero is still speaking: the next comes after rules.tutorialLineWait at the latest, his line goes
+        /// on over it, and the next line waits until it is over and the game is not paused.</summary>
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(60000)]
+        public async Task DayZeroSteps_DoneWhileALineIsSaid_ComeAfterAShortWait_AndTheNextLineWaitsItsTurn()
+        {
+            var (game, campaign) = await StartStory();
+            var speaking = typeof(V2Campaign).GetProperty("SpeechBusy", BindingFlags.NonPublic | BindingFlags.Instance);
+            Assert.That(speaking, Is.Not.Null, "V2Campaign.SpeechBusy");
+            await Until(() => campaign.TutorialStepNow == TutorialStep.Move && campaign.TutorialStepForced, 15f, "the walking step is taught");
+            foreach (var next in new[] { TutorialStep.Fire, TutorialStep.Mine })
+            {
+                campaign.DebugPassTutorialStep();
+                float done = Time.unscaledTime;
+                await Until(() => campaign.TutorialStepNow == next, 20f, $"{next} comes next");
+                Assert.That(Time.unscaledTime - done, Is.LessThan(campaign.rules.tutorialLineWait + .5f), $"{next} comes after a short wait");
+                Assert.That(speaking.GetValue(campaign), Is.True, "though the first line is still being said");
+                Assert.That(campaign.LastSaid, Is.EqualTo(V2Campaign.Line.T01), "and nothing cuts it short");
+            }
+
+            // Paused until the first line is over: the next one does not begin under the pause menu.
+            await Until(() => { game.ExecuteUiCommand(ArenaUiCommand.Pause, -1); return game.RunPhase == ArenaUiState.Paused; }, 5f, "the pause menu");
+            var until = typeof(V2Campaign).GetField("speechUntil", BindingFlags.NonPublic | BindingFlags.Instance);
+            await Until(() => Time.unscaledTime > (float)until.GetValue(campaign) + .3f, 8f, "the first line is over");
+            Assert.That(campaign.LastSaid, Is.EqualTo(V2Campaign.Line.T01), "nothing is said while the game is paused");
+            await Until(() => { game.ExecuteUiCommand(ArenaUiCommand.Resume, -1); return game.RunPhase != ArenaUiState.Paused; }, 5f, "play goes on");
+            await Until(() => campaign.LastSaid == V2Campaign.Line.T07, 2f, "the ore's line follows");
+        }
+
         [Test, LoadScene(Scene), Category("Integration"), Timeout(120000)]
         public async Task AfternoonCrateWeapon_TheHintAsksForTheRightButtonThenOneShot_AndLeavesTheScreenUndimmed()
         {

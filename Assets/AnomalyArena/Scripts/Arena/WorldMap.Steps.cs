@@ -35,10 +35,8 @@ namespace AnomalyArena
             if (temporaryWalls != null)
                 foreach (var wall in temporaryWalls)
                 {
-                    if (!wall || !wall.gameObject.activeInHierarchy || !wall.TryGetComponent(out Collider body)) continue;
-                    Bounds bounds = body.bounds;
-                    // As IsWall: a temporary wall counts where the body's centre is inside its box.
-                    depth = Mathf.Max(depth, RectDepth(Rect.MinMaxRect(bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z), point, 0f));
+                    // As IsWall: a temporary wall counts where the body's centre is inside it.
+                    if (wall && wall.gameObject.activeInHierarchy) depth = Mathf.Max(depth, wall.Inside(point));
                 }
             return depth;
         }

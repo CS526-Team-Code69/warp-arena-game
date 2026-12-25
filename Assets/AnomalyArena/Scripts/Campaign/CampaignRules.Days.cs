@@ -29,7 +29,8 @@ namespace AnomalyArena
     // Day 0's gifts. None of these is in V2CampaignRules.asset, so the asset loads them at these defaults.
     // Not settled yet, each a field here to change: stat lines replace rather than stack (statLineMode); the infusion
     // floor follows a table by day (infusionFloorByDay; empty falls back to infusionFloorPerDay x day); every kill restores one point of
-    // energy (energyPerKill); the last two days and the Tyrant are sized for a player who spends everything (dayReferenceDps, tyrantHp).
+    // energy (energyPerKill); the last two days and the Tyrant are sized for a player who spends everything, day 7, the Tyrant and what it
+    // calls then a fifth lighter, for the player who does not (dayReferenceDps, tyrantReferenceDps, tyrantHp).
     public sealed partial class CampaignRules
     {
         [Header("Each day's monsters (since 2026-11-10)")]
@@ -52,10 +53,10 @@ namespace AnomalyArena
         public int unlistedKindWeight = 6;
 
         [Header("Each day's monster HP (since 2026-11-10; the open mode keeps EncounterBalance)")]
-        [Tooltip("The campaign's reference DPS on days 1, 2, 3 ...; a day past the table takes its last entry. A monster's HP = this x its seconds to kill / (1 + its opening shield share / the shield's direct damage factor), as EncounterBalance.MaxHp does with the classic reference DPS. It is the reference player's expected DPS that morning (weapons at x1.25) times a kill-time factor that grows from .55 on day 1 to .8 on day 7, rounded so a pistol still fells a day-2 Grunt in one shot: the first days' monsters fall faster than the build alone would make them. It is no longer the player's DPS itself.")]
-        public float[] dayReferenceDps = { 8f, 11f, 27f, 59f, 115f, 230f, 580f };
-        [Min(1f), Tooltip("The reference DPS in the Tyrant's fight, for the monsters it calls (the Tyrant's own HP is tyrantHp).")]
-        public float tyrantReferenceDps = 930f;
+        [Tooltip("The campaign's reference DPS on days 1, 2, 3 ...; a day past the table takes its last entry. A monster's HP = this x its seconds to kill / (1 + its opening shield share / the shield's direct damage factor), as EncounterBalance.MaxHp does with the classic reference DPS. It is the reference player's expected DPS that morning (weapons at x1.25) times a kill-time factor that grows from .55 on day 1 to .8 on day 7 (day 7's entry a fifth below that again), rounded so a pistol still fells a day-2 Grunt in one shot: the first days' monsters fall faster than the build alone would make them. It is no longer the player's DPS itself.")]
+        public float[] dayReferenceDps = { 8f, 11f, 27f, 59f, 115f, 230f, 464f };
+        [Min(1f), Tooltip("The reference DPS in the Tyrant's fight, for the monsters it calls (the Tyrant's own HP is tyrantHp): a fifth below the 930 a second a player who spends everything deals there.")]
+        public float tyrantReferenceDps = 744f;
         [Min(.05f), Tooltip("Seconds to kill a melee monster whose functionSeconds entry is empty, at the day's reference DPS.")]
         public float fodderSeconds = .375f;
         [Tooltip("EnemyKind order (14 kinds, Chanter last). Seconds to kill an ordinary monster, at the day's reference DPS (the game's own ratios between kinds). The plain melee monster, the Skitter and the Splitter take .375 s; the Brute and the Spitter twice that, so the Brute is the one to deal with first and a far Spitter falls in a few shots. The boss entries are not read.")]
@@ -84,7 +85,7 @@ namespace AnomalyArena
         [Min(1f), Tooltip("The Nash Prophet's HP in the void trial, whatever the day; it has no shield. The black hole's check asks for holeCheckProphetShare of it.")]
         public float prophetHp = 8200f;
         [Min(1f), Tooltip("The Tyrant's HP, its shields not counted.")]
-        public float tyrantHp = 43000f;
+        public float tyrantHp = 34400f;
         [Range(0f, 1f), Tooltip("The Tyrant's opening shield as a share of its max HP.")]
         public float tyrantStartShieldShare = .116f;
         [Range(0f, 1f), Tooltip("The shield the Tyrant raises once on entering its second phase, as a share of its max HP.")]
@@ -101,7 +102,7 @@ namespace AnomalyArena
         public float tyrantInfusionFloor = 112f;
         [Tooltip("Days 1, 2, 3 ...: the effects paid as a share of the damage dealt (Light heals, Earth shields, Void and the void enchant restore energy, Radiance heals) are multiplied by this, so they pay what they did in the classic run; a day past the table takes its last entry.")]
         public float[] payoffScaleByDay = { .85f, .75f, .457f, .286f, .2f, .129f, .064f };
-        [Min(0f), Tooltip("The same factor in the Tyrant's fight: the classic final boss's reference DPS (40) over the campaign's in that fight (tyrantReferenceDps 930).")]
+        [Min(0f), Tooltip("The same factor in the Tyrant's fight: the classic final boss's reference DPS (40) over the 930 a second a player who spends everything deals in that fight.")]
         public float tyrantPayoffScale = .043f;
         [Min(1f), Tooltip("Tame: the tamed weapon attacks this many times as fast, on top of what taming did before.")]
         public float tameAttackSpeed = 1.25f;

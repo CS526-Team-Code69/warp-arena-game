@@ -284,12 +284,13 @@ namespace AnomalyArena
             if(progression.CurrentCards.Length==0)progression.ConsumeDraft();
         }
 
-        /// <summary>The Nash Prophet fell in the frame the player did: no reward, the gate closes as after a win, the battlefield thaws and
-        /// the campaign's phase comes back (its death rule, or the lost run by day, takes over).</summary>
+        /// <summary>The Nash Prophet fell in the frame the player did, which counts as the player's fall: no reward, the gate stays open for
+        /// another try as after any fall there, the battlefield thaws and the campaign's phase comes back (its death rule, or the lost run
+        /// by day, takes over).</summary>
         void CampaignTrialEndsUnrewarded()
         {
             skills.FreezeBattlefieldForTrial(false);runWeapons.FreezeBattlefieldForTrial(false);orbs?.FreezeForTrial(false);
-            WorldMap.Active?.RemoveHolesAfterTrial();
+            WorldMap.Active?.ForgetTrialWin();
             if(RunPhase==ArenaUiState.VoidTrial)SetPhase(CampaignTrialResumePhase);
         }
 

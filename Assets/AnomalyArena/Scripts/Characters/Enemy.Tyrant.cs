@@ -837,7 +837,7 @@ namespace AnomalyArena
 
             ShoveAside(Query.Flat(Position), facing * move); // the enemies its body runs into on this step go aside
             rb.linearVelocity = facing * (speed * move / pace) + Vector3.up * rb.linearVelocity.y;
-            if (!rushContact && player && player.IsAlive && InFist(player))
+            if (!rushContact && player && player.IsAlive && InCharge(player))
             {
                 // Run down: pushed aside out of its lane, once per charge.
                 Vector3 side = Vector3.Cross(Vector3.up, facing);
@@ -848,7 +848,7 @@ namespace AnomalyArena
 
         /// <summary>While it runs, its body passes through every other body (the Character layer), so no one holds the run back, not a
         /// Spire, nor a crowd of its own minions, nor you; it knocks the enemies it can move out of its way by its own test (ShoveAside) and
-        /// runs you down by another (InFist). Bodies block it again once it leaps, when a run is ended from outside, and on every
+        /// runs you down by another (InCharge). Bodies block it again once it leaps, when a run is ended from outside, and on every
         /// Configure.</summary>
         void RunThroughBodies(bool on)
         {

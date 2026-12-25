@@ -52,6 +52,24 @@ namespace AnomalyArena
             WorldMap.Active.HoleChanged();
         }
 
+        BoxCollider box;
+
+        /// <summary>How far inside the wall the point lies, seen from above: the distance to its nearest side, below 0 outside it. It is
+        /// measured along the wall's own sides, since the wall stands square to the player's aim. The bounds of its collider would not
+        /// do: they are the upright box round it, which on a slant covers ground the wall does not stand on.</summary>
+        public float Inside(Vector3 point)
+        {
+            if (!box && !TryGetComponent(out box)) return float.NegativeInfinity;
+            var t = transform;
+            Vector3 size = Vector3.Scale(box.size, t.lossyScale), offset = Query.Flat(point - t.TransformPoint(box.center));
+            float across = Mathf.Abs(size.x) * .5f - Mathf.Abs(Vector3.Dot(offset, Query.Flat(t.right).normalized));
+            float through = Mathf.Abs(size.z) * .5f - Mathf.Abs(Vector3.Dot(offset, Query.Flat(t.forward).normalized));
+            return Mathf.Min(across, through);
+        }
+
+        /// <summary>The point lies in the wall or on its edge.</summary>
+        public bool Covers(Vector3 point) => Inside(point) >= -.0001f;
+
         /// <summary>The wall goes: its time is up, or a boss broke it. The caller tells the map (HoleChanged).</summary>
         public void Fall()
         {

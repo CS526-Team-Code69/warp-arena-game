@@ -161,9 +161,9 @@ namespace AnomalyArena
         [Range(.2f, 1f), Tooltip("No longer read (no ore trail). It was the trail's last gap (nearest the black hole) as a share of its first (nearest the base); the gaps in between shrink evenly, so the ore lies closer together the nearer the hole. 1 = evenly spaced. Where the nodes lie, not how many: the day's alloy stays the same.")] public float trailEndGap = .5f;
         [Min(0), Tooltip("Ore nodes each afternoon on top of OreNodes(day): the afternoon scatters OreNodes(day) + scatterNodes nodes round the base (oreReach), and the day's alloy is shared by all of them.")] public int scatterNodes = 2;
         [Min(1), Tooltip("No longer read: every node takes its share of the day's alloy.")] public int scatterYield = 2;
-        [Min(0f), Tooltip("No longer read: the afternoon's ore lies within oreReach + oreReachPerDay x (day - 1) cells of the base.")] public float scatterReach = 60f;
-        [Min(0f), Tooltip("Cells from the base centre within which day 1's afternoon ore is scattered (from nodeBaseClearance out), one node in each direction; oreReachPerDay more each later day.")] public float oreReach = 42f;
-        [Min(0f), Tooltip("Cells the afternoon's ore reaches further each later day, as its nodes grow by one a day.")] public float oreReachPerDay = 5f;
+        [Min(0f), Tooltip("No longer read: the afternoon's ore lies within oreReach cells of the base.")] public float scatterReach = 60f;
+        [Min(0f), Tooltip("Cells from the base centre within which the afternoon's ore is scattered (from nodeBaseClearance out), one node in each direction. From nodeBaseClearance to 42 is as wide as the screen is high, so one lap round the base shows all of it.")] public float oreReach = 42f;
+        [Min(0f), Tooltip("Cells the afternoon's ore reaches further each later day. 0: every day's ore lies in the same ring, closer together as its nodes grow by one a day.")] public float oreReachPerDay = 0f;
 
         [Header("The morning's portals and the night's sites")]
         [Tooltip("Days 1, 2, 3 ...: the alien portals each morning's raid comes out of; later days use the last entry. Each leaves a site where that night's dark matter crystallises, so this is also the number of sites a night's lamps are spread over (the free lamps are dailyFreeLamps). Empty: no portals, the morning is born on the spawn rings and the night's dark matter lies in darkClusters clusters.")]
@@ -311,6 +311,18 @@ namespace AnomalyArena
                 parts[least]--; lost[least] += 1f;
             }
             return parts;
+        }
+
+        /// <summary>The dark matter of a night that so many lamps light, set at the sites that hold the most (nightDark by the portals'
+        /// shares): all of it with a lamp for every site, or on a night without sites.</summary>
+        public int DarkLitOn(int day, int lamps)
+        {
+            int total = ByDay(nightDark, day), count = PortalsOn(day);
+            if (count <= 0 || lamps >= count) return total;
+            int[] parts = SplitByShare(total, PortalShares(count, portalShareStep)); // the biggest first
+            int lit = 0;
+            for (int i = 0; i < lamps; i++) lit += parts[i];
+            return lit;
         }
 
         /// <summary>The dark matter nodes of a site that holds dark of the night's dark matter with this share among count sites:

@@ -22,8 +22,6 @@ namespace AnomalyArena
         const string DayZeroFinishedKey = "WarpArena.DayZeroFinished";
         // The lamps the tutorial night's forced step sets down: a finished Day 0 leaves its free lamps less these for day 1.
         const int TutorialNightLamps = 1;
-        // At most this many seconds the arrival after a skipped walk waits for the line about the crate's weapon (T10) to be said.
-        const float SkipLineWait = 8f;
         // The tutorial_step row of a skip: its detail (the other rows name the step passed), its value the seconds of the step skipped in.
         const string SkipStepName = "Skip";
 
@@ -66,10 +64,7 @@ namespace AnomalyArena
             if (!DayZeroSkipOffered) return;
             dayZeroSkipped = true;
             CampaignEvents.RaiseMilestone(CampaignEvents.MilestoneTutorialStep, SkipStepName, Time.unscaledTime - tutStepAt, Day);
-            // Whatever was being said on the way stops with it.
-            if (voiceSource) voiceSource.Stop();
-            speechUntil = 0f;
-            ui.ClearSubtitle();
+            StopSpeech(); // whatever was being said on the way stops with it
             if (Stage == CampaignStage.Night)
             {
                 SkipToDayOne();
@@ -89,12 +84,12 @@ namespace AnomalyArena
             StartCoroutine(Arrival());
         }
 
-        /// <summary>After the first crate's pick on a skipped walk: the run holds still while the line about the weapon (T10) is said,
-        /// then the arrival.</summary>
+        /// <summary>After the first crate's pick on a skipped walk: the run holds still for a moment of the line about the weapon (T10), then
+        /// the arrival.</summary>
         IEnumerator ArriveAfterSkip()
         {
             gm.CampaignSetPhase(ArenaUiState.Story, 1f);
-            float until = Time.realtimeSinceStartup + SkipLineWait;
+            float until = Time.realtimeSinceStartup + rules.tutorialLineWait;
             while (SpeechBusy && Time.realtimeSinceStartup < until) yield return null;
             yield return Arrival();
         }

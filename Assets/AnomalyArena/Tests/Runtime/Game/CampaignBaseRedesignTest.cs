@@ -33,23 +33,40 @@ namespace AnomalyArena
             Time.timeScale = 1f;
         }
 
+        /// <summary>Day 0's arrival: the lines hold nothing back, so the base page and its tour come after a short look at the ship while the
+        /// base system still speaks. The tour has a skill learned with the rest of the page held; then it only points at the way out, and
+        /// Day 0's alloy can go into the weapon Mk.</summary>
         [Test, LoadScene(Scene), Category("Integration"), Timeout(90000)]
-        public async Task DayZeroArrival_LearnSkill_UpgradeMk_ViewRocket()
+        public async Task DayZeroArrival_WhileTheLinesGoOn_HasASkillLearned_ThenLeavesThePageFree()
         {
             var game = await ReadyScene();
             var campaign = await StartStory(game);
+            float arrived = Time.realtimeSinceStartup;
             campaign.StartCoroutine("Arrival");
             var ui = campaign.Ui;
             await Until(() => ui.BaseTourStepNow == BaseTourStep.Skill, 45f, "arrival opens the skill step");
+            Assert.That(Time.realtimeSinceStartup - arrived, Is.LessThan(campaign.rules.arrivalLook + campaign.rules.tutorialLineWait + 1.5f), "soon after the arrival");
+            await Until(() => campaign.LastSaid == V2Campaign.Line.S01, 8f, "the base system tells the main goal over the page");
+            Assert.That(ui.BaseTourStepNow, Is.EqualTo(BaseTourStep.Skill), "the tour's step stands meanwhile");
+            var view = Object.FindAnyObjectByType<V2RectSpotlight>();
+            bool MkTakesTheClick() => !view.IsRaycastLocationValid(ui.DebugBasePartRect("c.mk").Value.center, null);
+            await Seconds(.5f);
+            Assert.That(MkTakesTheClick(), Is.False, "the first step holds the rest of the page");
             Assert.That(campaign.BuildStudy().Single(tab => tab.key == "eng.skill").locked, Is.False);
             string skill = ui.DebugBaseParts().First(id => id.StartsWith("c.card.skill.", StringComparison.Ordinal));
             Assert.That(ui.DebugPressBase(skill), Is.True);
-            await Until(() => ui.BaseTourStepNow == BaseTourStep.WeaponMk, 6f, "learning the skill advances to weapon Mk");
+            await Until(() => ui.BaseTourStepNow == BaseTourStep.Leave && !ui.BaseTourHolds, 6f, "learning the skill advances to the way out");
+            Assert.That(MkTakesTheClick(), Is.True, "which leaves the page free");
+            var sentence = view.transform.Find("Layer/Tip").GetComponent<CanvasGroup>();
+            await Until(() => sentence.alpha <= 0f, 1f, "the skill's own line shows first");
+            Assert.That(ui.DebugFlashRect().HasValue, Is.True, "while it does, the step's sentence waits");
+            await Until(() => sentence.alpha >= 1f, 5f, "then the sentence comes");
+            Assert.That(ui.DebugFlashRect().HasValue, Is.False, "once the line is gone");
             Assert.That(ui.DebugPressBase("c.mk"), Is.True);
-            await Until(() => ui.BaseTourStepNow == BaseTourStep.Rocket, 6f, "upgrading the Mk advances to the rocket");
-            Assert.That(ui.DebugPressBase("h.switch"), Is.True);
-            await Until(() => ui.BaseTourStepNow == BaseTourStep.Leave, 6f, "viewing the rocket completes the third step");
-            Assert.That(ui.BaseScreenShown, Is.EqualTo(V2Campaign.BaseScreen.Rocket));
+            Assert.That(campaign.TeamMk, Is.EqualTo(2), "Day 0's alloy raised the weapon Mk");
+            Assert.That(ui.BaseTourStepNow, Is.EqualTo(BaseTourStep.Leave), "the way out is still pointed at");
+            Assert.That(ui.DebugPressBase("f.go"), Is.True);
+            Assert.That((ui.BaseOpen, ui.SubtitleShowing), Is.EqualTo((false, false)), "leaving closes the page and stops its line");
         }
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(150000)]
@@ -298,10 +315,11 @@ namespace AnomalyArena
             var view = Object.FindAnyObjectByType<V2RectSpotlight>();
             var ring = (RectTransform)view.transform.Find("Layer/Ring");
             var body = view.transform.Find("Layer/Tip/Text").GetComponent<UnityEngine.UI.Text>();
-            Assert.That(body.text, Does.Contain(ArenaText.Pair("体质", "Body")));
+            Assert.That(body.text, Does.Contain(ArenaText.Pair("武器型号", "Weapon Mk")).And.Not.Contain(ArenaText.Pair("新开放", "NEW")), "the weapon Mk first, not raised yet and not new");
             for (int count = 0; campaign.Ui.BuyGuideStepNow != BuyGuideStep.Rocket; count++)
             {
-                Assert.That(count, Is.LessThan(4), "each item advances after clicking its ring");
+                Assert.That(count, Is.LessThan(5), "each item advances after clicking its ring");
+                if (count == 1) Assert.That(body.text, Does.Contain(ArenaText.Pair("体质", "Body")), "then what opened today");
                 var position = RectTransformUtility.WorldToScreenPoint(null, ring.TransformPoint(ring.rect.center));
                 view.OnPointerClick(new PointerEventData(EventSystem.current) { position = position });
                 await Seconds(.5f);

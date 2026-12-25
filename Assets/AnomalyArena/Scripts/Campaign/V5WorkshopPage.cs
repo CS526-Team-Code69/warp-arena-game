@@ -1147,8 +1147,5 @@ namespace AnomalyArena
         /// <summary>A skill can be learned or raised now (the base tour's first step), as the workshop last drew its skills tab.</summary>
         bool W5SkillBuyable() => w5Research.Find(r => r.key == "eng.skill") is { locked: false } skills
                                  && skills.entries.Exists(e => e.id != null && e.id.StartsWith("skill.", StringComparison.Ordinal) && e.state == StudyState.Available);
-
-        /// <summary>The weapon Mk can be raised now (the base tour's second step), as the workshop last drew it.</summary>
-        bool W5MkBuyable() => w5MkEntry is { state: StudyState.Available };
     }
 }

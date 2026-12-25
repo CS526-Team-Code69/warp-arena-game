@@ -3,24 +3,23 @@ using UnityEngine;
 
 namespace AnomalyArena
 {
-    /// <summary>The guided base tour on Day 0's arrival, the rules that need no scene: its four steps in order (a skill, the weapon Mk, the
-    /// rocket page, the way out), what each says, when each is done, which are left out, and where its text plate stands beside the
-    /// highlighted part; Day 1's one-step guide to the rocket page; and that what Day 0 gives pays for the tour's two purchases.</summary>
+    /// <summary>The guided base tour on Day 0's arrival, the rules that need no scene: its two steps in order (a skill, the way out), what
+    /// each says, when each is done, which are left out, and where its text plate stands beside the highlighted part; Day 1's one-step
+    /// guide to the rocket page; and that what Day 0 gives pays for a skill and for Mk 2.</summary>
     [TestFixture]
     public class BaseTourTest
     {
-        /// <summary>The workshop as the arrival opens it: a skill and the weapon Mk both paid for, nothing bought yet, the base page open.</summary>
+        /// <summary>The workshop as the arrival opens it: a skill paid for, nothing learned yet, the base page open.</summary>
         static BaseTourState Arrival() => new()
         {
             skillBuyable = true,
-            mkBuyable = true,
             baseOpen = true
         };
 
         [Test]
-        public void After_WalksTheFourStepsInTheirOrder()
+        public void After_WalksTheStepsInTheirOrder()
         {
-            var expected = new[] { BaseTourStep.Skill, BaseTourStep.WeaponMk, BaseTourStep.Rocket, BaseTourStep.Leave, BaseTourStep.Done };
+            var expected = new[] { BaseTourStep.Skill, BaseTourStep.Leave, BaseTourStep.Done };
             var step = BaseTourStep.None;
             foreach (var next in expected)
             {
@@ -44,10 +43,8 @@ namespace AnomalyArena
         }
 
         [TestCase(BaseTourStep.Skill, "先学一个技能。明天上午的第一仗就能用上。")]
-        [TestCase(BaseTourStep.WeaponMk, "合金用来升级武器型号，所有异常武器一起变强。")]
-        [TestCase(BaseTourStep.Rocket, "修好三个部件并加满燃料后才能点火。点火会引来最终决战，先做好准备。")]
-        [TestCase(BaseTourStep.Leave, "准备好了就出发。夜里记得放矿灯。")]
-        public void Words_EachStep_IsItsOneSentence(BaseTourStep step, string expected)
+        [TestCase(BaseTourStep.Leave, "合金可以给武器升级。准备好了就出发，夜里记得放矿灯。")]
+        public void Words_EachStep_SaysWhatToDo(BaseTourStep step, string expected)
         {
             var (chinese, _) = BaseTour.Words(step);
 
@@ -67,40 +64,17 @@ namespace AnomalyArena
             Assert.That(BaseTour.Passed(BaseTourStep.Skill, s), Is.False);
             s.skillLearned = true;
             Assert.That(BaseTour.Passed(BaseTourStep.Skill, s), Is.True, "a skill learned");
-            Assert.That(BaseTour.Passed(BaseTourStep.WeaponMk, s), Is.False);
-            s.mkRaised = true;
-            Assert.That(BaseTour.Passed(BaseTourStep.WeaponMk, s), Is.True, "the weapon Mk raised");
-            Assert.That(BaseTour.Passed(BaseTourStep.Rocket, s), Is.False);
-            s.rocketShown = true;
-            Assert.That(BaseTour.Passed(BaseTourStep.Rocket, s), Is.True, "the rocket page shown");
             Assert.That(BaseTour.Passed(BaseTourStep.Leave, s), Is.False);
             s.baseOpen = false;
             Assert.That(BaseTour.Passed(BaseTourStep.Leave, s), Is.True, "the base left");
         }
 
         [Test]
-        public void FirstToRun_ASkillThatCannotBeLearned_GoesOnToTheWeaponMk()
+        public void FirstToRun_ASkillThatCannotBeLearned_GoesOnToTheWayOut()
         {
             var s = Arrival();
             s.skillBuyable = false;
-            Assert.That(BaseTour.FirstToRun(BaseTourStep.Skill, s), Is.EqualTo(BaseTourStep.WeaponMk));
-        }
-
-        [Test]
-        public void FirstToRun_AWeaponMkThatCannotBeRaised_GoesOnToTheRocketPage()
-        {
-            var s = Arrival();
-            s.skillLearned = true;
-            s.mkBuyable = false;
-            Assert.That(BaseTour.FirstToRun(BaseTour.After(BaseTourStep.Skill), s), Is.EqualTo(BaseTourStep.Rocket));
-        }
-
-        [Test]
-        public void FirstToRun_TheRocketPageShownAlready_GoesOnToTheWayOut()
-        {
-            var s = Arrival();
-            s.rocketShown = true;
-            Assert.That(BaseTour.FirstToRun(BaseTourStep.Rocket, s), Is.EqualTo(BaseTourStep.Leave));
+            Assert.That(BaseTour.FirstToRun(BaseTourStep.Skill, s), Is.EqualTo(BaseTourStep.Leave));
         }
 
         [Test]
@@ -112,10 +86,10 @@ namespace AnomalyArena
             Assert.That(BaseTour.FirstToRun(BaseTourStep.Done, s), Is.EqualTo(BaseTourStep.Done));
         }
 
-        // ───── What Day 0 gives pays for the tour ─────
+        // ───── What Day 0 gives pays for the tour's skill and the first Mk ─────
 
         [Test]
-        public void DayZero_GivesWhatTheTourSkillAndWeaponMkCost()
+        public void DayZero_GivesWhatASkillAndMk2Cost()
         {
 #if UNITY_EDITOR
             var rules = UnityEditor.AssetDatabase.LoadAssetAtPath<CampaignRules>("Assets/AnomalyArena/Data/Campaign/V2CampaignRules.asset");

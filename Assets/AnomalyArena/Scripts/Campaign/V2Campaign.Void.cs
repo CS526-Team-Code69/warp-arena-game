@@ -92,12 +92,12 @@ namespace AnomalyArena
             WatchVoidHits();
         }
 
-        // ───── The void alloy across the map ─────
+        // ───── The void ore each afternoon ─────
 
         /// <summary>Each afternoon from Day 1 (BeginDusk), after the day's ore: while the Prophet stands, rules.voidOreNodes sealed pieces
         /// of void ore lie at random across the map (PlaceSealedMapOre, V2Campaign.Guide.cs); once it is beaten, rules.voidOreNodes nodes
-        /// of rules.voidOreYield void alloy lie at random across the map instead, on open ground as the day's ore does (TryNodePoint),
-        /// not on the hole's line. Like the day's ore, what is not mined is gone at dawn.</summary>
+        /// of rules.voidOreYield void alloy lie round the base instead, in the same ring as the day's ore (ScatterRoundBase), so the walk
+        /// for the ore passes them. Like the day's ore, what is not mined is gone at dawn.</summary>
         partial void AfternoonVoidOre()
         {
             if (!rules || rules.voidOreNodes <= 0 || Day < 1) return;
@@ -107,8 +107,7 @@ namespace AnomalyArena
                 return;
             }
             ClearSealedMapOre();
-            for (int i = 0; i < rules.voidOreNodes; i++)
-                if (TryNodePoint(out var at)) AddNode(NodeKind.VoidAlloy, at, Mathf.Max(1, rules.voidOreYield));
+            ScatterRoundBase(NodeKind.VoidAlloy, rules.voidOreNodes, Day, Mathf.Max(1, rules.voidOreYield));
         }
 
         /// <summary>For automated checks: where the nodes of a kind still to be mined lie.</summary>
@@ -248,8 +247,6 @@ namespace AnomalyArena
             if (weapon == null) return;
             bool owned = voidWeapons.Contains(weapon);
             int cost = rules.voidWeaponEnchantCost;
-            var board = gm.player ? ElementStatus.For(gm.player) : null;
-            int share = board && board.Rules ? Mathf.RoundToInt(board.Rules.voidShare * 100f) : 0;
             into.Add(new StudyEntry
             {
                 id = "void.enchant." + slot,
@@ -259,8 +256,9 @@ namespace AnomalyArena
                 icon = StudyWeaponIcon(weapon.form),
                 title = ArenaText.Pair($"虚空附魔：{weapon.Label}", $"Void enchant: {weapon.Label}"),
                 now = owned ? ArenaText.Pair("命中回充能", "Hits restore charge") : ArenaText.Pair("无", "None"),
-                after = owned ? "" : ArenaText.Pair($"命中伤害的 {share}% 转为充能", $"{share}% of hit damage back as charge"),
-                detail = ArenaText.Pair($"命中时把伤害的 {share}% 转成充能，武器原有的元素不变。", $"Hits turn {share}% of their damage into charge; the weapon keeps its element."),
+                // No percentage: the share of the damage that comes back shrinks as the days' damage grows (rules.payoffScaleByDay).
+                after = owned ? "" : ArenaText.Pair("命中时恢复充能", "Hits restore charge"),
+                detail = ArenaText.Pair("命中时把一部分伤害转成充能，武器原有的元素不变。", "Hits turn part of their damage into charge; the weapon keeps its element."),
                 costText = VoidCost(0, cost),
                 voidAlloyCost = cost,
                 state = VoidState(owned, 0, cost),

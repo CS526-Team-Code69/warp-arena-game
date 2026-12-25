@@ -4,12 +4,11 @@ using UnityEngine.InputSystem;
 namespace AnomalyArena
 {
     /// <summary>
-    /// The guided tour of the base on the arrival at the end of Day 0 (V2Campaign.BaseTour.cs starts it once the base system has finished
-    /// talking). In the forced tutorial's style (V2RectSpotlight: the dimmed screen, the bright box with its pulsing ring, the green
-    /// flash) it walks the player through four steps, one sentence each, and goes on only once the player has done what the step asks:
-    /// learn a skill on the workshop's skills tab, raise the weapon Mk, open the rocket page from its button, and head out (BaseTour holds
-    /// the steps, their words and their rules). Day 0 pays for both purchases. Only the highlighted part takes a click, and the page's keys
-    /// do nothing meanwhile (BaseTourRunning), so Day 0's alloy and energy go where the tour shows. A step is done once what it asks for
+    /// The guided tour of the base on the arrival at the end of Day 0 (V2Campaign.BaseTour.cs starts it). In the forced tutorial's style
+    /// (V2RectSpotlight: the dimmed screen, the bright box with its pulsing ring, the green flash) it has the player learn a skill on the
+    /// workshop's skills tab, which Day 0 pays for: only the highlighted part takes a click, and the page's keys do nothing meanwhile
+    /// (BaseTourHolds). Its second and last step rings the way out and leaves the whole page bright and free to use, so Day 0's alloy can
+    /// go into the weapon Mk or be kept (BaseTour holds the steps, their words and their rules). A step is done once what it asks for
     /// has happened, read every frame (BaseTour.Passed). A step whose part is not on the page for a moment, or that the stock cannot pay
     /// for, is left out rather than holding the player. The tour ends at once when the base closes or the run ends. It is drawn on the
     /// fifth pass's pages only (V5HudKit.On).
@@ -28,8 +27,8 @@ namespace AnomalyArena
         // tourPassed: the step is done and its green flash is playing.
         bool tourHolding, tourShown, tourPassed;
         float tourMissing;
-        // What the tour's purchases are measured against: the skills held and the weapon Mk when the tour began.
-        int tourSkillsAtStart, tourMkAtStart;
+        // What the skill learned is measured against: the skills held when the tour began.
+        int tourSkillsAtStart;
         static readonly Vector3[] tourCorners = new Vector3[4];
 
         // Day 1's guide: its step, when it began (unscaled seconds), and the frame in which Esc skipped it (that Esc does nothing else).
@@ -37,10 +36,13 @@ namespace AnomalyArena
         int guideSkipFrame = -1;
         float guideBegunAt;
 
-        /// <summary>The base tour or Day 1's guide is on, or the tour holds the page for its first step: only the highlighted part takes a
-        /// click, and the keys that would change the page do nothing.</summary>
+        /// <summary>The base tour or Day 1's guide is on, or the tour holds the page for its first step.</summary>
         public bool BaseTourRunning => workshopFocused || tourHolding || tourStep is not (BaseTourStep.None or BaseTourStep.Done) || GuideRunning
             || guideSkipFrame == Time.frameCount;
+
+        /// <summary>They hold the page: only the highlighted part takes a click, and the keys that would change the page do nothing. Not in
+        /// the tour's last step, which only points at the way out.</summary>
+        public bool BaseTourHolds => BaseTourRunning && !(tourShown && tourStep == BaseTourStep.Leave);
 
         bool workshopFocused;
         internal bool WorkshopConfirmed { get; private set; }
@@ -56,7 +58,8 @@ namespace AnomalyArena
         {
             if (!CanTour || b5Screen != V2Campaign.BaseScreen.Workshop) return false;
             RectTransform target;
-            if (key == "armor") target = w5Armor;
+            if (key == "mk") target = W5MkCard;
+            else if (key == "armor") target = w5Armor;
             else if (key == "fortify") target = w5Fortify.Rect;
             else if (key is "arm.tame" or "arm.twist")
             {
@@ -95,8 +98,7 @@ namespace AnomalyArena
 
         bool CanTour => V5HudKit.On && b5Built && BaseOpen && campaign && campaign.Running;
 
-        /// <summary>Holds the open base page for the tour: every click is taken and nothing is shown until StartBaseTour (while the base
-        /// system is still talking, a purchase could otherwise spend what the tour's steps are paid with).</summary>
+        /// <summary>Holds the open base page for the tour: every click is taken and nothing is shown until StartBaseTour.</summary>
         public void HoldBaseForTour()
         {
             if (tourHolding || BaseTourRunning || !CanTour) return;
@@ -117,7 +119,6 @@ namespace AnomalyArena
             }
             tourHolding = false;
             tourSkillsAtStart = SkillsHeld;
-            tourMkAtStart = campaign.TeamMk;
             if (b5Screen != V2Campaign.BaseScreen.Workshop) campaign.RequestBaseScreen(V2Campaign.BaseScreen.Workshop);
             ShowResearchTab("eng.skill");
             BeginTourStep(BaseTourStep.Skill);
@@ -157,6 +158,9 @@ namespace AnomalyArena
                 return;
             }
             KeepTourOnTop();
+            // The last step's sentence stands beside the way out, along the page's foot, where a purchase's line shows too: it waits for
+            // the line to go.
+            if (tourView) tourView.PlateWaits = tourStep == BaseTourStep.Leave && flashBack && flashBack.gameObject.activeInHierarchy;
             if (GuideRunning)
             {
                 TickBuyGuide();
@@ -185,8 +189,9 @@ namespace AnomalyArena
             tourMissing = 0f;
             if (tourShown) return;
             var step = tourStep;
-            // One sentence a step: the plate has no second line.
-            view.Show(() => TourTarget(step), BaseTour.Text(step), "", campaign.rules ? campaign.rules.spotlightDim : .75f, TourParts);
+            // The plate has no second line. The way out is only pointed at: nothing dims and the whole page works.
+            bool leaving = step == BaseTourStep.Leave;
+            view.Show(() => TourTarget(step), BaseTour.Text(step), "", leaving ? 0f : campaign.rules ? campaign.rules.spotlightDim : .75f, TourParts, holdsPage: !leaving);
             tourShown = true;
         }
 
@@ -204,9 +209,6 @@ namespace AnomalyArena
         {
             skillBuyable = W5SkillBuyable(),
             skillLearned = SkillsHeld > tourSkillsAtStart,
-            mkBuyable = W5MkBuyable(),
-            mkRaised = campaign && campaign.TeamMk > tourMkAtStart,
-            rocketShown = BaseScreenShown == V2Campaign.BaseScreen.Rocket,
             baseOpen = BaseOpen
         };
 
@@ -274,12 +276,10 @@ namespace AnomalyArena
         // ───── Where each step's part is ─────
 
         /// <summary>Where a step's part is on the screen now (canvas units from the bottom-left corner), or null while it is not on the
-        /// page: the workshop's skill cards, the weapon Mk's card, the button to the rocket page, the main way out.</summary>
+        /// page: the workshop's skill cards, the main way out.</summary>
         Rect? TourTarget(BaseTourStep step) => step switch
         {
             BaseTourStep.Skill => TourRect(W5SkillCards),
-            BaseTourStep.WeaponMk => TourRect(W5MkCard),
-            BaseTourStep.Rocket => TourRect(B5RocketButton),
             BaseTourStep.Leave => TourRect(B5GoWay),
             _ => null
         };

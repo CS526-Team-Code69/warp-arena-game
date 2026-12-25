@@ -10,8 +10,8 @@ namespace AnomalyArena
     /// <summary>Void ore before and after the Nash Prophet (V2Campaign.Guide.cs, V2Campaign.Void.cs). While it stands, a few sealed pieces
     /// lie on the line from the base to the black hole, outside its pull, and show with the hole; each afternoon also lays the day's count
     /// of sealed pieces at random across the map, new ones each afternoon; nothing sealed can be mined. Once the Prophet is beaten every
-    /// sealed piece goes, and each afternoon's void alloy lies at random across the map, not on the hole's line. The afternoon is opened by
-    /// the campaign's own call for checks, so the test need not play a morning.</summary>
+    /// sealed piece goes, and each afternoon's void alloy lies round the base in the ring of the day's ore, which is the same on the last
+    /// day as on the first. The afternoon is opened by the campaign's own call for checks, so the test need not play a morning.</summary>
     [TestFixture]
     public class CampaignSealedVoidOreTest
     {
@@ -20,7 +20,7 @@ namespace AnomalyArena
         const float OffTheWay = 6f;
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(90000)]
-        public async Task SealedOre_GuidesToTheHoleAndLiesAcrossTheMap_ThenTheVoidAlloyLiesAcrossTheMapOnceTheProphetFalls()
+        public async Task SealedOre_GuidesToTheHoleAndLiesAcrossTheMap_ThenTheVoidAlloyLiesInTheOresRingOnceTheProphetFalls()
         {
             await Awaitable.NextFrameAsync();
             await Until(() => GameManager.Instance && ArenaText.Ready, 12f, "scene and localization");
@@ -43,6 +43,9 @@ namespace AnomalyArena
             Assume.That(hole, Is.Not.Null, "the campaign's map has its black hole");
             await Awaitable.NextFrameAsync();
             await Awaitable.NextFrameAsync();
+            // Opened straight from Day 0, whose hole is hidden, the afternoon could lay a piece inside the pull of a hole not shown yet; a
+            // played morning shows it first. The pieces are laid again now that it shows.
+            campaign.DebugAfternoonVoidOre();
             int count = campaign.rules.voidOreNodes;
             Assume.That(count, Is.GreaterThan(0), "the rules lay void ore");
 
@@ -81,7 +84,7 @@ namespace AnomalyArena
             Assert.That(next.SequenceEqual(pieces), Is.False, "and in new places: yesterday's pieces go");
             Assert.That(campaign.NodesLeft(V2Campaign.NodeKind.VoidAlloy), Is.Zero, "still nothing to mine");
 
-            // The Prophet beaten: every sealed piece goes, and the void alloy lies across the map.
+            // The Prophet beaten: every sealed piece goes, and the void alloy lies round the base.
             campaign.DebugBeatProphet();
             await Awaitable.NextFrameAsync();
             await Awaitable.NextFrameAsync();
@@ -91,9 +94,22 @@ namespace AnomalyArena
             campaign.DebugAfternoonVoidOre();
             var nodes = campaign.NodePositions(V2Campaign.NodeKind.VoidAlloy);
             Assert.That(nodes.Count, Is.EqualTo(count), "the afternoon's void alloy: the day's count of nodes");
-            Assert.That(nodes.Count(n => OffLine(n) > OffTheWay), Is.GreaterThan(0), "lying across the map, not all on the hole's way");
             foreach (var n in nodes) Assert.That(map.IsWalkable(n, 1f), Is.True, $"{n} lies on open ground");
             Assert.That(campaign.SealedMapOre.Count, Is.Zero, "and no sealed piece comes back");
+
+            // The last day's afternoon: its ore and its void alloy lie in the first day's ring, on every side of the base.
+            campaign.DebugBeginAfternoon(campaign.rules.days);
+            float ring = campaign.rules.OreReachOn(1);
+            foreach (var (kind, laid) in new[] { (V2Campaign.NodeKind.Ore, campaign.rules.AfternoonOreNodes(campaign.rules.days)), (V2Campaign.NodeKind.VoidAlloy, count) })
+            {
+                var out7 = campaign.NodePositions(kind).Select(n => Query.Flat(n - V2Campaign.BaseCentre)).ToList();
+                Assert.That(out7.Count, Is.EqualTo(laid), $"{kind}: all of the last day's nodes");
+                Assert.That(out7.Select(n => n.magnitude), Is.All.InRange(campaign.rules.nodeBaseClearance - .01f, ring + .01f), $"{kind}: within the first day's ring");
+                var bearings = out7.Select(n => Mathf.Atan2(n.z, n.x) * Mathf.Rad2Deg).OrderBy(a => a).ToList();
+                float widest = 360f - (bearings[bearings.Count - 1] - bearings[0]);
+                for (int i = 1; i < bearings.Count; i++) widest = Mathf.Max(widest, bearings[i] - bearings[i - 1]);
+                Assert.That(widest, Is.LessThanOrEqualTo(180f), $"{kind}: every side of the base holds some");
+            }
         }
 
         static async Task Until(Func<bool> completed, float timeout, string operation)

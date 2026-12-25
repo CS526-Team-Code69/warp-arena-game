@@ -209,6 +209,50 @@ namespace AnomalyArena
             Assert.That(afterBreak, Is.True, "a broken wall no longer stands, so it casts again");
         }
 
+        /// <summary>A wall raised at a slant to the map covers the ground it stands on and no more (2026-12-25). The camera looks across the map
+        /// at 45 degrees, so a wall raised straight up the screen is such a wall.</summary>
+        [TestCase(0f)]
+        [TestCase(20f)]
+        [TestCase(45f)]
+        [TestCase(70f)]
+        [LoadScene(Scene), Category("Integration"), Timeout(40000)]
+        public async Task Bulwark_RaisedAtAnyAngle_CoversItsOwnGroundOnly(float degrees)
+        {
+            const float Width = 8f;
+            var (game, targets) = await V3CombatSmokeTest.StartSandbox();
+            foreach (var target in targets) target.DiscardWithoutReward();
+            var map = WorldMap.Active;
+            map.ClearTemporaryObjects();
+            Vector3 ahead = Quaternion.Euler(0f, degrees, 0f) * Vector3.forward, along = Vector3.Cross(Vector3.up, ahead);
+            Vector3 centre = Query.Flat(game.player.Position) + Vector3.forward * 7f;
+            game.player.DebugSetAim(ahead);
+            map.CreateWall(centre, Width, 60f, 0f, game.player);
+            Physics.SyncTransforms();
+            var wrong = new List<string>();
+            for (float a = -6f; a <= 6f; a += .5f)
+            for (float t = -5f; t <= 5f; t += .25f)
+            {
+                // Off the edges, where rounding decides.
+                if (Mathf.Abs(Mathf.Abs(a) - Width * .5f) < .05f || Mathf.Abs(Mathf.Abs(t) - .5f) < .05f) continue;
+                Vector3 point = centre + along * a + ahead * t;
+                bool inside = Mathf.Abs(a) < Width * .5f && Mathf.Abs(t) < .5f;
+                bool wall = map.temporaryWalls.Any(w => w && w.gameObject.activeSelf && w.Covers(point));
+                if (wall != inside) wrong.Add($"{a:0.##} along, {t:0.##} through: covered {wall}");
+                if (inside && !map.IsWall(point)) wrong.Add($"{a:0.##} along, {t:0.##} through: the map does not see the wall");
+            }
+            // On the clear lane in front of the wall, a body's width off its face: free to walk up to it, and free to dash away from it.
+            float radius = game.player.Radius, off = (.5f + radius + .05f) / Mathf.Cos(degrees * Mathf.Deg2Rad);
+            Vector3 beside = centre - Vector3.forward * off, behind = centre + Vector3.forward * off;
+            Vector3 step = map.WalkStep(beside - Vector3.forward * .5f, Vector3.forward * 3f, .1f, radius, false);
+            float dash = Query.Flat(VoidDash.Reach(map, beside, Vector3.back, 3f, radius) - beside).magnitude;
+
+            Assert.That(wrong, Is.Empty);
+            Assert.That(map.IsWall(beside), Is.False, "the ground beside the wall is open");
+            Assert.That(step.z, Is.EqualTo(3f).Within(.01f), "a monster walks right up to the wall's face");
+            Assert.That(dash, Is.EqualTo(3f).Within(.05f), "a dash away from the wall goes its whole way");
+            Assert.That(map.Grid.HasClearPath(beside, behind, false), Is.False, "no way leads through the wall");
+        }
+
         [Test, LoadScene(Scene), Category("Integration"), Timeout(60000)]
         public async Task MirrorImageEcho_TheOtherSkillStillLasting_SkipsIt_OnceItHasEndedCastsIt()
         {

@@ -103,11 +103,11 @@ public static class V2CampaignCheck
     // The day a black hole was not met although the check stood where it shows (noted once that day, with what the cutscene asks).
     static int holeMissDay = -1;
 
-    /// <summary>The base tour's four steps, each shot once its box has been up a while, then done as a player would through the page's
-    /// own buttons: a skill learned from the first skill card the stock pays for, the weapon Mk raised, the rocket page opened from its
-    /// button; the last step (the way out) is shot and left to the check's own way out. The capture is written at the end of the frame,
-    /// so each step's action waits for the next frame after its shot. True once done, or when a step does not come in time (noted). The
-    /// times count from the start of the arrival story, whose voiced lines run about 17 s before the base opens.</summary>
+    /// <summary>The base tour's two steps, each shot once its box has been up a while: a skill learned from the first skill card the stock
+    /// pays for, through the page's own button; then the way out, which is shot (the weapon Mk raised meanwhile, since that step leaves
+    /// the page free) and left to the check's own way out. The capture is written at the end of the frame, so each step's action waits
+    /// for the next frame after its shot. True once done, or when a step does not come in time (noted). The times count from the start
+    /// of the arrival.</summary>
     static bool TourShots()
     {
         var ui = campaign.Ui;
@@ -116,7 +116,7 @@ public static class V2CampaignCheck
         {
             case 0:
                 if (now == BaseTourStep.Skill && Held("tour-skill", 2f)) { Shot("06t1-tour-skill"); tourShot = 1; }
-                else if (InStep > 50f) { Note($"PROBLEM: the base tour's first step never showed (step {now})"); tourShot = 9; }
+                else if (InStep > 30f) { Note($"PROBLEM: the base tour's first step never showed (step {now})"); tourShot = 9; }
                 return false;
             case 1:
                 string skill = ui.DebugBaseParts().Find(id => id.StartsWith("c.card.skill.", StringComparison.Ordinal));
@@ -125,25 +125,13 @@ public static class V2CampaignCheck
                 tourShot = 2;
                 return false;
             case 2:
-                if (now == BaseTourStep.WeaponMk && Held("tour-mk", 2f)) { Shot("06t2-tour-mk"); tourShot = 3; }
-                else if (InStep > 65f) { Note($"PROBLEM: the tour's weapon Mk step never showed (step {now})"); tourShot = 9; }
+                if (now == BaseTourStep.Leave && Held("tour-leave", 2f)) { Shot("06t2-tour-leave"); tourShot = 3; }
+                else if (InStep > 45f) { Note($"PROBLEM: the tour's last step never showed (step {now})"); tourShot = 9; }
                 return false;
             case 3:
-                if (ui.DebugPressBase("c.mk")) Note($"base tour: weapon Mk {campaign.TeamMk} -> wallet {Wallet}");
-                else Note("PROBLEM: the weapon Mk's button did not press for the tour's second step");
-                tourShot = 4;
-                return false;
-            case 4:
-                if (now == BaseTourStep.Rocket && Held("tour-rocket", 2f)) { Shot("06t3-tour-rocket"); tourShot = 5; }
-                else if (InStep > 80f) { Note($"PROBLEM: the tour's rocket step never showed (step {now})"); tourShot = 9; }
-                return false;
-            case 5:
-                if (!ui.DebugPressBase("h.switch")) Note("PROBLEM: the button to the rocket page did not press for the tour's third step");
-                tourShot = 6;
-                return false;
-            case 6:
-                if (now == BaseTourStep.Leave && Held("tour-leave", 2f)) { Shot("06t4-tour-leave"); Note($"base tour: four steps shot, page {ui.BaseScreenShown}"); tourShot = 9; }
-                else if (InStep > 95f) { Note($"PROBLEM: the tour's last step never showed (step {now})"); tourShot = 9; }
+                if (ui.DebugPressBase("c.mk")) Note($"base tour: weapon Mk {campaign.TeamMk} -> wallet {Wallet}, page {ui.BaseScreenShown}");
+                else Note("PROBLEM: the weapon Mk's button did not press while the tour points at the way out");
+                tourShot = 9;
                 return false;
             default:
                 return true;
@@ -380,8 +368,8 @@ public static class V2CampaignCheck
                 if (campaign.Stage == CampaignStage.Story) { if (InStep > 2f) Shot("05-arrival"); return; }
                 if (campaign.Stage != CampaignStage.Base) { if (InStep > 25f) End("no base visit after the tutorial"); return; }
                 Shot("06-base-first");
-                // The base tour of Day 0's arrival: its four steps are shot and done through the page's buttons (a skill, the weapon Mk,
-                // the rocket page); the check then leaves as the last step asks.
+                // The base tour of Day 0's arrival: its two steps are shot and the page's buttons pressed (a skill, the weapon Mk); the
+                // check then leaves as the last step asks.
                 if (!TourShots()) return;
                 if (InStep < 3f) return;
                 Note($"first visit after the tour: wallet {Wallet}, team Mk {campaign.TeamMk}, skills {gm.skills.OwnedCount}, page {campaign.Ui.BaseScreenShown}; level {gm.progression.Level}, xp {gm.progression.Xp:0.0}/{gm.progression.XpRequired}");

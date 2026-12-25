@@ -122,8 +122,8 @@ namespace AnomalyArena
         }
 
         /// <summary>Rebuild's stamping: the same blocked and gravity cells as a per-cell test (WorldMap.Contains and IsWall with
-        /// the layer's reach, whose rect test includes the edges and whose temporary walls test their collider's bounds at the wall's
-        /// height, IsHole and GetPull), with each wall visiting only the cells round it.</summary>
+        /// the layer's reach, whose rect test includes the edges and whose temporary walls test their own ground
+        /// (TemporaryWall.Covers), IsHole and GetPull), with each wall visiting only the cells round it.</summary>
         void StampBlocked(WorldMap map)
         {
             for (int i = 0; i < gravity.Length; i++)
@@ -140,16 +140,15 @@ namespace AnomalyArena
             foreach (var wall in map.temporaryWalls)
             {
                 if (!wall || !wall.gameObject.activeInHierarchy || !wall.TryGetComponent(out Collider body)) continue;
+                // The upright box round the wall says which cells may lie in it; the wall itself says which do.
                 Bounds bounds = body.bounds;
-                float y = wall.transform.position.y;
                 Range(bounds.min.x, bounds.max.x, width, origin.x, out int x0, out int x1);
                 Range(bounds.min.z, bounds.max.z, height, origin.y, out int z0, out int z1);
                 for (int z = z0; z <= z1; z++)
                 for (int x = x0; x <= x1; x++)
                 {
                     int i = z * width + x;
-                    Vector3 point = Centre(i);
-                    if (bounds.Contains(new Vector3(point.x, y, point.z))) slim.blocked[i] = wide.blocked[i] = true;
+                    if (wall.Covers(Centre(i))) slim.blocked[i] = wide.blocked[i] = true;
                 }
             }
         }

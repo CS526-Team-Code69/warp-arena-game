@@ -82,7 +82,8 @@ namespace AnomalyArena
     }
 
     /// <summary>Where a weapon taken from a weapon crate goes (the base's research rules, V2Campaign.Base.cs): a hand weapon into a free
-    /// hand, else in place of the starting pistol, else in place of the hand not in use; an auto weapon only into a free auto slot.</summary>
+    /// hand, else in place of the starting pistol, else in place of the hand not in use; an auto weapon into a free auto slot, else in place
+    /// of the auto weapon the player picks.</summary>
     public static class CrateSlots
     {
         /// <summary>The hand a new hand weapon goes into.</summary>
@@ -96,11 +97,21 @@ namespace AnomalyArena
             return hand.Length > 1 ? 1 - Mathf.Clamp(activeIndex, 0, 1) : 0;
         }
 
-        /// <summary>The auto slot a new auto weapon goes into, or -1 when every one is taken.</summary>
-        public static int AutoFor(RunWeapon[] auto) => auto == null ? -1 : Array.FindIndex(auto, w => w == null);
+        /// <summary>The auto slot a new auto weapon goes into: a free one, else the one picked.</summary>
+        public static int AutoFor(RunWeapon[] auto, int picked = 0)
+        {
+            if (auto == null || auto.Length == 0) return -1;
+            int free = Array.FindIndex(auto, w => w == null);
+            return free >= 0 ? free : Mathf.Clamp(picked, 0, auto.Length - 1);
+        }
 
-        /// <summary>The slot a crate weapon goes into, or -1 when it has nowhere to go.</summary>
-        public static int SlotFor(RunWeapon weapon, RunWeapon[] hand, RunWeapon[] auto, int activeIndex) =>
-            weapon == null ? -1 : weapon.IsAuto ? AutoFor(auto) : HandFor(hand, activeIndex);
+        /// <summary>Taking the weapon pushes out one of several auto weapons, so the player picks which.</summary>
+        public static bool PicksAuto(RunWeapon weapon, RunWeapon[] auto) =>
+            weapon != null && weapon.IsAuto && auto != null && auto.Length > 1 && Array.TrueForAll(auto, w => w != null);
+
+        /// <summary>The slot a crate weapon goes into (autoPick: the auto slot picked, for an auto weapon with none free), or -1 when it has
+        /// nowhere to go.</summary>
+        public static int SlotFor(RunWeapon weapon, RunWeapon[] hand, RunWeapon[] auto, int activeIndex, int autoPick = 0) =>
+            weapon == null ? -1 : weapon.IsAuto ? AutoFor(auto, autoPick) : HandFor(hand, activeIndex);
     }
 }

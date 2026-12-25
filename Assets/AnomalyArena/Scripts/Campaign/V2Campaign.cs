@@ -464,8 +464,10 @@ namespace AnomalyArena
         // While a yes / no question is open no key reaches the campaign (its answer is Enter, Esc or a click).
         bool QuestionOpen => ui && ui.ConfirmOpen;
         bool EHeld => !QuestionOpen && (debugHoldE || ArenaKeys.Held(GameAction.Interact));
-        bool EPressed => !QuestionOpen && (Take(ref debugPressE) || ArenaKeys.Pressed(GameAction.Interact));
-        bool FPressed => !QuestionOpen && (Take(ref debugPressF) || ArenaKeys.Pressed(GameAction.Lamp));
+        // A press counts only while the player can walk: under the pause and its pages, a crate's pick or a weapon card, E would open the
+        // base and F would spend a lamp behind the screen. Holding E needs no such rule: what it does takes time, and time stands still there.
+        bool EPressed => !QuestionOpen && (Take(ref debugPressE) || ArenaKeys.Pressed(GameAction.Interact)) && gm.CanPlayerMove;
+        bool FPressed => !QuestionOpen && (Take(ref debugPressF) || ArenaKeys.Pressed(GameAction.Lamp)) && gm.CanPlayerMove;
         static bool Take(ref bool flag) { bool was = flag; flag = false; return was; }
         public V2CampaignUi Ui => ui;
         /// <summary>For automated checks: currency as if mined or dropped.</summary>

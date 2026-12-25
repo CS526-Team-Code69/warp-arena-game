@@ -115,12 +115,18 @@ namespace AnomalyArena
         }
 
         [Test]
-        public void SlotFor_PutsAnAutoWeaponOnlyIntoAFreeAutoSlot()
+        public void SlotFor_PutsAnAutoWeaponIntoAFreeAutoSlot_ElseInPlaceOfTheOnePicked()
         {
             var hand = new[] { Weapon(WeaponForm.Rifle), Weapon(WeaponForm.Knife) };
             var drone = Weapon(WeaponForm.SentryDrone);
             Assert.That(CrateSlots.SlotFor(drone, hand, new[] { Weapon(WeaponForm.OrbitBlades), null }, 0), Is.EqualTo(1));
-            Assert.That(CrateSlots.SlotFor(drone, hand, new[] { Weapon(WeaponForm.OrbitBlades), Weapon(WeaponForm.ShieldRing) }, 0), Is.EqualTo(-1));
+            Assert.That(CrateSlots.SlotFor(drone, hand, new[] { Weapon(WeaponForm.OrbitBlades), null }, 0, 0), Is.EqualTo(1), "a free slot before the one picked");
+            var full = new[] { Weapon(WeaponForm.OrbitBlades), Weapon(WeaponForm.ShieldRing) };
+            Assert.That(CrateSlots.SlotFor(drone, hand, full, 0, 0), Is.EqualTo(0));
+            Assert.That(CrateSlots.SlotFor(drone, hand, full, 0, 1), Is.EqualTo(1));
+            Assert.That(CrateSlots.PicksAuto(drone, full), Is.True, "with both slots taken the player picks");
+            Assert.That(CrateSlots.PicksAuto(drone, new[] { Weapon(WeaponForm.OrbitBlades), null }), Is.False, "not while one is free");
+            Assert.That(CrateSlots.PicksAuto(Weapon(WeaponForm.Knife), full), Is.False, "nor for a hand weapon");
             Assert.That(CrateSlots.SlotFor(null, hand, new RunWeapon[2], 0), Is.EqualTo(-1));
         }
 

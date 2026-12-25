@@ -2,9 +2,9 @@ using UnityEngine;
 
 namespace AnomalyArena
 {
-    /// <summary>The guided base tour's steps in their order (V2CampaignUi.BaseTour.cs): learn a skill, raise the weapon Mk, open the rocket
-    /// page, head out. None: the tour has not begun; Done: it is over.</summary>
-    public enum BaseTourStep { None, Skill, WeaponMk, Rocket, Leave, Done }
+    /// <summary>The guided base tour's steps in their order (V2CampaignUi.BaseTour.cs): learn a skill, head out. None: the tour has not
+    /// begun; Done: it is over.</summary>
+    public enum BaseTourStep { None, Skill, Leave, Done }
 
     /// <summary>The side of the highlighted part that the base tour's text plate stands on.</summary>
     public enum TourPlateSide { Right, Left, Above, Below }
@@ -24,19 +24,19 @@ namespace AnomalyArena
     }
 
     /// <summary>What the base tour reads to tell whether a step is left out or done: whether a skill can be learned now and one was learned
-    /// since the tour began, whether the weapon Mk can be raised now and was raised since, whether the rocket page shows, and whether the
-    /// base page is open.</summary>
+    /// since the tour began, and whether the base page is open.</summary>
     public struct BaseTourState
     {
-        public bool skillBuyable, skillLearned, mkBuyable, mkRaised, rocketShown, baseOpen;
+        public bool skillBuyable, skillLearned, baseOpen;
     }
 
     /// <summary>
     /// The rules of the guided base tour on the arrival at the end of Day 0, apart from the scene so they can be tested: the steps in their
     /// order, what each says, when each is done, which are left out, and where the text plate stands beside the highlighted part. On the
-    /// workshop the tour has a skill learned (any of the four first skills, 5 alien energy) and the weapon Mk raised (5 alloy), both paid by
-    /// what Day 0 gives; then the rocket page is opened from its button, and the tour ends at the way out. A step the stock cannot pay for
-    /// now is left out, and so is a step done already when it would begin.
+    /// workshop the tour has a skill learned (any of the four first skills, 5 alien energy, which Day 0 gives); then it points at the way
+    /// out and says what the alloy is for, with the whole page free to use. The weapon Mk and the rocket page are pointed out on Day 1
+    /// (V2Campaign.AnnounceWorkshopUnlocks, BuyGuide). A step the stock cannot pay for now is left out, and so is a step done already
+    /// when it would begin.
     /// </summary>
     public static class BaseTour
     {
@@ -47,9 +47,7 @@ namespace AnomalyArena
         public static (string chinese, string english) Words(BaseTourStep step) => step switch
         {
             BaseTourStep.Skill => ("先学一个技能。明天上午的第一仗就能用上。", "Learn a skill first. You can use it in tomorrow morning's first fight."),
-            BaseTourStep.WeaponMk => ("合金用来升级武器型号，所有异常武器一起变强。", "Alloy upgrades the weapon Mk, and all your anomaly weapons grow stronger together."),
-            BaseTourStep.Rocket => ("修好三个部件并加满燃料后才能点火。点火会引来最终决战，先做好准备。", "Repair all three parts and fill the tank. Ignition starts the final battle, so finish your preparations first."),
-            BaseTourStep.Leave => ("准备好了就出发。夜里记得放矿灯。", "Head out when you're ready. Remember to set down your mining lamps at night."),
+            BaseTourStep.Leave => ("合金可以给武器升级。准备好了就出发，夜里记得放矿灯。", "Alloy upgrades your weapons. Head out when you're ready, and set down your lamps at night."),
             _ => ("", "")
         };
 
@@ -60,21 +58,13 @@ namespace AnomalyArena
             return ArenaText.Pair(chinese, english);
         }
 
-        /// <summary>A step left out: a skill that cannot be learned now, the weapon Mk that cannot be raised now (the stock does not pay
-        /// for it).</summary>
-        public static bool Skipped(BaseTourStep step, in BaseTourState s) => step switch
-        {
-            BaseTourStep.Skill => !s.skillBuyable,
-            BaseTourStep.WeaponMk => !s.mkBuyable,
-            _ => false
-        };
+        /// <summary>A step left out: a skill that cannot be learned now (the stock does not pay for one).</summary>
+        public static bool Skipped(BaseTourStep step, in BaseTourState s) => step == BaseTourStep.Skill && !s.skillBuyable;
 
-        /// <summary>A step is done: a skill learned, the weapon Mk raised, the rocket page shown, the base page left.</summary>
+        /// <summary>A step is done: a skill learned, the base page left.</summary>
         public static bool Passed(BaseTourStep step, in BaseTourState s) => step switch
         {
             BaseTourStep.Skill => s.skillLearned,
-            BaseTourStep.WeaponMk => s.mkRaised,
-            BaseTourStep.Rocket => s.rocketShown,
             BaseTourStep.Leave => !s.baseOpen,
             _ => true
         };

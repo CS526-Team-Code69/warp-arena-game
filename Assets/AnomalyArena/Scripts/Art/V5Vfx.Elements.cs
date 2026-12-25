@@ -366,7 +366,7 @@ namespace AnomalyArena
             if (Query.WallBetween(from, from + dir * reach, out var wall)) best = Mathf.Min(best, wall.distance);
             foreach (var target in Combatant.All)
             {
-                if (!target || !target.IsAlive || target is PlayerController) continue;
+                if (!target || !target.IsAlive || target.Team == Team.Player) continue;
                 Vector3 to = target.Position - from;
                 to.y = 0f;
                 float along = Vector3.Dot(to, dir);

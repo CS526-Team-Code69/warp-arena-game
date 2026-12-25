@@ -381,7 +381,7 @@ namespace AnomalyArena
                         else
                         {
                             bool owned = own == element;
-                            string rule = ElementInShort(element);
+                            string rule = ElementInShort(element) + ArenaTerms.BossImmuneNote(element);
                             string detail = (string.IsNullOrEmpty(rule) ? "" : rule + "\n")
                                 + (own != ElementKind.None && !owned ? ArenaText.Pair($"会替换这把武器现有的{ArenaTerms.Element(own)}属性。", $"This replaces the weapon's current {ArenaTerms.Element(own)}.") + "\n" : "") + floorNote;
                             entry = StudyItem(id, StudyRoom.Energy, tab.name, choice.rarity, StudyElementIcon(element),

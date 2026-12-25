@@ -71,8 +71,8 @@ namespace AnomalyArena
         static (string how, string backfire) Entry(WeaponForm form, int variant) =>
             Table().TryGetValue((form, variant == 0 ? 0 : 1), out var entry) ? entry : ("", "");
 
-        /// <summary>How this anomaly fires, in one or two sentences.</summary>
-        public static string How(WeaponForm form, int variant) => Entry(form, variant).how;
+        /// <summary>How this anomaly fires, in one or two sentences; a weapon born with an element the bosses are immune to says so.</summary>
+        public static string How(WeaponForm form, int variant) => Entry(form, variant).how + ArenaTerms.BossImmuneNote(RunWeapons.BuiltInElement(form));
 
         /// <summary>What its backfire (the card's trait) does to the player.</summary>
         public static string Backfire(WeaponForm form, int variant) => Entry(form, variant).backfire + Stowed(form, variant);

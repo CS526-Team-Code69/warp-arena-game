@@ -19,7 +19,8 @@ namespace AnomalyArena
         const float SmallPicture = 90f * 90f;
 
         /// <summary>The parts of the open base page the tour's plate keeps off (V2RectSpotlight.Show): its words, its small pictures, the
-        /// purchase flash and the base system's subtitle while they show in busy, its buttons in buttons. Each is cut to the scrolling list it stands in; what a list hides
+        /// purchase flash (but in the tour's last step, whose plate waits for it) and the base system's subtitle while they show in busy, its
+        /// buttons in buttons. Each is cut to the scrolling list it stands in; what a list hides
         /// or a faded group does not show is left out. Canvas units from the screen's bottom-left corner, as the tour draws.</summary>
         void TourParts(List<Rect> busy, List<Rect> buttons)
         {
@@ -37,7 +38,7 @@ namespace AnomalyArena
             foreach (var button in partButtons)
                 if (button.isActiveAndEnabled && Shown(button) && PartBox((RectTransform)button.transform) is Rect box)
                     buttons.Add(box);
-            if (flashBack && flashBack.gameObject.activeInHierarchy && TourRect(flashBack.rectTransform) is Rect flash) busy.Add(flash);
+            if (flashBack && flashBack.gameObject.activeInHierarchy && tourStep != BaseTourStep.Leave && TourRect(flashBack.rectTransform) is Rect flash) busy.Add(flash);
             // A line the base system is saying, over the page's foot.
             if (subtitleRoot && subtitleRoot.gameObject.activeInHierarchy)
                 foreach (var line in new[] { subtitleSpeaker, subtitleLine })

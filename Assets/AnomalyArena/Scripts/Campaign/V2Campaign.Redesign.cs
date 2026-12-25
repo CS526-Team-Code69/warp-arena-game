@@ -94,7 +94,7 @@ namespace AnomalyArena
 
         // ───── What opens on which day ─────
 
-        /// <summary>The workshop's features that open on a day of their own. The weapon Mk is available during the Day 0 tour.</summary>
+        /// <summary>The workshop's features that open on a day of their own. The weapon Mk can be raised from Day 0 on.</summary>
         public enum StudyFeature { Body, Skills, Tame, Infuse, Twist }
 
         /// <summary>The day a feature opens (CampaignRules: skillsOpenDay 0, tameOpenDay 1, infuseOpenDay 2, twistOpenDay 4; the body Day 1).</summary>
@@ -160,6 +160,7 @@ namespace AnomalyArena
             if (Stage != CampaignStage.Base || Day != visitDay) yield break;
             foreach (var (key, chinese, english) in new[]
             {
+                ("mk", "武器型号——花合金升级，所有异常武器一起变强", "Weapon Mk — spend alloy to make all your anomaly weapons stronger"),
                 ("eng.body", "体质——研究角色属性", "Body — improve your character's stats"),
                 ("armor", "护甲——提升生命和充能上限", "Armor — raise your maximum health and charge"),
                 ("fortify", "基地加固——提升基地生命上限", "Fortify — increase the base's maximum health"),
@@ -171,9 +172,11 @@ namespace AnomalyArena
             })
             {
                 if (!Running || Day != visitDay || Stage != CampaignStage.Base) yield break;
-                if (!WorkshopNewToday(key)) continue;
+                // The weapon Mk was open on Day 0: it is pointed out on Day 1 to a player who has not raised it, and not as new.
+                bool mk = key == "mk";
+                if (mk ? Day != 1 || TeamMk > 1 : !WorkshopNewToday(key)) continue;
                 string badge = "<color=#FFD166><b>" + ArenaText.Pair("新开放", "NEW") + "</b></color>";
-                string words = badge + ArenaText.Pair("：" + chinese, ": " + english);
+                string words = mk ? ArenaText.Pair(chinese, english) : badge + ArenaText.Pair("：" + chinese, ": " + english);
                 if (!ui.FocusWorkshopUnlock(key, words)) continue;
                 while (!ui.WorkshopConfirmed && Running && Stage == CampaignStage.Base) yield return null;
                 ui.EndWorkshopFocus();

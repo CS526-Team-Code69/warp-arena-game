@@ -329,8 +329,7 @@ namespace AnomalyArena
 
         // ───── Where the base tour points ─────
 
-        /// <summary>The button at the top right that opens the rocket page, while the workshop shows it (the base tour's third step and
-        /// Day 1's guide).</summary>
+        /// <summary>The button at the top right that opens the rocket page, while the workshop shows it (Day 1's guide).</summary>
         RectTransform B5RocketButton => BaseScreenShown == V2Campaign.BaseScreen.Workshop && b5Switch && b5Switch.gameObject.activeInHierarchy ? b5Switch.Rect : null;
 
         /// <summary>The main way out along the foot (on Day 0's arrival the only one: out into the night), on either page.</summary>

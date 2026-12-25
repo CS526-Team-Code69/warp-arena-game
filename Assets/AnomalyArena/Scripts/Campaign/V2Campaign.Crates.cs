@@ -13,7 +13,7 @@ namespace AnomalyArena
     /// E at a crate opens it at once (no lock, spec A): one of three new anomaly weapons the player does not own,
     /// rolled the way the open mode's armory rolls them (RunWeapons.RollArmory, new weapons only), on the crate's own panel
     /// (V2CratePanel; on every page but the English Alpha's the fifth pass's window, V5PickCrate, over it) while the run holds still. The weapon goes where the base's research puts one (CrateSlots: a free hand, else the
-    /// pistol's hand, else the hand not in use; an auto weapon only into a free auto slot), and its weapon card shows as after a purchase
+    /// pistol's hand, else the hand not in use; a free auto slot, else the auto weapon the player picks), and its weapon card shows as after a purchase
     /// (GameManager.CampaignShowWeaponCard). A crate left gives nothing instead and is gone. A hand weapon taken from an afternoon crate
     /// is then tried out with a hint (QueueTryWeapon, V2Campaign.Tutorial.cs).
     /// </summary>
@@ -169,7 +169,7 @@ namespace AnomalyArena
             // Since 2026-11-10 the panel says nothing about what the weapons are (no word of anomalies, attacks or traits) and carries
             // no line under its heading: a name and a Mk each, the rest unknown until one is taken.
             string sub = "";
-            ui.ShowCrate(heading, sub, options, crate.kind != CrateKind.TutorialFirst, TakeFromCrate, LeaveCrate);
+            ui.ShowCrate(heading, sub, options, crate.kind != CrateKind.TutorialFirst, index => TakeFromCrate(index), LeaveCrate);
             // On every page but the English Alpha's the fifth pass draws the crate's window over the panel just opened (V5PickCrate): the
             // panel stays open behind it, so everything that stands aside for a crate window still does.
             if (V5HudKit.On) ShowCrateWindow(heading, crate.kind != CrateKind.TutorialFirst);
@@ -244,11 +244,11 @@ namespace AnomalyArena
             // rows follow (each card names the weapon's attack).
             string line = ArenaText.Pair("拿到以后，才会知道它的特性", "You learn its trait once you take it");
             V5PickCrate.Over(panel, heading, line, weapons, canLeave,
-                index =>
+                (index, autoSlot) =>
                 {
                     if (crateOpen == null) return;
                     ui.CloseCrate();
-                    TakeFromCrate(index);
+                    TakeFromCrate(index, autoSlot);
                 },
                 () =>
                 {
@@ -259,20 +259,22 @@ namespace AnomalyArena
         }
 
         /// <summary>A weapon as the fifth pass's crate window shows it: its name and tier, and the weapon taking it would push out (and
-        /// whether that one has upgrades).</summary>
+        /// whether that one has upgrades), or the two auto weapons the player picks from.</summary>
         V5PickCrate.Offer DescribeForWindow(RunWeapon weapon)
         {
             var weapons = gm.runWeapons;
             int slot = CrateSlots.SlotFor(weapon, weapons.Hand, weapons.Auto, weapons.ActiveIndex);
             var slots = weapon.IsAuto ? weapons.Auto : weapons.Hand;
             var there = slot >= 0 && slot < slots.Length ? slots[slot] : null;
+            bool picks = CrateSlots.PicksAuto(weapon, weapons.Auto);
             return new V5PickCrate.Offer
             {
                 name = weapon.FormName,
                 mk = Mathf.Max(1, weapon.mk),
                 formIndex = (int)weapon.form,
                 style = WeaponGuide.Style(weapon.form, weapon.variant),
-                replaces = there == null ? "" : there.form == WeaponForm.Pistol ? ArenaText.Pair("小手枪", "pistol") : there.FormName,
+                replaces = there == null || picks ? "" : there.form == WeaponForm.Pistol ? ArenaText.Pair("小手枪", "pistol") : there.FormName,
+                swaps = picks ? System.Array.ConvertAll(weapons.Auto, held => held.FormName) : null,
                 replacedUpgrades = there != null && HasUpgrades(there),
             };
         }
@@ -288,7 +290,8 @@ namespace AnomalyArena
             return false;
         }
 
-        void TakeFromCrate(int index)
+        /// <summary>Takes weapon index of the open crate; autoSlot is the auto weapon that goes for it when every auto slot is taken.</summary>
+        void TakeFromCrate(int index, int autoSlot = 0)
         {
             var crate = crateOpen;
             var done = crateDone;
@@ -297,7 +300,7 @@ namespace AnomalyArena
             if (crate == null || index < 0 || index >= crateOffers.Count) { crateOffers.Clear(); gm.CampaignSetPhase(crateReturnPhase); done?.Invoke(false); return; }
             var weapon = crateOffers[index];
             crateOffers.Clear();
-            int slot = CrateSlots.SlotFor(weapon, weapons.Hand, weapons.Auto, weapons.ActiveIndex);
+            int slot = CrateSlots.SlotFor(weapon, weapons.Hand, weapons.Auto, weapons.ActiveIndex, autoSlot);
             var slots = weapon.IsAuto ? weapons.Auto : weapons.Hand;
             var replaced = slot >= 0 && slot < slots.Length ? slots[slot] : null;
             // TakeOffer puts an offer where the armory would: into a free slot, else in place of the slot given.

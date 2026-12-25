@@ -274,6 +274,14 @@ namespace AnomalyArena
             BeginTrial(player, hole.Centre, false);
         }
 
+        /// <summary>V2 day campaign: the trial CompleteTrial has just ended was not won after all (the player fell with the Nash Prophet), so
+        /// the hidden gate stays open for another try.</summary>
+        internal void ForgetTrialWin()
+        {
+            TrialWon = false;
+            HoleChanged();
+        }
+
         /// <summary>
         /// V2 day campaign: the player fell in the void trial at a time the campaign catches deaths (the afternoon), so the run goes on and
         /// the trial ends without a win: the Nash Prophet, its summons and their warnings go, the battlefield comes back as it was and the

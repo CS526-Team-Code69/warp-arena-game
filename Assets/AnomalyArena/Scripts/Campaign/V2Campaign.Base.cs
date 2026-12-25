@@ -215,8 +215,8 @@ namespace AnomalyArena
                 Solid(door, baseRects);
                 baseRenderers = new[] { coreBox };
             }
-            // One coloured marker per side shows that side's room and whether it is broken: a panel on the whitebox, a light strip on
-            // the ground along the model.
+            // Whitebox: one coloured marker per side (BuildSideMarks). With the art on, a strip on the ground along each side of the model,
+            // out of sight until that side is struck (LightStruckSide).
             bool onModel = baseRenderers != null && baseRenderers.Length > 0 && baseRenderers[0] && baseRenderers[0].name != "Core";
             if (baseWhitebox) BuildSideMarks();
             else for (int side = 0; side < 4; side++)
@@ -225,8 +225,9 @@ namespace AnomalyArena
                 Vector3 size = onModel ? side % 2 == 0 ? new Vector3(7f, .08f, .3f) : new Vector3(.3f, .08f, 7f)
                     : side % 2 == 0 ? new Vector3(6f, .5f, .35f) : new Vector3(.35f, .5f, 6f);
                 Vector3 at = onModel ? n * (BaseHalf + .45f) + Vector3.up * .05f : n * (BaseHalf + .05f) + Vector3.up * 3.4f;
-                sidePanels[side] = Box(baseRoot, "Side " + SideRoom[side], at, size, RoomColour(SideRoom[side]));
+                sidePanels[side] = Box(baseRoot, "Side " + SideRoom[side], at, size, StruckSide);
                 sidePanels[side].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                sidePanels[side].enabled = false;
             }
             var lightGo = new GameObject("BaseLight");
             lightGo.transform.SetParent(baseRoot, false);
@@ -743,14 +744,31 @@ namespace AnomalyArena
             {
                 sideFlash[side] = Mathf.Max(0f, sideFlash[side] - dt * 3f);
                 var room = rooms[(int)SideRoom[side]];
-                Color baseColour = room.damaged ? new Color(1f, .2f, .15f) : room.level <= 0 ? new Color(.25f, .25f, .27f) : RoomColour(SideRoom[side]);
-                if (sidePanels[side]) Art.Tint(sidePanels[side], Color.Lerp(baseColour, Color.white, sideFlash[side]));
+                if (sidePanels[side]) LightStruckSide(side);
                 else if (baseWhitebox) PaintSideMark(side, room);
                 // A broken side smokes.
                 if (room.damaged && Random.value < dt * 3f)
                     Fx.Pop(BaseCentre + SideNormal[side] * (BaseHalf + .3f) + Vector3.up * Random.Range(1f, 3.5f) + Tangent(side) * Random.Range(-3f, 3f), new Color(.25f, .25f, .25f), Random.Range(.8f, 1.4f));
             }
             RefreshSideDamage();
+        }
+
+        // The strip's colour, the one the hits on the base pop in, and its width at the moment of a hit.
+        static readonly Color StruckSide = new(1f, .5f, .2f);
+        const float SideStripWidth = .3f;
+
+        /// <summary>The strip along one side of the base: lit as a raider strikes that side, then narrowing away with the flash, so a glance
+        /// shows which side is under attack; nothing is drawn on a side nobody strikes.</summary>
+        void LightStruckSide(int side)
+        {
+            var strip = sidePanels[side];
+            float lit = sideFlash[side];
+            if (strip.enabled != lit > 0f) strip.enabled = lit > 0f;
+            if (lit <= 0f) return;
+            Vector3 size = strip.transform.localScale;
+            if (side % 2 == 0) size.z = SideStripWidth * lit; else size.x = SideStripWidth * lit;
+            strip.transform.localScale = size;
+            Art.Tint(strip, Color.Lerp(StruckSide, Color.white, lit * .5f));
         }
 
         static Vector3 Tangent(int side) => side % 2 == 0 ? Vector3.right : Vector3.forward;

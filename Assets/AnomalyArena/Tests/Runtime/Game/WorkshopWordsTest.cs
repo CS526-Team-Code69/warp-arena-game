@@ -12,7 +12,8 @@ namespace AnomalyArena
     /// <summary>The workshop's words are brief (V2Campaign.Study.cs, V2Campaign.StudyWords.cs, ArenaTerms.BriefUpgradeDescription): every
     /// tile of every tab, the void room's among them, says what it does in at most three short lines with every number filled in, and
     /// every hand weapon's Twist and Tame has short words of its own. A late afternoon is opened by the campaign's own call for checks,
-    /// with two anomaly weapons in hand, their anomalies known, and the Prophet beaten; in Chinese and in English.</summary>
+    /// with two anomaly weapons in hand, their anomalies known, and the Prophet beaten; in Chinese and in English. Frost and Lightning,
+    /// which the bosses are immune to, say so on their infusions and on the weapons born with them.</summary>
     [TestFixture]
     public class WorkshopWordsTest
     {
@@ -59,6 +60,8 @@ namespace AnomalyArena
             game.runWeapons.GiveToHand(1, WeaponForm.RocketLauncher);
             foreach (var weapon in game.runWeapons.Hand) if (weapon != null) weapon.revealed = true;
             campaign.DebugBeatProphet();
+            campaign.DebugGrant(0, 500, 0);
+            Assume.That(campaign.TryBuyResearchTier(V2Campaign.ResearchLine.Infusion), Is.True, "the infusion research that opens Frost and Lightning");
             await Awaitable.NextFrameAsync();
 
             bool chinese = ArenaText.IsChinese;
@@ -81,6 +84,28 @@ namespace AnomalyArena
                     if (words.Contains("{") || words.Contains("}")) wrong.Add($"{tab.key} / {entry.id}: a number not filled in: {words}");
                 }
             Assert.That(looked, Is.GreaterThan(20), "the tiles' words were read on every tab");
+            // An infusion or a weapon of an element the bosses are immune to says that they are.
+            string immune = chinese ? "Boss 免疫" : "Bosses take no";
+            var infusions = tabs.SelectMany(t => t.entries).Where(e => e != null && e.id.StartsWith("infuse.", StringComparison.Ordinal) && e.state != StudyState.Locked).ToArray();
+            Assert.That(infusions.Count(e => e.detail.Contains(immune)), Is.EqualTo(4), "Frost and Lightning on both weapons: " + string.Join(", ", infusions.Select(e => e.id)));
+            foreach (var entry in infusions)
+                if (entry.detail.Contains(immune) != (entry.id.EndsWith(".Frost") || entry.id.EndsWith(".Lightning"))) wrong.Add($"{entry.id}: {entry.detail}");
+            foreach (WeaponForm form in Enum.GetValues(typeof(WeaponForm)))
+                for (int variant = 0; variant < 2; variant++)
+                    if (WeaponGuide.How(form, variant).Contains(immune) != (form is WeaponForm.CryoCannon or WeaponForm.ArcCoil)) wrong.Add($"{form} {variant}: {WeaponGuide.How(form, variant)}");
+            // What comes back as a share of the damage shrinks by the day (rules.payoffScaleByDay), so these name no percentage in the story.
+            var shares = tabs.SelectMany(t => t.entries).Where(e => e != null && e.id.StartsWith("void.enchant.", StringComparison.Ordinal)).ToArray();
+            Assert.That(shares, Is.Not.Empty, "the void enchants are for sale");
+            foreach (var entry in shares)
+                if ((entry.after + entry.detail).Contains("%")) wrong.Add($"{entry.id}: names a percentage: {entry.after} / {entry.detail}");
+            // Radiance's tile stays locked until the second skill research, so its words are asked for here: the workshop's and the full ones.
+            var radiance = game.skills.Catalog.Find(SkillId.Radiance);
+            var inShort = typeof(V2Campaign).GetMethod("SkillInShort", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            Assert.That(inShort, Is.Not.Null, "V2Campaign.SkillInShort");
+            string brief1 = (string)inShort.Invoke(null, new object[] { radiance, 1 }), full = radiance.Description(1);
+            Assert.That(brief1, Does.Contain(chinese ? "回血" : "heal you"), "Radiance's short words still say that attacks heal");
+            if (brief1.Contains("%")) wrong.Add($"Radiance's short words name a percentage: {brief1}");
+            if (full.Contains(chinese ? "吸血" : "lifesteal")) wrong.Add($"Radiance's full words name a lifesteal share: {full}");
             // Every hand weapon's Twist and Tame has short words of its own, every number filled in.
             foreach (WeaponForm form in Enum.GetValues(typeof(WeaponForm)))
             {

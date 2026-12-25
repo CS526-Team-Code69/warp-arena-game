@@ -202,7 +202,7 @@ namespace AnomalyArena
             string N(float value) => value.ToString("0.##");
             string stacks = N(r.stacksPerHit), window = N(r.elementWindow), immunity = N(r.controlImmunity);
             bool everySecond = UnityEngine.Mathf.Approximately(r.twitchInterval, 1f);
-            return element switch
+            string rule = element switch
             {
                 ElementKind.Fire => ArenaText.Pair($"命中会点燃敌人，{window} 秒内每秒受到这把武器秒伤 {P(r.fireBurnShare)}% 的燃烧伤害（喷火器自带的火焰另有倍率）；再次命中会重新计时。",
                     $"Hits ignite the enemy: it burns {P(r.fireBurnShare)}% of the weapon's DPS per second for {window} s (the Flamethrower's built-in Fire has its own factor); each hit renews it."),
@@ -218,7 +218,15 @@ namespace AnomalyArena
                 ElementKind.Void => ArenaText.Pair($"命中时按伤害的 {P(r.voidShare)}% 给你回充能。", $"Hits restore Charge equal to {P(r.voidShare)}% of their damage."),
                 _ => ""
             };
+            return rule + BossImmuneNote(element);
         }
+
+        /// <summary>For an element the bosses are immune to (ElementImmunity.Boss): that a weapon which carries it hurts them only by the
+        /// attacker's Damage Penetration. It follows the element's or the weapon's description wherever the player picks one; empty for
+        /// the other elements.</summary>
+        public static string BossImmuneNote(ElementKind element) => !ElementImmunity.BossImmuneTo(element) ? ""
+            : ArenaText.Pair($"Boss 免疫{Element(element)}，没有{Stat(StatId.ElementPenetration)}就伤不到它。",
+                $" Bosses take no {Element(element)} damage without {Stat(StatId.ElementPenetration)}.");
         public static string CardKind(DraftCardKind kind) => kind switch
         {
             DraftCardKind.Stat => ArenaText.Pair("属性", "Stat"),

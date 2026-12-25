@@ -222,7 +222,7 @@ namespace AnomalyArena
                 foreach (var rect in layout.walls)
                     if (point.x >= rect.xMin - margin && point.x <= rect.xMax + margin && point.z >= rect.yMin - margin && point.z <= rect.yMax + margin) return true;
             foreach (var wall in temporaryWalls)
-                if (wall && wall.gameObject.activeInHierarchy && wall.GetComponent<Collider>().bounds.Contains(new Vector3(point.x, wall.transform.position.y, point.z))) return true;
+                if (wall && wall.gameObject.activeInHierarchy && wall.Covers(point)) return true;
             return false;
         }
         public bool IsHole(Vector3 point)

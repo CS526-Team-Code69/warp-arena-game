@@ -72,7 +72,11 @@ namespace AnomalyArena
             if (walking && debugMoveHeld.HasValue) { moveInput = Vector2.ClampMagnitude(debugMoveHeld.Value, 1f); moveFollowsScreen = false; }
 
             TickSprint(playing && Lets(PlayerAct.Sprint), kb);
-            if (!playing || mouse == null || !GM.CanUseCombatInput) return;
+            if (!playing || mouse == null || !GM.CanUseCombatInput)
+            {
+                if (mouse != null && !mouse.leftButton.isPressed && GM.runWeapons) GM.runWeapons.DropCharge();
+                return;
+            }
             var inventory = GM.runWeapons;
             if (ActionsBlocked) { inventory.HandleInput(false, false, true); return; }
             if (mouse.rightButton.wasPressedThisFrame && Lets(PlayerAct.Switch)) inventory.Switch();

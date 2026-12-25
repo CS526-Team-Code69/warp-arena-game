@@ -131,6 +131,65 @@ namespace AnomalyArena
             Assert.That(campaign.SideQuestLine, Does.Contain(campaign.HoleFeedGoal.ToString()), "the feeding line stays");
         }
 
+        /// <summary>The player and the Nash Prophet fall in the same frame in the afternoon: it counts as the player's fall, so nothing is paid, and
+        /// as after any fall there the player wakes at the base with the portal still open for another try (2026-12-25).</summary>
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(120000)]
+        public async Task FallingWithTheProphetInTheAfternoon_PaysNothing_AndLeavesThePortalOpen()
+        {
+            await Awaitable.NextFrameAsync();
+            await Until(() => GameManager.Instance && ArenaText.Ready, 12f, "scene and localization");
+            var game = GameManager.Instance;
+            Assume.That(game.TryGetComponent(out V2Campaign campaign) && campaign.isActiveAndEnabled && campaign.rules, Is.True, "the scene has the V2 campaign");
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (!game.CampaignRunning)
+            {
+                if (Time.realtimeSinceStartup > deadline) Assert.Fail($"StartCampaign timed out in {game.RunPhase}");
+                game.ExecuteUiCommand(ArenaUiCommand.StartCampaign, -1);
+                await Awaitable.NextFrameAsync();
+            }
+            await Until(() => campaign.Stage == CampaignStage.Tutorial && game.State == GameState.Playing, 15f, "Day 0's walk begins");
+            campaign.DebugBeginAfternoon(2);
+            var map = WorldMap.Active;
+            var hole = map.CampaignHole;
+            campaign.DebugPlacePlayer(hole.Centre + new Vector3(-(hole.GravityRadius + 7f), 0f, 0f));
+            await Until(() => campaign.HoleSeen, 20f, "the black hole is met");
+            campaign.DebugFeedHole(campaign.HoleFeedGoal);
+            await Until(() => hole.Phase == HolePhase.Portal, 10f, "the hole becomes the portal");
+            await EnterTheTrial(game, campaign, map, hole);
+
+            var prophet = map.hollow;
+            prophet.Invulnerable = false;
+            game.player.ReceiveDamage(new DamageInfo { amount = 99999f, source = DamageSource.Wall });
+            prophet.Kill();
+            Assume.That((game.player.IsAlive, prophet.IsAlive), Is.EqualTo((false, false)), "both are down in the same frame");
+
+            await Until(() => game.player.IsAlive, campaign.rules.nightDeathSeconds + 4f, "the player to wake");
+            Assert.That((game.State, campaign.Stage), Is.EqualTo((GameState.Playing, CampaignStage.Dusk)), "the afternoon goes on");
+            Assert.That(campaign.ProphetBeaten, Is.False, "a fall is not paid");
+            Assert.That((map.TrialWon, hole.Phase), Is.EqualTo((false, HolePhase.Portal)), "the portal is still open");
+            await EnterTheTrial(game, campaign, map, hole);
+            Assert.That(map.TrialActive, Is.True, "and lets the player in again");
+        }
+
+        /// <summary>E on the portal and a yes to its question, as the player does it.</summary>
+        static async Task EnterTheTrial(GameManager game, V2Campaign campaign, WorldMap map, BlackHole hole)
+        {
+            game.player.ClearWaveState();
+            var body = game.player.GetComponent<Rigidbody>();
+            float deadline = Time.realtimeSinceStartup + 8f;
+            while (!map.TrialActive)
+            {
+                if (Time.realtimeSinceStartup > deadline) Assert.Fail($"The trial was never entered: {hole.Phase}, {campaign.Stage}, {game.RunPhase}.");
+                body.position = game.player.transform.position = hole.Centre;
+                Physics.SyncTransforms();
+                bool asked = campaign.Ui.ConfirmOpen;
+                if (asked) campaign.Ui.DebugAnswerConfirm(true);
+                else map.TryEnterPortal(game.player);
+                // A yes enters on a later frame, once play goes on.
+                for (int i = 0; i < (asked ? 6 : 1) && !map.TrialActive; i++) await Awaitable.NextFrameAsync();
+            }
+        }
+
         static async Task Until(Func<bool> completed, float timeout, string operation)
         {
             float deadline = Time.realtimeSinceStartup + timeout;

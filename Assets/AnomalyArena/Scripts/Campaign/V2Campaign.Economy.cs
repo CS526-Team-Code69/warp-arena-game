@@ -277,6 +277,8 @@ namespace AnomalyArena
             // What the Tyrant's red crosses still bring after its fall leaves as the rest did, and no attack lands on the player.
             if (gm.waves && gm.waves.LivingCount > 0) DismissStragglers();
             if (gm.player && gm.player.IsAlive) gm.player.ProtectFor(CoreGrace);
+            // Fell with the Tyrant, or by their own weapon or the black hole on the way: gets up again (NightDeath).
+            if (CaughtNightDeath()) { prompt = ""; return; }
             TickPickups(dt);
             var p = gm.player;
             if (core == null || !p) return;

@@ -354,7 +354,7 @@ namespace AnomalyArena
         /// or the page has only just opened (the key that opened it does not act in it).</summary>
         void TickBase5Keys()
         {
-            if (!BaseOpen || StudyOpen || ConfirmOpen || BaseTourRunning || V2Tutorial.HoldsInput || ArenaSettingsPanel.HoldsInput || ArenaCodex.HoldsInput) return;
+            if (!BaseOpen || StudyOpen || ConfirmOpen || BaseTourHolds || V2Tutorial.HoldsInput || ArenaSettingsPanel.HoldsInput || ArenaCodex.HoldsInput) return;
             if (gm && gm.RunPhase != ArenaUiState.Base) return;
             var keys = Keyboard.current;
             var pad = Gamepad.current;
@@ -1164,6 +1164,14 @@ namespace AnomalyArena
 
         /// <summary>For automated checks: the flash's line while it shows, null otherwise.</summary>
         public string DebugFlashText() => flashBack && flashBack.gameObject.activeSelf && flashText ? flashText.text : null;
+
+        /// <summary>For automated checks: the subtitle's words in screen pixels while they show, null otherwise.</summary>
+        public Rect? DebugSubtitleRect()
+        {
+            if (!subtitleRoot || !subtitleRoot.gameObject.activeInHierarchy) return null;
+            subtitleLine.rectTransform.GetWorldCorners(b5FootCorners);
+            return Rect.MinMaxRect(b5FootCorners[0].x, b5FootCorners[0].y, b5FootCorners[2].x, b5FootCorners[2].y);
+        }
 
         /// <summary>For automated checks: a part of the base's page in screen pixels (by its id, as DebugBaseParts lists them).</summary>
         public Rect? DebugBasePartRect(string id)

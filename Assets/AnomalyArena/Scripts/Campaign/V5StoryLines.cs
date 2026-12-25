@@ -19,6 +19,10 @@ namespace AnomalyArena
         // the foot), 27-pixel bold letters, padding 10 / 60; the tag 16-pixel letters with padding 6 / 12, 16 before the line; a line wider
         // than SubtitleLinePx wraps.
         const float StorySubtitleBottom = 136f, SubLinePx = 27f, SubPadXPx = 60f, SubPadYPx = 10f, TagFontPx = 16f, TagPadXPx = 12f, TagPadYPx = 6f, TagGapPx = 16f, SubtitleLinePx = 1320f;
+        // Over the base's page the line keeps to the middle of the strip between the page's columns (B5Floor) and its foot (B5FootTop):
+        // smaller letters and a longer row, so that the longest line takes two rows there and covers nothing.
+        const float SubBaseLinePx = 24f, SubBaseRowPx = 1640f;
+        bool storySubOverBase;
         // The night banner in mock-up pixels: its top 384 from the screen's top, 1000 x 185; the title 60 pixels and 16 under it the line
         // (19 pixels), both kept inside the banner's hazard-striped ends (BannerEndsPx each); a lamp 130 wide standing 16 beside each end, 4
         // lower than the banner's top. It slides 24 down over BannerIn seconds while it fades in, and fades out over BannerOut; it stays as
@@ -71,8 +75,8 @@ namespace AnomalyArena
             BuildNightBanner();
         }
 
-        /// <summary>Subtitle's fifth-pass layout (it has set the texts): the tag fits the speaker, the line fits its words (wrapping past
-        /// SubtitleLinePx), the backing spreads round both. The words said as the night falls go to the night banner instead.</summary>
+        /// <summary>Subtitle's fifth-pass look (it has set the texts), laid out for where it shows now (LayOutStorySubtitle). The words said
+        /// as the night falls go to the night banner instead.</summary>
         void StorySubtitle(string line, bool system, float seconds)
         {
             if (!storySubTag) return;
@@ -85,17 +89,28 @@ namespace AnomalyArena
             }
             subtitleSpeaker.color = V5TitleKit.Dark;
             storySubTag.color = system ? V5TitleKit.Teal : V5TitleKit.Orange;
+            LayOutStorySubtitle(baseScreen.gameObject.activeSelf);
+        }
+
+        /// <summary>The tag fits the speaker, the line fits its words (wrapping past SubtitleLinePx, over the base's page past SubBaseRowPx
+        /// in smaller letters), the backing spreads round both. Laid out again when the base's page opens or closes under a line.</summary>
+        void LayOutStorySubtitle(bool overBase)
+        {
+            if (!storySubTag) return;
+            storySubOverBase = overBase;
+            float linePx = overBase ? SubBaseLinePx : SubLinePx;
+            subtitleLine.fontSize = V5StoryKit.FontSize(linePx);
             bool tagged = !string.IsNullOrEmpty(subtitleSpeaker.text);
             SetShown(storySubTag, tagged);
             SetShown(subtitleSpeaker, tagged);
             float padX = Sp(SubPadXPx), padY = Sp(SubPadYPx);
             float tagWidth = tagged ? subtitleSpeaker.preferredWidth + Sp(TagPadXPx * 2f) : 0f, tagHeight = Sp(TagFontPx * 1.25f + TagPadYPx * 2f);
-            float gap = tagged ? Sp(TagGapPx) : 0f, lineWidth = Mathf.Min(subtitleLine.preferredWidth, Sp(SubtitleLinePx));
+            float gap = tagged ? Sp(TagGapPx) : 0f, lineWidth = Mathf.Min(subtitleLine.preferredWidth, Sp(overBase ? SubBaseRowPx : SubtitleLinePx));
             var lineRect = subtitleLine.rectTransform;
             lineRect.anchorMin = lineRect.anchorMax = new Vector2(0f, .5f);
             lineRect.pivot = new Vector2(0f, .5f);
             lineRect.sizeDelta = new Vector2(lineWidth + 2f, 10f);
-            float lineHeight = Mathf.Max(Sp(SubLinePx * 1.3f), subtitleLine.preferredHeight);
+            float lineHeight = Mathf.Max(Sp(linePx * 1.3f), subtitleLine.preferredHeight);
             lineRect.sizeDelta = new Vector2(lineWidth + 2f, lineHeight);
             lineRect.anchoredPosition = new Vector2(padX + tagWidth + gap, 0f);
             subtitleRoot.sizeDelta = new Vector2(padX * 2f + tagWidth + gap + lineWidth, Mathf.Max(lineHeight, tagHeight) + padY * 2f);

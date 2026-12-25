@@ -201,6 +201,30 @@ namespace AnomalyArena
             Assert.That(game.player.Stunned, Is.True, "and stuns");
         }
 
+        /// <summary>The charge strikes what its line on the ground covers (2026-12-25): a player whose body still touches the line is hit, one who
+        /// has just stepped off it is not.</summary>
+        [TestCase(-.15f, true)]
+        [TestCase(.15f, false)]
+        [LoadScene(Scene), Category("Integration"), Timeout(40000)]
+        public async Task RammerCharge_StrikesAsWideAsItsLine(float pastTheLine, bool struck)
+        {
+            var (game, targets) = await V3CombatSmokeTest.StartSandbox();
+            targets[1].DiscardWithoutReward();
+            targets[2].DiscardWithoutReward();
+            var player = game.player;
+            int hits = 0;
+            player.AttackReceived += _ => hits++;
+            Arm(targets[0], game, EnemyKind.Rammer, player.Position + Vector3.forward * 8f);
+            await Until(() => targets[0].WindingUp, 6f, "the Rammer aims and draws its line");
+            Vector3 way = Query.Flat(player.Position - targets[0].Position).normalized;
+
+            Place(player, player.Position + Vector3.Cross(Vector3.up, way) * (targets[0].Radius + player.Radius + pastTheLine));
+            await Until(() => targets[0].Charging, 6f, "the charge sets off");
+            await Until(() => !targets[0].Charging, 6f, "the charge is over");
+
+            Assert.That(hits > 0, Is.EqualTo(struck), $"{Mathf.Abs(pastTheLine)} cells {(pastTheLine > 0f ? "off" : "inside")} the line's edge");
+        }
+
         // ───── Element immunity and Damage Penetration ─────
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(40000)]

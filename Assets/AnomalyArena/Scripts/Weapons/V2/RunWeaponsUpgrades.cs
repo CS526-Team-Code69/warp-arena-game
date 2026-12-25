@@ -427,6 +427,8 @@ namespace AnomalyArena
         public float deflectOwnAngle = 25f;
         [Min(0f), Tooltip("Drain: seconds without an enemy attack before the Energy Shield forms, at Mk1; a higher Mk divides it by its Mk damage factor.")]
         public float drainShieldWait = 4f;
+        [Min(0f), Tooltip("Drain: the Energy Shield never forms sooner than this many seconds after an enemy attack, however high the Mk (the story's Mk factor grows far past the open mode's, and the wait is divided by it).")]
+        public float drainShieldWaitMin = 1f;
         [Min(0f), Tooltip("Drain: Energy you gain each time the Energy Shield blocks an attack.")]
         public float drainBlockEnergy = 5f;
         [Min(0f), Tooltip("Drain Infusion: each block releases one hit of the element on the enemies within this many cells (no wall between), damageB x the weapon's scale.")]
@@ -516,7 +518,7 @@ namespace AnomalyArena
                 else Fx.Cone(player.Position,player.AimDirection,range,60,w.element);
                 foreach(var body in Combatant.All)
                 {
-                    if(body==player||!body.IsAlive||!InCone(body,range,60)||WallBlocks(player.Position,body.Position))continue;
+                    if(!Foe(body)||!InCone(body,range,60)||WallBlocks(player.Position,body.Position))continue;
                     Vector3 delta=Query.Flat(body.Position-player.Position);
                     float falloff=Mathf.Lerp(1f,upgrades.scatterFalloffMin,Mathf.Clamp01(delta.magnitude/Mathf.Max(.01f,range)));
                     Damage(w,body,hit*falloff,upgrades.scatterKnockback,delta.normalized);
@@ -594,7 +596,7 @@ namespace AnomalyArena
             barrageLocks.Clear();
             Vector3 at=player.Position;
             foreach(var c in Combatant.All)
-                if(c!=player&&c.IsAlive&&Query.Flat(c.Position-at).sqrMagnitude<=radius*radius&&!WallBlocks(at,c.Position))barrageLocks.Add(c);
+                if(Foe(c)&&Query.Flat(c.Position-at).sqrMagnitude<=radius*radius&&!WallBlocks(at,c.Position))barrageLocks.Add(c);
             barrageLocks.Sort((x,y)=>Query.Flat(x.Position-at).sqrMagnitude.CompareTo(Query.Flat(y.Position-at).sqrMagnitude));
             return barrageLocks;
         }
@@ -606,7 +608,7 @@ namespace AnomalyArena
             Combatant best=null;float nearest=radius*radius;
             foreach(var c in Combatant.All)
             {
-                if(c==player||!c.IsAlive)continue;
+                if(!Foe(c))continue;
                 float d=Query.Flat(c.Position-from).sqrMagnitude;
                 if(d>nearest||WallBlocks(from,c.Position))continue;
                 best=c;nearest=d;
@@ -695,7 +697,7 @@ namespace AnomalyArena
             elementTargets.Clear();
             foreach(var body in Combatant.All)
             {
-                if(body==player||!body.IsAlive||!InCone(body,reach,upgrades.blizzardConeAngle)||WallBlocks(player.Position,body.Position))continue;
+                if(!Foe(body)||!InCone(body,reach,upgrades.blizzardConeAngle)||WallBlocks(player.Position,body.Position))continue;
                 var status=ElementStatus.For(body);
                 if(status&&status.Frozen)elementTargets.Add(body);
             }
@@ -717,7 +719,7 @@ namespace AnomalyArena
             upgradeHits.Clear();
             foreach(var body in Combatant.All)
             {
-                if(body==player||!body.IsAlive)continue;
+                if(!Foe(body))continue;
                 // Walls shield bodies behind them from either blast.
                 bool destination=Query.Flat(body.Position-to).magnitude<=area+body.radius&&!WallBlocks(to,body.Position);
                 bool departure=w.Has(UpgradeAxis.Twist)&&Query.Flat(body.Position-from).magnitude<=area+body.radius&&!WallBlocks(from,body.Position);
@@ -767,7 +769,7 @@ namespace AnomalyArena
             Fx.Cone(StreamDrawnFrom,dir,range-lead,40,w.element);
             foreach(var body in Combatant.All)
             {
-                if(body==player||!body.IsAlive||upgradeHits.Contains(body))continue;
+                if(!Foe(body)||upgradeHits.Contains(body))continue;
                 Vector3 delta=Query.Flat(body.Position-origin);
                 if(delta.magnitude>range+body.radius||Vector3.Angle(dir,delta)>20||Physics.Linecast(Query.AtCastHeight(origin),Query.AtCastHeight(body.Position),GameManager.WallMask))continue;
                 upgradeHits.Add(body);Damage(w,body,hit,0,delta.normalized,continuous:true);
@@ -946,7 +948,7 @@ namespace AnomalyArena
         /// execute line is executed. It runs after the hit has fully resolved, so no stacks land on a dead body.</summary>
         public void CheckExecuteMark(Enemy enemy)
         {
-            if(executeMarks.Count==0||!enemy||!enemy.IsAlive||enemy.IsBoss)return;
+            if(executeMarks.Count==0||!Foe(enemy)||enemy.IsBoss)return;
             for(int i=0;i<executeMarks.Count;i++)
             {
                 var m=executeMarks[i];
@@ -1045,7 +1047,7 @@ namespace AnomalyArena
             bool any=false;
             foreach(var body in Combatant.All)
             {
-                if(body==player||!body.IsAlive||!InCone(body,reach,upgrades.blizzardConeAngle))continue;
+                if(!Foe(body)||!InCone(body,reach,upgrades.blizzardConeAngle))continue;
                 if(Physics.Linecast(Query.AtCastHeight(player.Position),Query.AtCastHeight(body.Position),GameManager.WallMask))continue;
                 var status=ElementStatus.For(body);
                 // Only the global frozen bonus applies: Blizzard keeps bodies frozen rather than hitting them harder. The spray is
@@ -1194,7 +1196,7 @@ namespace AnomalyArena
                 {if(KickSporePod(h))hazards.RemoveAt(i);continue;}
                 foreach(var body in Combatant.All)
                 {
-                    if(!body||!body.IsAlive||body==player&&tame)continue;
+                    if(!body||!body.IsAlive||(body==player?tame:!Foe(body)))continue;
                     if(Query.Flat(body.Position-h.position).magnitude>h.radius+body.radius)continue;
                     var def=roster.Get(WeaponForm.SporeLauncher);
                     float podDamage=def!=null?def.damageA:1f;
@@ -1256,7 +1258,7 @@ namespace AnomalyArena
                 elementTargets.Clear();
                 foreach(var body in Combatant.All)
                 {
-                    if(!body.IsAlive||body==player&&(w.Has(UpgradeAxis.Tame)||!field.hurtOwner))continue;
+                    if(body==player?!body.IsAlive||w.Has(UpgradeAxis.Tame)||!field.hurtOwner:!Foe(body))continue;
                     if(Query.Flat(body.Position-ClosestOnSegment(body.Position,a,b)).magnitude>upgrades.wildfireFenceHalfWidth+body.radius)continue;
                     // One dose per patch tick: a body on two fences is not dosed twice.
                     if(wildfireFenceHitAt.TryGetValue(body,out float ready)&&ready>autoClock)continue;
@@ -1310,7 +1312,7 @@ namespace AnomalyArena
             WeaponSound(w);
             elementTargets.Clear();upgradeHits.Clear();
             foreach(var c in Combatant.All)
-                if(c!=player&&c.IsAlive&&Query.Flat(c.Position-at).magnitude<=range+c.radius&&!WallBlocks(at,c.Position)&&upgradeHits.Add(c))elementTargets.Add(c);
+                if(Foe(c)&&Query.Flat(c.Position-at).magnitude<=range+c.radius&&!WallBlocks(at,c.Position)&&upgradeHits.Add(c))elementTargets.Add(c);
             if(V5Vfx.On)V5Vfx.I.Nova(at,range,V5Vfx.ElementTint(w.element));else Fx.Ring(at,range,ElementCombat.ColorFor(w.element));
             if(w.Has(UpgradeAxis.Twist)&&w.trailPoints!=null)
             {
@@ -1333,7 +1335,7 @@ namespace AnomalyArena
                         AddTracer(Query.AtCastHeight(previous),Query.AtCastHeight(point),.35f,.2f,bolt,V5Vfx.On);
                         foreach(var c in Combatant.All)
                         {
-                            if(c==player||!c.IsAlive||upgradeHits.Contains(c))continue;
+                            if(!Foe(c)||upgradeHits.Contains(c))continue;
                             Vector3 closest=ClosestOnSegment(c.Position,previous,point);
                             if(Query.Flat(c.Position-closest).magnitude>upgrades.capacitorTrailWidth+c.radius||WallBlocks(closest,c.Position))continue;
                             upgradeHits.Add(c);elementTargets.Add(c);
@@ -1383,7 +1385,7 @@ namespace AnomalyArena
         bool EnemyWithin(float radius)
         {
             foreach(var body in Combatant.All)
-                if(body!=player&&body.IsAlive&&Query.Flat(body.Position-player.Position).magnitude<=radius+body.radius)return true;
+                if(Foe(body)&&Query.Flat(body.Position-player.Position).magnitude<=radius+body.radius)return true;
             return false;
         }
 

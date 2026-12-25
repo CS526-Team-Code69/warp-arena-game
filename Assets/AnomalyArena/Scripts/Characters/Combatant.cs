@@ -87,6 +87,8 @@ namespace AnomalyArena
         float throwLaunchSpeed;
         float protectTimer;
         float fallTimer;
+        // The part of a point the player's own damage over time has added up to and not dealt yet (ReceiveDamage).
+        float selfTicks;
         bool eliminated;
 
         protected static GameManager GM => GameManager.Instance;
@@ -137,7 +139,7 @@ namespace AnomalyArena
             if(!rb)rb=GetComponent<Rigidbody>();
             Hp=maxHp;State=CharacterState.Normal;DeathCause=DeathCause.None;eliminated=false;LastDamagedBy=null;LastDamageSource=DamageSource.Hit;LastDamageWeapon=null;
             stunTimer=0;wallSlams=0;movementModifiers.Clear();
-            protectTimer=fallTimer=0;knockVel=pushVel=slideVel=Vector3.zero;throwImpact=null;knockBy=null;knockWeapon=slamWeapon=null;
+            protectTimer=fallTimer=selfTicks=0;knockVel=pushVel=slideVel=Vector3.zero;throwImpact=null;knockBy=null;knockWeapon=slamWeapon=null;
             SetFlash(false);flashTimer=squashTimer=0;LastHitDirection=Vector3.forward;
             if(squashTarget)squashTarget.localScale=squashBase;
             rb.isKinematic=false;rb.linearVelocity=Vector3.zero;rb.angularVelocity=Vector3.zero;
@@ -720,6 +722,9 @@ namespace AnomalyArena
             if (info.isAttack && Protected && !selfHit) return false;
             // Drain: the same attacks hit protection covers may be taken whole by the player's Energy Shield.
             if (info.isAttack && !selfHit && this is PlayerController && GM && GM.runWeapons && GM.runWeapons.EnergyShieldBlocks()) return false;
+            // A monster Tinfoil Hat holds is on the player's side: nothing of the player's hurts it, the burn, the poison or the knock from
+            // before it was taken over included.
+            if(!selfHit&&this is not PlayerController&&Team==Team.Player&&info.By is PlayerController)return false;
             float beforeHp=Hp,beforeShield=elementStatus?elementStatus.Shield:0;
             // The player's damage to a monster: the weapons' scale on weapon hits (RunWeapons.WeaponDamageScale) and the enemy lab's
             // scale on everything (PlayerOutput), both before the burn share, the crit and this body's own modifiers.
@@ -729,6 +734,13 @@ namespace AnomalyArena
             // enemy's knock started (or one whose start is not known) takes RunWeapons.EnemySlamScale.
             if(this is PlayerController&&(selfHit||info.source==DamageSource.Wall)&&GM&&GM.runWeapons)
                 info.amount*=selfHit||info.By==this?GM.runWeapons.SelfDamageScale:GM.runWeapons.EnemySlamScale;
+            // Damage over time from the player's own weapons comes a point or so at a tick, and the floor of 1 for every tick below would
+            // undo the scale: the scaled ticks are added up here and land as whole points.
+            if(this is PlayerController&&selfHit&&(info.continuousSource!=null||info.source is DamageSource.Burn or DamageSource.Poison))
+            {
+                selfTicks+=info.amount;info.amount=Mathf.Floor(selfTicks+.001f);selfTicks=Mathf.Max(0f,selfTicks-info.amount);
+                if(info.amount<=0f)return false;
+            }
             bool crit=false;
             // A Fire hit's burn follows the hit as dealt, before a crit and this body's own modifiers.
             float baseDamage=info.amount;

@@ -312,10 +312,28 @@ namespace AnomalyArena
             return bigger < third ? 0 : bigger >= count - third ? 2 : 1;
         }
 
+        /// <summary>How near a site's centre a lamp has to stand for its light to reach every crystal.</summary>
+        float SiteLampReach => Mathf.Max(0f, LampRadius - SiteCrystalRing);
+
+        // A lamp put at a site's middle stands this far from its centre, toward the player and inside the ring of crystals.
+        const float SiteLampGap = .8f;
+
+        /// <summary>Where a lamp set down by day goes, for a player who asked for it at at. The words that offer a lamp for a site show
+        /// from rules.siteNoteReach out, farther than its light would reach the crystals, and a lamp cannot be taken back: one that would
+        /// miss some of them goes to the middle of the site instead. A site that has its lamp, and any other ground, takes it at at.</summary>
+        Vector3 SiteLampSpot(Vector3 player, Vector3 at)
+        {
+            var site = SiteNear(player);
+            if (site == null || SiteHasLamp(site) || Query.Flat(at - site.position).magnitude <= SiteLampReach) return at;
+            Vector3 middle = Query.Flat(site.position) + Vector3.ClampMagnitude(Query.Flat(player - site.position), SiteLampGap);
+            var map = WorldMap.Active;
+            return map && (map.IsWall(middle, .4f) || !map.Contains(middle, .5f)) ? at : middle;
+        }
+
         /// <summary>A lamp stands where its light reaches the site's crystals.</summary>
         bool SiteHasLamp(PortalSite site)
         {
-            float reach = Mathf.Max(0f, LampRadius - SiteCrystalRing);
+            float reach = SiteLampReach;
             foreach (var lamp in lamps)
                 if (Query.Flat(lamp.position - site.position).sqrMagnitude <= reach * reach) return true;
             return false;

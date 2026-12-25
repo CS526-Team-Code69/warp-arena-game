@@ -1,8 +1,10 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using TestHelper.Attributes;
+using TestHelper.RuntimeInternals;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -10,7 +12,8 @@ namespace AnomalyArena
 {
     /// <summary>A flash over the base's page (a purchase's line) stands in the free room along the page's foot, between the keys' plate
     /// and the ways out: on neither page does it lie over a button, a card or a way out, a short line and a long one alike, and it stays
-    /// on the screen. Out in the field the flash keeps its place in the middle of the screen.
+    /// on the screen. Out in the field the flash keeps its place in the middle of the screen. A spoken line's subtitle keeps to the strip
+    /// over that foot, under the page's columns, however long the line is.
     /// Day 0's walk is skipped with the campaign's own calls for checks, and the morning lasts a few seconds (a copy of the rules).</summary>
     [TestFixture]
     public class BasePageFlashPlaceTest
@@ -23,6 +26,7 @@ namespace AnomalyArena
         {
             if (rulesCopy) Object.Destroy(rulesCopy);
             rulesCopy = null;
+            TestStartLanguage.Reset();
             Time.timeScale = 1f;
         }
 
@@ -82,6 +86,64 @@ namespace AnomalyArena
                 }
             }
             ui.ClearFlash();
+        }
+
+        /// <summary>Every line the story can say, shown over each page in turn: its words stand between the page's columns and its foot, and
+        /// go back to their larger letters over the weapon slots once the page closes under them.</summary>
+        [TestCase(StartupLanguage.Chinese)]
+        [TestCase(StartupLanguage.English)]
+        [BuildScene(Scene), Category("Integration"), Timeout(150000)]
+        public async Task ASpokenLineOverTheBasePage_KeepsToTheStripUnderTheColumns(string language)
+        {
+            // The page in mock-up pixels: nothing of the columns under Floor, the foot from FootTop down, the ways out FootHeight tall.
+            const float Floor = 886f, FootTop = 964f, FootHeight = 62f;
+            TestStartLanguage.Use(language);
+            await SceneManagerHelper.LoadSceneAsync(Scene);
+            var game = await ReadyScene();
+            Assume.That(ArenaText.IsChinese, Is.EqualTo(language == StartupLanguage.Chinese), "the game started in the language asked for");
+            var campaign = await StartStory(game);
+            BeginDay1(game, campaign);
+            await FinishTheMorning(game, campaign);
+            var ui = campaign.Ui;
+            campaign.DebugWorkshopNoticesSeen();
+            campaign.RequestBaseScreen(V2Campaign.BaseScreen.Workshop);
+            await Until(() => ui.BaseScreenShown == V2Campaign.BaseScreen.Workshop, 5f, "the workshop page");
+            await Seconds(.4f);
+            var words = typeof(V2Campaign).GetMethod("LineText", BindingFlags.NonPublic | BindingFlags.Static);
+            Assume.That(words, Is.Not.Null, "the campaign has its lines");
+            foreach (var screen in new[] { V2Campaign.BaseScreen.Workshop, V2Campaign.BaseScreen.Rocket })
+            {
+                if (ui.BaseScreenShown != screen)
+                {
+                    Assert.That(ui.DebugPressBase("h.switch"), Is.True, "the button to the other page presses");
+                    await Seconds(.4f);
+                }
+                Assume.That(ui.DebugBasePartRect("f.go").HasValue, Is.True, "the main way out is on the page");
+                var go = ui.DebugBasePartRect("f.go").Value;
+                float top = go.yMax + (FootTop - Floor) * go.height / FootHeight;
+                foreach (V2Campaign.Line id in Enum.GetValues(typeof(V2Campaign.Line)))
+                {
+                    var (system, line) = ((bool, string))words.Invoke(null, new object[] { id });
+                    if (string.IsNullOrEmpty(line) || line == V2Campaign.NightFallWords) continue; // the night's first words show in the night banner
+                    ui.Subtitle(V2Campaign.Speaker(system), line, system, 30f);
+                    await Awaitable.NextFrameAsync();
+                    await Awaitable.NextFrameAsync();
+                    var shown = ui.DebugSubtitleRect();
+                    Assert.That(shown.HasValue, Is.True, $"{id} shows over the {screen} page");
+                    Assert.That(shown.Value.yMax, Is.LessThanOrEqualTo(top + 1f), $"{id} stands under the {screen} page's columns ({shown.Value}, columns down to {top})");
+                    Assert.That(shown.Value.yMin, Is.GreaterThanOrEqualTo(go.yMax - 1f), $"{id} stands over the {screen} page's foot ({shown.Value}, foot up to {go.yMax})");
+                }
+            }
+
+            var (_, longest) = ((bool, string))words.Invoke(null, new object[] { V2Campaign.Line.N03 });
+            ui.Subtitle(V2Campaign.Speaker(true), longest, true, 30f);
+            await Seconds(.2f);
+            float overPage = ui.DebugSubtitleRect().Value.height;
+            campaign.LeaveBase();
+            await Until(() => ui.BaseScreenShown == null, 5f, "the page closes");
+            await Seconds(.2f);
+            Assert.That(ui.DebugSubtitleRect().HasValue, Is.True, "the line still shows in the field");
+            Assert.That(ui.DebugSubtitleRect().Value.height, Is.GreaterThan(overPage), "in its larger letters again");
         }
 
         // ───── Helpers (as CampaignBaseRedesignTest's) ─────

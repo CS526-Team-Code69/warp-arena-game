@@ -125,7 +125,7 @@ namespace AnomalyArena
                 float length=Physics.Raycast(Query.AtCastHeight(from),aim,out var wall,range,GameManager.WallMask,QueryTriggerInteraction.Ignore)?wall.distance:range;
                 foreach(var c in Combatant.All)
                 {
-                    if(c is not Enemy{IsBoss:false}||!c.IsAlive)continue;
+                    if(c is not Enemy{IsBoss:false}||!Foe(c))continue;
                     Vector3 delta=Query.Flat(c.Position-from);float along=Vector3.Dot(delta,aim);
                     if(along<0f||along>length||(delta-aim*along).magnitude>upgrades.chargeLineHalfWidth+c.radius||WallBlocks(from,c.Position))continue;
                     chargeLineNow.Add(c);c.AddMovementModifier(chargeLineKey,upgrades.chargeLineSlowFactor);
@@ -228,7 +228,7 @@ namespace AnomalyArena
             cardTargets.Clear();
             foreach(var body in Combatant.All)
             {
-                if(body==player||!body.IsAlive)continue;
+                if(!Foe(body))continue;
                 Vector3 delta=Query.Flat(body.Position-player.Position);
                 if(delta.magnitude>range+body.radius||Vector3.Angle(aim,delta)>angle*.5f||WallBlocks(player.Position,body.Position))continue;
                 cardTargets.Add(body);

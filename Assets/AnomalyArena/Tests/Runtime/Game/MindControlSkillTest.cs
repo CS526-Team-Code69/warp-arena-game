@@ -122,6 +122,101 @@ namespace AnomalyArena
             other.DiscardWithoutReward();
         }
 
+        /// <summary>Every weapon of the player's leaves a monster Tinfoil Hat holds alone (2026-12-25): the hand weapons fired straight at it,
+        /// the Orbit Blades turning through it and the Gunner looking for a target. The monster behind it is still hit, so each weapon did
+        /// attack.</summary>
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(180000)]
+        public async Task ThePlayersWeapons_FiredAtAHeldMonster_NeverHurtOrMoveIt_AndStillHitTheOneBehind()
+        {
+            var (game, targets) = await V3CombatSmokeTest.StartSandbox();
+            var weapons = game.runWeapons;
+            var player = game.player;
+            Enemy held = targets[0], behind = targets[1];
+            targets[2].DiscardWithoutReward();
+            Vector3 origin = player.Position, heldAt = origin + Vector3.forward * 2.6f;
+            foreach (var body in new[] { held, behind }) { body.maxHp = 100000f; body.ResetForSpawn(); }
+            held.TakeMindControl(player);
+            Assume.That((held.MindControlled, held.Team), Is.EqualTo((true, Team.Player)), "the nearer one is held");
+            var wrong = new System.Collections.Generic.List<string>();
+            var missed = new System.Collections.Generic.List<string>();
+
+            foreach (WeaponForm form in Enum.GetValues(typeof(WeaponForm)))
+            {
+                if (WeaponRoster.IsRetired(form) || form == WeaponForm.ShieldRing) continue;
+                for (int variant = 0; variant < 2; variant++)
+                {
+                    string name = $"{form} {variant}";
+                    weapons.ClearWaveEffects();
+                    weapons.Hand[0] = weapons.Hand[1] = null;
+                    weapons.Auto[0] = weapons.Auto[1] = null;
+                    ElementStatus.For(player)?.ClearStatuses();
+                    player.ResetForSpawn();
+                    player.enabled = false;
+                    V3CombatSmokeTest.Teleport(player, origin);
+                    // The Backfire form shoots out of the player's back.
+                    player.DebugSetAim(form == WeaponForm.Rifle && variant == 1 ? Vector3.back : Vector3.forward);
+                    V3CombatSmokeTest.Teleport(held, heldAt);
+                    // Right behind the held one, within the shortest weapon's reach.
+                    V3CombatSmokeTest.Teleport(behind, heldAt + Vector3.forward * (held.Radius + behind.Radius + .1f));
+                    Physics.SyncTransforms();
+                    held.ClearWaveState();
+                    behind.ClearWaveState();
+                    var w = new RunWeapon { form = form, variant = variant, revealed = true, rounds = weapons.ClipSize(form, variant) };
+                    if (w.IsAuto) weapons.Auto[0] = w; else weapons.Hand[weapons.ActiveIndex] = w;
+                    if (form == WeaponForm.OrbitBlades)
+                        V3CombatSmokeTest.Teleport(held, origin + Vector3.forward * weapons.roster.Get(form).rangeA);
+                    if (form == WeaponForm.ArcCoil && variant == 1) w.charge = weapons.upgrades.capacitorMax;
+                    if (!w.IsAuto) player.DebugSetAimPoint(form == WeaponForm.Rifle && variant == 1 ? origin + Vector3.back * 5f : behind.Position);
+                    float heldHp = held.Hp, behindHp = behind.Hp;
+                    bool heldMoved = false;
+
+                    if (!w.IsAuto) weapons.HandleInput(true, true, false);
+                    float most = Time.time + 3f, until = most;
+                    while (Time.time < until)
+                    {
+                        await Awaitable.NextFrameAsync();
+                        // Long enough after the first hit for what comes later: a blade's return, a cloud's ticks.
+                        if (until == most && !Mathf.Approximately(behind.Hp, behindHp)) until = Mathf.Min(most, Time.time + 1f);
+                        if (!w.IsAuto)
+                        {
+                            bool let = w.charging && w.charge >= .5f && form != WeaponForm.Railgun;
+                            weapons.HandleInput(false, !let, let);
+                        }
+                        heldMoved |= held.State != CharacterState.Normal;
+                    }
+                    weapons.HandleInput(false, false, true);
+                    if (!Mathf.Approximately(held.Hp, heldHp)) wrong.Add($"{name}: the held one lost {heldHp - held.Hp:0.##} HP");
+                    if (heldMoved) wrong.Add($"{name}: the held one was thrown, hooked or stunned ({held.State})");
+                    // The Orbit Blades and the Whirl have no business with the one behind here; the others, the Gunner among them, must have hit it.
+                    bool aims = !w.IsAuto || form == WeaponForm.SentryDrone && variant == 0;
+                    if (aims && Mathf.Approximately(behind.Hp, behindHp)) missed.Add(name);
+                }
+            }
+
+            Assert.That(wrong, Is.Empty, "the player's weapons hurt or moved the held monster:\n  " + string.Join("\n  ", wrong));
+            Assert.That(missed, Is.Empty, "these never hit the monster behind it, so they prove nothing:\n  " + string.Join("\n  ", missed));
+        }
+
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(40000)]
+        public async Task AMonsterTakenOver_StopsBurningFromThePlayersFire_AndTakesItsDamageAgainOnceLetGo()
+        {
+            var (game, targets) = await V3CombatSmokeTest.StartSandbox();
+            var held = targets[0];
+            var burn = new DamageInfo { amount = 5f, source = DamageSource.Burn, dealer = game.player };
+            float hp = held.Hp;
+
+            held.TakeMindControl(game.player);
+            bool whileHeld = held.ReceiveDamage(burn);
+            float heldHp = held.Hp;
+            bool byAMonster = held.ReceiveDamage(DamageInfo.Attack(3f, targets[1]));
+            held.ReleaseMindControl();
+            bool letGo = held.ReceiveDamage(burn);
+
+            Assert.That((whileHeld, heldHp), Is.EqualTo((false, hp)), "held, the player's own fire does not hurt it");
+            Assert.That(byAMonster, Is.True, "another monster still does");
+            Assert.That(letGo, Is.True, "let go, it burns again");
+        }
+
         // ───── Helpers ─────
 
         /// <summary>One frame with the player where it stands and every monster but the kept ones taken away.</summary>

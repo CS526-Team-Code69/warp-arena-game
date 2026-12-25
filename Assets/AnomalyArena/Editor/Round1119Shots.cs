@@ -11,9 +11,8 @@ namespace AnomalyArena.EditorTools
 {
     /// <summary>
     /// Screenshots for the round of 2026-11-19, taken in the editor's Play mode: enter Play, wait for the title, then pick one of the
-    /// menus (a fresh domain for each: RequestScriptReload while stopped, then Play). Story: the base tour's four steps on Day 0's arrival
-    /// (a skill, the weapon Mk, the rocket page, the way out),
-    /// Day 1's afternoon crate, an energy shard and the dark matter core beside the player, and the character screen. Open mode: the
+    /// menus (a fresh domain for each: RequestScriptReload while stopped, then Play). Story: the base tour's two steps on Day 0's arrival
+    /// (a skill, the way out), Day 1's afternoon crate, an energy shard and the dark matter core beside the player, and the character screen. Open mode: the
     /// supply crate falling and landed, the battle HUD with its hint, the character screen and the void trial's platform with the player
     /// on it. Some things are put in front of the camera through the campaign's own private methods (the arrival, an energy shard, the
     /// core) rather than played up to. Saved to work/gold-1117/captures-1120/ with a log beside them; script reloads are held meanwhile.
@@ -72,17 +71,9 @@ namespace AnomalyArena.EditorTools
             await Shot("t1-tour-skill");
             string skill = ui.DebugBaseParts().Find(id => id.StartsWith("c.card.skill.", StringComparison.Ordinal));
             if (skill == null || !ui.DebugPressBase(skill)) throw new Exception("no skill to learn on the workshop");
-            await Until(() => ui.BaseTourStepNow == BaseTourStep.WeaponMk, 10f, "the tour's weapon Mk step");
-            await Seconds(1.8f);
-            await Shot("t2-tour-mk");
-            if (!ui.DebugPressBase("c.mk")) throw new Exception("the weapon Mk's button did not press");
-            await Until(() => ui.BaseTourStepNow == BaseTourStep.Rocket, 10f, "the tour's rocket step");
-            await Seconds(1.8f);
-            await Shot("t3-tour-rocket");
-            if (!ui.DebugPressBase("h.switch")) throw new Exception("the button to the rocket page did not press");
             await Until(() => ui.BaseTourStepNow == BaseTourStep.Leave, 10f, "the tour's way-out step");
             await Seconds(1.8f);
-            await Shot("t4-tour-leave");
+            await Shot("t2-tour-leave");
 
             // Day 1's afternoon: its crate on the line toward the black hole, then an energy shard and the core put beside the player.
             // The afternoon begins at the base door, but the debug call leaves Day 0's base page up: it is closed as leaving would.

@@ -802,7 +802,7 @@ namespace AnomalyArena
             }
             bool boss = s.state is ArenaUiState.VoidTrial or ArenaUiState.FinalBoss;
             waveLabel.color = !boss && s.waveTime <= 5f ? new Color(1f, .53f, .31f) : Color.white;
-            if (bossRoot) bossRoot.SetActive(boss);
+            if (bossRoot) bossRoot.SetActive(boss && s.bossMaxHp > 0f); // the walk to the core after the Tyrant's fall has no boss left to show
             SetFill(bossHpFill, s.bossHp, s.bossMaxHp);
             SetFill(bossShieldFill, s.bossShield, s.bossMaxHp);
             if (bossShieldFill) bossShieldFill.transform.parent.gameObject.SetActive(s.bossShield > 0f);

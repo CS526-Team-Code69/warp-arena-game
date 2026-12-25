@@ -15,15 +15,18 @@ namespace AnomalyArena
     /// A step at a thing (the ore, the crate, the dark matter) is walked to with the goal's marker first and turns into its spotlight once
     /// the player is close (CampaignRules.tutorialTeachReach). While a spotlight is up only that step's input works (SpotlightTutorial,
     /// PlayerController.InputGate); between steps everything taught so far works. Time never stops, and no monster is out before step 6.
-    /// When a step is done its circle flashes green with a sound and the dim fades; the next step starts once that is over.
+    /// When a step is done its circle flashes green with a sound and the dim fades; the next step starts once that is over, and waits for
+    /// a line still being said no longer than CampaignRules.tutorialLineWait. The lines go on over the steps, one after another (SayNext).
     /// </summary>
     public sealed partial class V2Campaign
     {
         TutorialStep tutStep, tutLastDone;
         // The step's spotlight is up and holds every other input back.
         bool tutForced;
-        // What comes after the step just passed: it starts once the spotlight's green flash and fade are over.
+        // What comes after the step just passed, and when that was (Time.unscaledTime): it starts once the spotlight's green flash and fade
+        // are over (RunNextStep).
         System.Action tutNext;
+        float tutNextSince;
         Vector3 tutStart, tutMarker, tutCluster;
         // Where the step being taught began (the player's place then): a fall on Day 0's walk wakes the player there (NightDeath).
         Vector3 tutWake;
@@ -128,14 +131,14 @@ namespace AnomalyArena
             ui.PassSpotlight();
             V3WorldAudio.Instance?.Play(ArenaWorldCue.LevelUp, PlayerPoint(), 1.3f, .75f);
             tutNext = next;
+            tutNextSince = Time.unscaledTime;
             tutorialHint = WorkingKeys();
         }
 
         void RunNextStep()
         {
-            // The next step waits for the green flash to fade and for whoever is talking to finish: a step that began under a line left
-            // the line trailing behind what the player was already doing.
-            if (tutNext == null || ui.SpotlightBusy || SpeechBusy) return;
+            // The next step waits for the green flash to fade, and a moment for whoever is talking.
+            if (tutNext == null || ui.SpotlightBusy || SpeechBusy && Time.unscaledTime < tutNextSince + rules.tutorialLineWait) return;
             var next = tutNext;
             tutNext = null;
             next();
@@ -198,7 +201,7 @@ namespace AnomalyArena
             tutOre = AddNode(NodeKind.Ore, at, DayZeroOre(0)); // Day 0's alloy (V2Campaign.Days.cs, since 2026-11-10)
             if (tutOre.view) tutOre.view.localScale *= 1.4f;
             Approach(TutorialStep.Mine, ArenaText.Pair("去标记处采合金。回基地后可以用它升级武器。", "Head to the marked alloy deposit. At base, alloy pays for weapon upgrades."), at);
-            Say(Line.T07);
+            SayNext(Line.T07, () => tutStep == TutorialStep.Mine);
         }
 
         void ApproachCrate()
@@ -206,7 +209,7 @@ namespace AnomalyArena
             Vector3 at = Vector3.Lerp(CrashSite, BaseCentre, .4f);
             tutFirstCrate = PlaceCrate(at, CrateKind.TutorialFirst);
             Approach(TutorialStep.Crate, ArenaText.Pair("前面有个武器箱，过去看看", "There's a weapon crate ahead. Go take a look"), at);
-            SayWhenQuiet(Line.T08, () => Stage == CampaignStage.Tutorial);
+            SayNext(Line.T08, () => tutStep == TutorialStep.Crate && tutFirstCrate != null); // not once it is open
         }
 
         // The first crate's weapon is fired this many times before the sprint (the goal's words say "once").
@@ -229,15 +232,16 @@ namespace AnomalyArena
             Teach(TutorialStep.Sprint, PlayerPoint, 3.5f, ArenaKeys.SprintKey, ArenaText.Pair("冲刺一次", "Sprint once"));
         }
 
-        /// <summary>The hero speaks first ("something's coming"); the monsters come when he has finished (StartFight).</summary>
+        /// <summary>The hero speaks first ("something's coming"); the monsters come a moment later (StartFight).</summary>
         void TeachFight()
         {
             if (TutorialStep.Fight != tutStep) BeginStep();
             tutStep = TutorialStep.Fight; tutForced = false;
             ui.HideSpotlight();
             Objective(ArenaText.Pair("有东西过来了", "Something is coming"), null);
-            Say(Line.T04);
-            tutNext = StartFight; // RunNextStep holds it until the line is over
+            SayNext(Line.T04, () => tutStep == TutorialStep.Fight);
+            tutNext = StartFight; // RunNextStep holds it for a moment of the line
+            tutNextSince = Time.unscaledTime;
             tutorialHint = WorkingKeys();
         }
 
@@ -354,9 +358,17 @@ namespace AnomalyArena
             TickVoidCrystals(pp);
         }
 
+        // Cells: nearer the door the hero no longer says that he is heading back to the base, and further from the void crystals nothing of
+        // them.
+        const float HomeLineRoom = 8f;
+
         bool TickHomeward(Vector3 pp)
         {
-            if (!tutHomeSaid && Apart(pp, BaseCentre) < 32f) { tutHomeSaid = true; SayWhenQuiet(Line.T06, () => Stage == CampaignStage.Tutorial); }
+            if (!tutHomeSaid && Apart(pp, BaseCentre) < 32f)
+            {
+                tutHomeSaid = true;
+                SayNext(Line.T06, () => Stage == CampaignStage.Tutorial && Apart(PlayerPoint(), DoorPoint) > HomeLineRoom);
+            }
             if (Apart(pp, DoorPoint) >= 3.2f) return false;
             tutStep = TutorialStep.Done;
             StartCoroutine(Arrival());
@@ -380,7 +392,7 @@ namespace AnomalyArena
         {
             if (Stage == CampaignStage.Tutorial && tutStep == TutorialStep.Mine && tutForced && kind == NodeKind.Ore)
             {
-                Say(Line.T03);
+                SayNext(Line.T03, () => Stage == CampaignStage.Tutorial);
                 PassStep(ApproachCrate);
             }
             if (Day == 0 && Stage == CampaignStage.Night && kind == NodeKind.Dark)
@@ -388,13 +400,13 @@ namespace AnomalyArena
                 tutDarkMined++;
                 if (tutStep == TutorialStep.DarkMatter && tutForced)
                     PassStep(() => tutStep = TutorialStep.Done);
-                if (tutNightStep < 2) { tutNightStep = 2; Say(Line.N03); TutorialDawnObjective(); }
+                if (tutNightStep < 2) { tutNightStep = 2; SayNext(Line.N03, () => Day == 0 && Stage == CampaignStage.Night); TutorialDawnObjective(); }
             }
         }
 
         void OnTutorialPickup(bool energyShard)
         {
-            if (Stage == CampaignStage.Tutorial && energyShard && !tutPickupSaid) { tutPickupSaid = true; Say(Line.T05); }
+            if (Stage == CampaignStage.Tutorial && energyShard && !tutPickupSaid) { tutPickupSaid = true; SayNext(Line.T05, () => Stage == CampaignStage.Tutorial); }
         }
 
         /// <summary>The walk is over (Arrival): what was only for the way goes (the void crystals, a crate left on the way, the spotlight).</summary>
@@ -703,7 +715,9 @@ namespace AnomalyArena
             CampaignEvents.RaiseMilestone(CampaignEvents.MilestoneVoidCrystal, "", 0f, Day);
             ui.Flash(ArenaText.Pair("无法采集", "Cannot be mined"), 2f);
             V2Audio.Instance?.PlayUI(ArenaUiSound.Cancel);
-            if (!voidLineSaid) { voidLineSaid = true; Say(Line.T09); }
+            if (voidLineSaid) return;
+            voidLineSaid = true;
+            SayNext(Line.T09, () => Stage == CampaignStage.Tutorial && Apart(PlayerPoint(), voidCrystalsAt) < HomeLineRoom); // while still by them
         }
 
         // ───── Tutorial night ─────
@@ -744,7 +758,7 @@ namespace AnomalyArena
         void TickTutorialNight(float dt)
         {
             RunNextStep();
-            // A passed step waits for its line and its flash (RunNextStep): nothing of it is done again meanwhile.
+            // A passed step waits for its flash and a moment of its line (RunNextStep): nothing of it is done again meanwhile.
             if (tutNext != null) return;
             switch (tutStep)
             {

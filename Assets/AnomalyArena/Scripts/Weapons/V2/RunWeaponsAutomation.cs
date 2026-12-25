@@ -55,8 +55,8 @@ namespace AnomalyArena
         /// <summary>Radius of an Energy Ring: the Deflect force field round you.</summary>
         public float FieldRadius(RunWeapon w){var d=w!=null&&roster?roster.Get(w.form):null;return d==null?0f:(w.variant==0?d.rangeA:d.rangeB)*w.Reach;}
         /// <summary>Drain (Q95, Q99): seconds without an enemy attack before the Energy Shield forms; a higher Mk divides
-        /// the wait by its damage factor.</summary>
-        public float DrainShieldWait(RunWeapon w)=>Mathf.Max(0f,upgrades.drainShieldWait)/Mathf.Max(.01f,MkDamage(w));
+        /// the wait by its damage factor, down to drainShieldWaitMin.</summary>
+        public float DrainShieldWait(RunWeapon w)=>Mathf.Max(0f,upgrades.drainShieldWaitMin,upgrades.drainShieldWait/Mathf.Max(.01f,MkDamage(w)));
         void TickAutoWeapons(float dt)
         {
             autoClock+=dt;
@@ -100,7 +100,7 @@ namespace AnomalyArena
                 autoTargets.Clear();
                 foreach(var body in Combatant.All)
                 {
-                    if(body==player||!body.IsAlive)continue;
+                    if(!Foe(body))continue;
                     if(autoHitTimes[slot].TryGetValue(body,out float next)&&next>autoClock)continue;
                     if(Query.Flat(body.Position-position).magnitude>body.radius+orbitBladeRadius||WallBlocks(player.Position,body.Position))continue;
                     autoHitTimes[slot][body]=autoClock+orbitHitInterval*CooldownScale(w)/rate;
@@ -358,7 +358,7 @@ namespace AnomalyArena
         {
             if(deflectSlowKey!=w)ClearDeflectSlow();
             deflectSlowKey=w;deflectPruned.Clear();
-            foreach(var pair in deflectSlowed)if(!pair.Key||!pair.Key.IsAlive||pair.Key.SpawnVersion!=pair.Value||!InField(pair.Key,range))deflectPruned.Add(pair.Key);
+            foreach(var pair in deflectSlowed)if(!Foe(pair.Key)||pair.Key.SpawnVersion!=pair.Value||!InField(pair.Key,range))deflectPruned.Add(pair.Key);
             foreach(var body in deflectPruned){if(body)body.RemoveMovementModifier(w);deflectSlowed.Remove(body);}
             deflectPruned.Clear();
             foreach(var body in Combatant.All)

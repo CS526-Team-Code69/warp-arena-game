@@ -16,7 +16,11 @@ namespace AnomalyArena
         const string Scene = "Assets/AnomalyArena/Scenes/ArenaV2.unity";
 
         [TearDown]
-        public void RestoreClock() => Time.timeScale = 1f;
+        public void RestoreClock()
+        {
+            Time.timeScale = 1f;
+            DifficultyScales.Neutral = true;
+        }
 
         static RunWeapon Equip(GameManager game, WeaponForm form, int variant, UpgradeAxis axes = UpgradeAxis.None, int mk = 1)
         {
@@ -88,7 +92,133 @@ namespace AnomalyArena
         static bool ActiveActors(RunWeapon w, AttackMode mode) =>
             AttackPool.Instance.actors.Any(a => a && a.gameObject.activeSelf && a.weapon == w && a.mode == mode);
 
+        // ───── The charged weapons read whether the button is held (2026-12-25) ─────
+
+        [TestCase(WeaponForm.Rifle, 0)]
+        [TestCase(WeaponForm.ScatterCannon, 1)]
+        [TestCase(WeaponForm.Railgun, 0)]
+        [LoadScene(Scene), Category("Integration"), Timeout(40000)]
+        public async Task ChargedWeapon_PressedDuringItsCooldownAndHeld_ChargesOnceItIsReady(WeaponForm form, int variant)
+        {
+            var (game, _) = await V3CombatSmokeTest.StartSandbox();
+            var weapons = game.runWeapons;
+            var sut = Equip(game, form, variant);
+            sut.cooldown = .3f;
+
+            weapons.HandleInput(true, true, false);
+            bool tooEarly = sut.charging;
+            await Until(() => { weapons.HandleInput(false, true, false); return sut.charging; }, 3f, "the held button to start the charge");
+
+            Assert.That(tooEarly, Is.False, "nothing starts during the cooldown");
+            Assert.That(sut.charging, Is.True, "the button still held starts the charge once the cooldown is over");
+        }
+
+        [TestCase(WeaponForm.Rifle, 0)]
+        [TestCase(WeaponForm.ScatterCannon, 1)]
+        [LoadScene(Scene), Category("Integration"), Timeout(40000)]
+        public async Task ChargedWeapon_ButtonFoundUpWithNoReleaseSeen_DropsTheChargeWithoutAShot(WeaponForm form, int variant)
+        {
+            var (game, _) = await V3CombatSmokeTest.StartSandbox();
+            var weapons = game.runWeapons;
+            var sut = Equip(game, form, variant);
+            weapons.HandleInput(true, true, false);
+            await Seconds(.2f);
+            Assume.That(sut.charging && sut.charge > 0f, Is.True, "it charges");
+
+            // The pause, a card pick or the character page had the input when the button came up.
+            weapons.HandleInput(false, false, false);
+
+            Assert.That((sut.charging, sut.charge), Is.EqualTo((false, 0f)), "the charge is gone");
+            Assert.That(weapons.MoveMultiplier, Is.EqualTo(1f), "and the player walks at full speed again");
+            Assert.That(ActiveActors(sut, AttackMode.Bolt) || sut.burstLeft > 0, Is.False, "nothing was fired");
+        }
+
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(40000)]
+        public async Task DropCharge_EndsAHeldCharge_ButNotTheLancesOwnWindUp()
+        {
+            var (game, _) = await V3CombatSmokeTest.StartSandbox();
+            var weapons = game.runWeapons;
+            var rifle = Equip(game, WeaponForm.Rifle, 0);
+            weapons.HandleInput(true, true, false);
+            weapons.DropCharge();
+            bool rifleCharges = rifle.charging;
+            var lance = Equip(game, WeaponForm.Railgun, 0);
+            weapons.HandleInput(true, true, false);
+            weapons.DropCharge();
+
+            Assert.That(rifleCharges, Is.False, "a charge kept by holding the button ends with it");
+            Assert.That(lance.charging, Is.True, "the Lance, set off by one press, goes on");
+        }
+
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(40000)]
+        public async Task ChargedShot_PressedAndLetGoInOneFrame_LeavesAtOnce()
+        {
+            var (game, _) = await V3CombatSmokeTest.StartSandbox();
+            var rifle = Equip(game, WeaponForm.Rifle, 0);
+
+            game.runWeapons.HandleInput(true, false, true);
+
+            Assert.That(rifle.charging, Is.False, "it does not wait for a release that has already been");
+            Assert.That(ActiveActors(rifle, AttackMode.Bolt), Is.True, "the tap fires its weak round");
+        }
+
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(40000)]
+        public async Task Lance_HeldDown_FiresOnceForEachPress()
+        {
+            var (game, _) = await V3CombatSmokeTest.StartSandbox();
+            var weapons = game.runWeapons;
+            var lance = Equip(game, WeaponForm.Railgun, 0);
+            weapons.HandleInput(true, true, false);
+            await Until(() => { weapons.HandleInput(false, true, false); return !lance.charging; }, 3f, "the Lance's own shot");
+            Assume.That(lance.cooldown, Is.GreaterThan(0f), "it fired");
+            lance.cooldown = 0f;
+
+            for (int i = 0; i < 5; i++)
+            {
+                await Awaitable.NextFrameAsync();
+                weapons.HandleInput(false, true, false);
+            }
+            bool againWhileHeld = lance.charging;
+            weapons.HandleInput(false, false, true);
+            weapons.HandleInput(true, true, false);
+
+            Assert.That(againWhileHeld, Is.False, "holding on does not set it off again");
+            Assert.That(lance.charging, Is.True, "the next press does");
+        }
+
         // ───── A. Broken ─────
+
+        /// <summary>The scene's self-damage scale (RunWeapons.selfDamageScale) holds for damage that comes a point at a tick too: the floor of
+        /// 1 for every tick used to undo it (2026-12-25).</summary>
+        [TestCase(DamageSource.Hit, 1f, 50)]
+        [TestCase(DamageSource.Burn, 1f, 50)]
+        [TestCase(DamageSource.Burn, 3f, 20)]
+        [LoadScene(Scene), Category("Integration"), Timeout(40000)]
+        public async Task OwnDamageOverTime_TakesTheScenesSelfScale_InWholePoints(DamageSource source, float tick, int ticks)
+        {
+            var (game, _) = await V3CombatSmokeTest.StartSandbox();
+            DifficultyScales.Neutral = false;
+            var player = game.player;
+            float scale = game.runWeapons.SelfDamageScale;
+            Assume.That(scale, Is.InRange(.1f, .9f), "the scene softens the player's own weapons");
+            Assume.That(TakenFactor(game), Is.EqualTo(1f), "no card changes the damage taken");
+            player.maxHp = 1000f;
+            player.ResetForSpawn();
+            var fire = Equip(game, WeaponForm.Flamethrower, 1);
+            var hurt = new System.Collections.Generic.List<float>();
+            player.DamageTaken += (_, amount) => hurt.Add(amount);
+
+            for (int i = 0; i < ticks; i++)
+            {
+                // A tick of standing in the player's own fire patch, or of a burn the player's own weapon started.
+                var info = source == DamageSource.Hit ? DamageInfo.Attack(tick, player) : new DamageInfo { amount = tick, source = source, dealer = player };
+                if (source == DamageSource.Hit) { info.weapon = fire; info.continuousSource = fire; }
+                player.ReceiveDamage(info);
+            }
+
+            Assert.That(1000f - player.Hp, Is.EqualTo(tick * ticks * scale).Within(1f), "the ticks hurt their scaled sum");
+            Assert.That(hurt, Has.All.Matches<float>(amount => Mathf.Approximately(amount, Mathf.Round(amount))), "a whole point or more at a time");
+        }
 
         [Test, LoadScene(Scene), Category("Integration"), Timeout(40000)]
         public async Task SelfHit_OwnAttack_IgnoresProtectionGrantsNoneAndAddsNoStacks()

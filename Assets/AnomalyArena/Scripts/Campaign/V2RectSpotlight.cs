@@ -13,8 +13,8 @@ namespace AnomalyArena
     /// nothing covers the screen and takes every click (this component is its raycast filter), except a click on the highlighted part
     /// while its step is open, which reaches the page under it. When the step is done the ring flashes green as Day 0's circle does and
     /// the plate fades; the box then slides over to the next part. The box follows its part every frame, so a page laid out again or a
-    /// screen of another size moves it along. Sealed, it takes every click and shows nothing. It runs on unscaled time, since the base
-    /// page stops the game's clock.
+    /// screen of another size moves it along. Sealed, it takes every click and shows nothing; shown with holdsPage off, it takes none and
+    /// only points at its part. It runs on unscaled time, since the base page stops the game's clock.
     /// </summary>
     public sealed class V2RectSpotlight : MonoBehaviour, ICanvasRaycastFilter, IPointerClickHandler
     {
@@ -41,8 +41,9 @@ namespace AnomalyArena
         // The box now (the part with its margin, eased over from the last part while sliding), where a slide began and where it ends,
         // and the part's own box that takes the click; all in canvas units from the screen's bottom-left corner.
         Rect box, slideFrom, slideTo, clickable;
-        bool placed, found, passed;
-        float dimAlpha, shownFor, plateAlpha, passClock = -1f, slideClock = -1f;
+        bool placed, found, passed, holdsPage = true;
+        // How dark the dim is to be, and is now: it eases over as the box slides.
+        float dimAlpha, dimNow, shownFor, plateAlpha, passClock = -1f, slideClock = -1f;
         // The page's parts the plate keeps off (Show's keepClear, TourPlateRoom), asked again every PlanSeconds and whenever the box, the
         // screen or the words change, and the plate's place they gave.
         Action<List<Rect>, List<Rect>> keepClear;
@@ -53,6 +54,9 @@ namespace AnomalyArena
         float planAt = -10f;
         int planSignature;
         const float PlanSeconds = .25f;
+
+        /// <summary>The plate stays away for now, since something else shows where it would stand; the box and its ring stay.</summary>
+        public bool PlateWaits { get; set; }
 
         /// <summary>The green flash and the plate's fade are still playing (the next step waits for them).</summary>
         public bool Busy => passClock >= 0f && passClock < V2Spotlight.FlashSeconds + PlateFadeSeconds;
@@ -104,10 +108,12 @@ namespace AnomalyArena
         /// <summary>Puts the box on the part that at returns, asked every frame (its box in canvas units from the screen's bottom-left
         /// corner, or null while it is not on the screen), with the plate saying text and, smaller under it, hintText; the rest of the
         /// screen dims by dimness. A box already shown slides over to the new part; otherwise everything fades in. keepClear, when given,
-        /// lists the page's parts (their words and icons, then their buttons) that the plate keeps off.</summary>
-        public void Show(Func<Rect?> at, string text, string hintText, float dimness, Action<List<Rect>, List<Rect>> keepClear = null, Action confirm = null)
+        /// lists the page's parts (their words and icons, then their buttons) that the plate keeps off. holdsPage off lets every click
+        /// through to the page.</summary>
+        public void Show(Func<Rect?> at, string text, string hintText, float dimness, Action<List<Rect>, List<Rect>> keepClear = null, Action confirm = null, bool holdsPage = true)
         {
             this.confirm = confirm;
+            this.holdsPage = holdsPage;
             this.keepClear = keepClear;
             planAt = -10f;
             bool moving = target != null && placed;
@@ -125,6 +131,7 @@ namespace AnomalyArena
                 placed = false;
                 slideClock = -1f;
                 shownFor = plateAlpha = 0f;
+                dimNow = dimAlpha;
             }
             var font = V5TitleKit.Font;
             if (font) body.font = hint.font = font;
@@ -160,6 +167,7 @@ namespace AnomalyArena
         void Clear()
         {
             confirm = null;
+            holdsPage = true;
             target = null;
             placed = found = passed = false;
             passClock = slideClock = -1f;
@@ -167,10 +175,10 @@ namespace AnomalyArena
         }
 
         /// <summary>The backing's raycast filter: the backing takes a click anywhere but on the highlighted part, and there too unless the
-        /// step is open (its part on the screen, not passed, the box not sliding).</summary>
+        /// step is open (its part on the screen, not passed, the box not sliding); none at all for a step that does not hold the page.</summary>
         public bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera)
         {
-            return confirm != null || !OnTarget(screenPoint, eventCamera);
+            return holdsPage && (confirm != null || !OnTarget(screenPoint, eventCamera));
         }
 
         bool OnTarget(Vector2 point, Camera camera) => target != null && placed && found && !passed && slideClock < 0f
@@ -219,6 +227,7 @@ namespace AnomalyArena
             else if (found && !passed) box = slideTo;
 
             shownFor += dt;
+            dimNow = Mathf.MoveTowards(dimNow, dimAlpha, dt / SlideSeconds);
             float fade = Mathf.Clamp01(shownFor / V2Spotlight.FadeInSeconds), flash = 0f;
             if (passClock >= 0f)
             {
@@ -226,7 +235,7 @@ namespace AnomalyArena
                 if (passClock < V2Spotlight.FlashSeconds) flash = Mathf.Sin(passClock / V2Spotlight.FlashSeconds * Mathf.PI);
             }
             // The plate shows while its step is open and through the green flash; it fades out after the flash and while the box slides.
-            bool plateShown = passed ? passClock < V2Spotlight.FlashSeconds : slideClock < 0f && found;
+            bool plateShown = !PlateWaits && (passed ? passClock < V2Spotlight.FlashSeconds : slideClock < 0f && found);
             plateAlpha = Mathf.MoveTowards(plateAlpha, plateShown ? 1f : 0f, dt / PlateFadeSeconds);
             Draw(((RectTransform)transform).rect.size, fade, flash);
         }
@@ -236,7 +245,7 @@ namespace AnomalyArena
             // Four plain quads dim the screen round the box's outer edge; the soft edge over the box is dark at its rim and clear Feather
             // inside it, so the part and its margin stay bright.
             Rect outer = Grow(box, Feather);
-            var dark = new Color(0f, 0f, 0f, dimAlpha * fade);
+            var dark = new Color(0f, 0f, 0f, dimNow * fade);
             Place(quads[0].rectTransform, new Rect(0f, 0f, Mathf.Max(0f, outer.xMin), size.y));
             Place(quads[1].rectTransform, new Rect(outer.xMax, 0f, Mathf.Max(0f, size.x - outer.xMax), size.y));
             Place(quads[2].rectTransform, new Rect(outer.xMin, 0f, outer.width, Mathf.Max(0f, outer.yMin)));

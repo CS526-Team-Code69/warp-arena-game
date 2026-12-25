@@ -266,7 +266,7 @@ namespace AnomalyArena
                     { transform.position = hitPoint; Explode(); Release(); return; }
                     continue;
                 }
-                if (body && (!body.IsAlive || struck.Contains(body) || sharedStruck != null && sharedStruck.Contains(body))) continue;
+                if (body && (!body.IsAlive || Ally(body) || struck.Contains(body) || sharedStruck != null && sharedStruck.Contains(body))) continue;
                 if (!body)
                 {
                     if (passedWalls.Contains(hit.collider)) continue;
@@ -342,6 +342,10 @@ namespace AnomalyArena
         }
 
         RunWeapons Shooter => owner ? owner.GetComponent<RunWeapons>() : null;
+
+        /// <summary>A body on the shooter's side that is not the shooter: a monster Tinfoil Hat holds. Everything passes through it or
+        /// leaves it out.</summary>
+        bool Ally(Combatant body) => body && owner && body != owner && body.Team == owner.Team;
 
         /// <summary>Reverse Shot Twist: the bounced round becomes two, either side of the bounce, each with a share of its damage.
         /// Neither splits or bounces again; the second keeps this round's remaining range and life.</summary>
@@ -441,7 +445,7 @@ namespace AnomalyArena
             if (!homeTarget) return false;
             bool turnBack = false;
             if (homeDelay > 0f) { homeDelay -= dt; if (homeDelay > 0f) return false; turnBack = true; }
-            if (!homeTarget.IsAlive || homeTarget.SpawnVersion != homeVersion)
+            if (!homeTarget.IsAlive || Ally(homeTarget) || homeTarget.SpawnVersion != homeVersion)
             {
                 var next = homeTarget == owner ? null : weapons.BarrageNearest(transform.position, float.PositiveInfinity);
                 if (!next) { homeTarget = null; return false; }
@@ -589,7 +593,7 @@ namespace AnomalyArena
             Combatant best = null; float nearest = float.PositiveInfinity;
             foreach (var body in Combatant.All)
             {
-                if (body == owner || !body.IsAlive || struck.Contains(body)) continue;
+                if (body == owner || !body.IsAlive || Ally(body) || struck.Contains(body)) continue;
                 float distance = Query.Flat(body.Position - from).sqrMagnitude;
                 if (distance > (seekRange + body.radius) * (seekRange + body.radius) || distance >= nearest || Physics.Linecast(Query.AtCastHeight(from),
                     Query.AtCastHeight(body.Position), GameManager.WallMask)) continue;
@@ -622,7 +626,7 @@ namespace AnomalyArena
                 for (int i = 0; i < count; i++)
                 {
                     var body = Combatant.From(knifeContacts[i]);
-                    if (!body || !body.IsAlive || body == knifeTurnBody || WallHides(from, next, body)) continue;
+                    if (!body || !body.IsAlive || body == knifeTurnBody || Ally(body) || WallHides(from, next, body)) continue;
                     // Where along the step the blade first touches the body (as on the way out).
                     Vector3 delta = Query.Flat(body.Position - from);
                     float along = Vector3.Dot(delta, direction), combined = body.radius + KnifeRadius;
@@ -649,7 +653,7 @@ namespace AnomalyArena
             }
             if (knifeSeekTarget)
             {
-                if (!knifeSeekTarget.IsAlive || struck.Contains(knifeSeekTarget)) knifeSeekTarget = NextKnifeTarget(transform.position);
+                if (!knifeSeekTarget.IsAlive || Ally(knifeSeekTarget) || struck.Contains(knifeSeekTarget)) knifeSeekTarget = NextKnifeTarget(transform.position);
                 if (!knifeSeekTarget) { BeginReturn(); return; }
                 direction = Query.Flat(knifeSeekTarget.Position - transform.position).normalized;
             }
@@ -664,7 +668,7 @@ namespace AnomalyArena
             for (int i = 0; i < found; i++)
             {
                 var body = Combatant.From(knifeContacts[i]);
-                if (!body || !body.IsAlive || body == owner || struck.Contains(body)) continue;
+                if (!body || !body.IsAlive || body == owner || Ally(body) || struck.Contains(body)) continue;
                 Vector3 delta = Query.Flat(body.Position - start);
                 float along = Vector3.Dot(delta, direction);
                 float combined = body.radius + KnifeRadius;
@@ -705,7 +709,7 @@ namespace AnomalyArena
             blastTargets.Clear();
             foreach (var body in Combatant.All)
             {
-                if (body == owner || !body.IsAlive || knifeReturnHits.Contains(body)) continue;
+                if (body == owner || !body.IsAlive || Ally(body) || knifeReturnHits.Contains(body)) continue;
                 Vector3 away = Query.Flat(body.Position) - home;
                 if (away.sqrMagnitude > (spin + body.radius) * (spin + body.radius)) continue;
                 if (Query.WallBetween(Query.AtCastHeight(home), Query.AtCastHeight(body.Position), out _)) continue;
@@ -793,7 +797,7 @@ namespace AnomalyArena
             {
                 var hit = hits[i];
                 var target = Combatant.From(hit.collider);
-                if (target == owner) continue;
+                if (target == owner || Ally(target)) continue;
                 float reached = Mathf.Max(0f, hit.distance);
                 Vector3 hitPoint = hit.distance <= 0f ? transform.position : hit.point;
                 if (target && target.IsAlive && target is not Enemy { Immovable: true })
@@ -829,7 +833,7 @@ namespace AnomalyArena
             bool overWalls = strike && !chainChild;
             foreach (var body in Combatant.All)
             {
-                if (!body.IsAlive) continue;
+                if (!body.IsAlive || Ally(body)) continue;
                 Vector3 away = Query.Flat(body.Position) - point;
                 if (away.sqrMagnitude > (radius + body.radius) * (radius + body.radius)) continue;
                 if (body == owner && ownerStepsOn && away.sqrMagnitude > radius * radius) continue;

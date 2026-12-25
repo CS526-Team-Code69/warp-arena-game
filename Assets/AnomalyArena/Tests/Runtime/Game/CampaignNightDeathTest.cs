@@ -81,6 +81,44 @@ namespace AnomalyArena
             Assert.That(Covered(flash, goal), Is.LessThan(15f), "the fall's line does not lie over the goal's lines (it may brush the panel's lower edge)");
         }
 
+        /// <summary>The wait after a fall at night stands still under the pause: the dawn does not close the menu and start the morning with
+        /// nobody at the keys (2026-12-25).</summary>
+        [Test, LoadScene(Scene), Category("Integration"), Timeout(90000)]
+        public async Task PausedAfterAFallAtNight_TheDawnWaitsForThePlayer()
+        {
+            await Awaitable.NextFrameAsync();
+            await Until(() => GameManager.Instance && ArenaText.Ready, 12f, "scene and localization");
+            var game = GameManager.Instance;
+            Assume.That(game.TryGetComponent(out V2Campaign campaign) && campaign.isActiveAndEnabled && campaign.rules, Is.True, "the scene has the V2 campaign");
+            async Task Command(ArenaUiCommand command, Func<bool> done)
+            {
+                float deadline = Time.realtimeSinceStartup + 5f;
+                while (!done())
+                {
+                    if (Time.realtimeSinceStartup > deadline) Assert.Fail($"{command} timed out in {game.RunPhase}");
+                    game.ExecuteUiCommand(command, -1);
+                    await Awaitable.NextFrameAsync();
+                }
+            }
+            await Command(ArenaUiCommand.StartCampaign, () => game.CampaignRunning);
+            await Until(() => campaign.Stage == CampaignStage.Tutorial && game.State == GameState.Playing, 15f, "Day 0's walk begins");
+            campaign.DebugBeginNight(1, Array.Empty<Vector3>(), Array.Empty<int>(), Array.Empty<EnemyKind>(), 0);
+            Assume.That((campaign.Day, campaign.Stage), Is.EqualTo((1, CampaignStage.Night)), "the first night");
+            await Until(() => Time.timeScale > 0f && game.RunPhase == ArenaUiState.Night, 5f, "the night is in play");
+            Assert.That(game.player.ReceiveDamage(new DamageInfo { amount = 99999f, source = DamageSource.Wall }), Is.True, "the player dies at night");
+            await Until(() => nightDeaths == 1, 5f, "the campaign catches the death");
+
+            await Command(ArenaUiCommand.Pause, () => game.RunPhase == ArenaUiState.Paused);
+            for (float until = Time.realtimeSinceStartup + campaign.rules.nightDeathSeconds + 1.5f; Time.realtimeSinceStartup < until;)
+            {
+                await Awaitable.NextFrameAsync();
+                Assert.That((game.RunPhase, campaign.Day, campaign.Stage), Is.EqualTo((ArenaUiState.Paused, 1, CampaignStage.Night)), "the pause holds the night");
+            }
+            await Command(ArenaUiCommand.Resume, () => game.RunPhase != ArenaUiState.Paused);
+            await Until(() => campaign.Day == 2 && campaign.Stage == CampaignStage.Day, campaign.rules.nightDeathSeconds + 4f, "back in play, the dawn comes");
+            Assert.That(game.player.IsAlive, Is.True, "with the player up again");
+        }
+
         [Test, LoadScene(Scene), Category("Integration"), Timeout(90000)]
         public async Task FallOnDayZerosWalk_WakesThePlayer_AndTheTutorialGoesOnFromTheSameStep()
         {

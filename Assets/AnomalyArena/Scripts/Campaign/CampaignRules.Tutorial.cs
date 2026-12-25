@@ -24,6 +24,10 @@ namespace AnomalyArena
         public float tutorialTeachReach = 4.5f;
         [Min(0), Tooltip("Purple-black void crystals by the way home on Day 0, which cannot be mined.")]
         public int tutorialVoidCrystals = 3;
+        [Min(0f), Tooltip("Seconds the next step waits at most for a line still being said, and so does the base tour once the base page is open. The line goes on over the step, and a line of the step's own waits its turn.")]
+        public float tutorialLineWait = 1.5f;
+        [Min(0f), Tooltip("Seconds the camera rests on the ship as the player reaches the base, before the base page opens. The arrival's two lines go on over the page.")]
+        public float arrivalLook = 2f;
 
         [Header("Weapon crates")]
         [Min(.5f), Tooltip("Cells from a weapon crate within which E opens it.")]

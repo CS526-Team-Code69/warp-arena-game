@@ -894,7 +894,7 @@ namespace AnomalyArena
 
                 rb.linearVelocity = facing * speed + Vector3.up * rb.linearVelocity.y;
                 chargeLeft -= step;
-                if (InFist(player))
+                if (InCharge(player))
                 {
                     // §10.2: a Rammer's charge pushes the player a little (the light tier, §5.3) and stuns; the Tyrant's charge knocks back.
                     bool landed = DealHit(player, IsBoss ? attackDamage * Boss.chargeDamage : attackDamage, facing,
@@ -1767,6 +1767,15 @@ namespace AnomalyArena
             float d = to.magnitude;
             if (d - radius - c.Radius > attackRange) return false;
             return d <= radius + c.Radius * 0.5f || Vector3.Angle(facing, to) <= attackArc * 0.5f;
+        }
+
+        /// <summary>A charging body strikes what its line on the ground covers: in the fist's reach ahead, and touching the line, which is
+        /// drawn as wide as the body. The fist alone also reaches past the line's sides, where a player who stepped off it stands.</summary>
+        bool InCharge(Combatant c)
+        {
+            if (!InFist(c)) return false;
+            Vector3 to = Query.Flat(c.Position - Position), way = Query.Flat(facing).normalized;
+            return (to - way * Vector3.Dot(to, way)).magnitude <= radius + c.Radius;
         }
 
         /// <summary>Document 9.4: this kind runs fast enough to follow what the enemies chase (the player, or a Mirror Image) into a gravity

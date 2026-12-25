@@ -110,6 +110,8 @@ namespace AnomalyArena
         RunProgression progression;
         Vector3 lastPosition;
         bool inputHeld;
+        // A press of the fire button that no wind-up of the Lance has used yet (HandleInput).
+        bool pressWaits;
         bool lastDamageAccepted;
         float dashLeft,dashRange;
         Vector3 dashDirection;
@@ -328,13 +330,18 @@ namespace AnomalyArena
                 owned.mk=Mathf.Max(owned.mk,w.mk);Offers=new RunWeapon[ArmoryOfferCount];return true;
             }
             if(OwnsForm(w.form))return false;var slots=w.IsAuto?Auto:Hand;
-            int free=Array.FindIndex(slots,x=>x==null);int at=free>=0?free:replace;if(at<0||at>=slots.Length)return false;slots[at]=w;Offers=new RunWeapon[ArmoryOfferCount];return true;
+            int free=Array.FindIndex(slots,x=>x==null);int at=free>=0?free:replace;if(at<0||at>=slots.Length)return false;
+            if(w.IsAuto&&slots[at]!=null)EndWhirl(slots[at]); // the enemy a drone leaves behind in its beam is let go
+            slots[at]=w;Offers=new RunWeapon[ArmoryOfferCount];return true;
         }
+        /// <summary>A body the player's weapons go for: alive and not on the player's side, which is the player and any monster Tinfoil Hat
+        /// holds. The hold ends sooner or later, so whether a body is a foe is asked at each hit and never kept.</summary>
+        static bool Foe(Combatant c)=>c&&c.IsAlive&&c.Team!=Team.Player;
         static bool BattlefieldFrozen(GameObject go)=>WorldMap.Active&&WorldMap.Active.IsBattlefieldFrozen(go);
         bool CanUseHand=>player&&player.IsAlive&&player.State==CharacterState.Normal&&!player.ActionsBlocked&&dashLeft<=0;
         void CancelInput(RunWeapon w,bool cancelHook=false)
         {
-            inputHeld=false;if(w==null)return;
+            inputHeld=pressWaits=false;if(w==null)return;
             if(w.charging)WeaponSound(w,WeaponAudioPhase.Cancel);
             w.charging=false;StopTrigger(w);if(w.form!=WeaponForm.ArcCoil||w.variant!=1)w.charge=0;
             // Chain Blade Tame: nothing breaks the two-way pull, so a forced cancel lets a reeling hook finish.
@@ -351,14 +358,26 @@ namespace AnomalyArena
             if(w!=null){if(w.hooked&&!BattlefieldFrozen(w.hooked.gameObject))Fling(w);CancelInput(w);}
             ActiveIndex=1-ActiveIndex;
         }
+        /// <summary>Charged Shot and Focus charge for as long as the button is down and leave when it comes up; the Lance winds up and
+        /// fires by itself.</summary>
+        static bool HoldsCharge(RunWeapon w)=>w.form is WeaponForm.Rifle or WeaponForm.ScatterCannon;
+        /// <summary>The button is up while the weapon is not being asked (the pause, a card pick or the character page has the input):
+        /// the trigger counts as let go, and a charge kept by holding it ends here, or it would go on with nobody holding it.</summary>
+        public void DropCharge(){inputHeld=pressWaits=false;var w=Active;if(w!=null&&w.charging&&HoldsCharge(w))CancelInput(w);}
         public void HandleInput(bool pressed,bool held,bool released)
         {
             var w=Active;
             if(!CanUseHand){CancelInput(w,true);return;}
-            inputHeld=held;if(w==null||HandHookBusy)return;
+            inputHeld=held;if(pressed)pressWaits=true;else if(!held)pressWaits=false;
+            if(w==null||HandHookBusy)return;
             if(pressed&&w.form==WeaponForm.PlasmaLauncher&&w.variant==0&&w.Has(UpgradeAxis.Twist)&&w.stickyActor&&!BattlefieldFrozen(w.stickyActor.gameObject)&&w.stickyActor.TryManualDetonate())return;
             if(w.hooked&&!BattlefieldFrozen(w.hooked.gameObject)){if(pressed)Fling(w);return;}
-            if(released&&w.charging&&(w.form is WeaponForm.Rifle or WeaponForm.ScatterCannon)){w.charging=false;Fire(w,true);w.charge=0;return;}
+            if(w.charging&&HoldsCharge(w)&&(released||!held))
+            {
+                // The button is up and no release was seen: it came up while a screen had the input. The charge is dropped, not fired.
+                if(!released){CancelInput(w);return;}
+                w.charging=false;Fire(w,true);w.charge=0;return;
+            }
             if(released)
             {
                 // Blizzard Twist shatters on a real release only; a forced cancel (knockback, stun, switch) goes through CancelInput.
@@ -368,7 +387,17 @@ namespace AnomalyArena
             if(pressed&&w.reload>0)V5WeaponAudio.Instance?.Play(V5Sfx.DryClick); // pressing fire on an empty clip: heard, and nothing else happens
             if(!held&&!pressed||w.cooldown>0||w.reload>0||w.inFlight||w.charging)return;
             bool charge=(w.form==WeaponForm.Rifle&&w.variant==0)||(w.form==WeaponForm.Railgun&&w.variant==0)||(w.form==WeaponForm.ScatterCannon&&w.variant==1);
-            if(charge){if(pressed){w.charging=true;w.charge=0;Reveal(w);WeaponSound(w,WeaponAudioPhase.ChargeStart);if(w.form==WeaponForm.ScatterCannon)V3WorldAudio.Instance?.Play(ArenaWorldCue.WeaponFocusCharge,player.Position);}return;}
+            if(charge)
+            {
+                // It starts as soon as the weapon is ready with the button down, so a press made during the cooldown is not lost. The Lance
+                // fires by itself, so it takes one wind-up for each press instead of going again for as long as the button is held.
+                if(!HoldsCharge(w)){if(!pressWaits)return;pressWaits=false;}
+                w.charging=true;w.charge=0;Reveal(w);WeaponSound(w,WeaponAudioPhase.ChargeStart);
+                if(w.form==WeaponForm.ScatterCannon)V3WorldAudio.Instance?.Play(ArenaWorldCue.WeaponFocusCharge,player.Position);
+                // Pressed and let go within one frame: a tap, which leaves with no charge.
+                if(released&&!held&&HoldsCharge(w)){w.charging=false;Fire(w,true);w.charge=0;}
+                return;
+            }
             // Held, a weapon fires again as soon as it is ready (RepeatsWhileHeld): the pace of its cooldown, so the DPS of clicking it.
             if(pressed||held&&RepeatsWhileHeld(w))Fire(w,false);
         }
@@ -377,7 +406,8 @@ namespace AnomalyArena
         /// shot. These fire once per click: the Thrown Blade (it flies back to where it was thrown), the Human Rocket (it flies you into
         /// walls), both Swarm Launchers (spare missiles and their blasts turn on you), the Railgun's heavy shot (a shot that kills nothing
         /// shocks you), the Chain Lightning (with too few enemies near it shocks you) and the Capacitor (it stores its charge for one
-        /// release). The charged attacks (Rifle, Railgun and Scatter Cannon Focus) charge while held and fire on release, before this.</summary>
+        /// release). The charged attacks come before this (HandleInput): the Rifle's and the Scatter Cannon's Focus charge while held and
+        /// fire on release, the Railgun's Lance winds up once for each press.</summary>
         public static bool RepeatsWhileHeld(RunWeapon w)
         {
             if(w==null)return false;
@@ -483,7 +513,7 @@ namespace AnomalyArena
             int count=0;
             foreach(var body in Combatant.All)
             {
-                if(body==player||!body.IsAlive||dashHits.Contains((body,body.SpawnVersion)))continue;
+                if(!Foe(body)||dashHits.Contains((body,body.SpawnVersion)))continue;
                 Vector3 delta=Query.Flat(body.Position-from);float along=Vector3.Dot(delta,dashDirection);
                 float combined=body.radius+player.radius+.3f;
                 float perpendicularSq=Mathf.Max(0f,delta.sqrMagnitude-along*along);
@@ -766,11 +796,11 @@ namespace AnomalyArena
             return inside&&!world.IsWall(destination,bodyRadius)&&!world.IsHole(destination)
                 &&!Physics.CheckSphere(Query.AtCastHeight(destination),bodyRadius,GameManager.WallMask,QueryTriggerInteraction.Ignore);
         }
-        Combatant RayTarget(Vector3 dir,float range){Combatant best=null;float distance=range;foreach(var c in Combatant.All){if(c==player||!c.IsAlive)continue;Vector3 d=Query.Flat(c.Position-player.Position);float along=Vector3.Dot(d,dir);if(along<0||along>distance||(d-dir*along).magnitude>c.radius+.3f)continue;if(Physics.Linecast(Query.AtCastHeight(player.Position),Query.AtCastHeight(c.Position),GameManager.WallMask))continue;best=c;distance=along;}return best;}
+        Combatant RayTarget(Vector3 dir,float range){Combatant best=null;float distance=range;foreach(var c in Combatant.All){if(!Foe(c))continue;Vector3 d=Query.Flat(c.Position-player.Position);float along=Vector3.Dot(d,dir);if(along<0||along>distance||(d-dir*along).magnitude>c.radius+.3f)continue;if(Physics.Linecast(Query.AtCastHeight(player.Position),Query.AtCastHeight(c.Position),GameManager.WallMask))continue;best=c;distance=along;}return best;}
         bool InCone(Combatant c,float range,float angle){Vector3 d=Query.Flat(c.Position-player.Position);return d.magnitude<=range+c.radius&&Vector3.Angle(player.AimDirection,d)<=angle*.5f;}
-        void Cone(RunWeapon w,float range,float angle,float hit,float push){Fx.Cone(player.Position,player.AimDirection,range,angle,w.element);foreach(var c in Combatant.All)if(c!=player&&c.IsAlive&&InCone(c,range,angle)&&!WallBlocks(player.Position,c.Position))Damage(w,c,hit,push,Query.Flat(c.Position-player.Position).normalized);}
+        void Cone(RunWeapon w,float range,float angle,float hit,float push){Fx.Cone(player.Position,player.AimDirection,range,angle,w.element);foreach(var c in Combatant.All)if(Foe(c)&&InCone(c,range,angle)&&!WallBlocks(player.Position,c.Position))Damage(w,c,hit,push,Query.Flat(c.Position-player.Position).normalized);}
         /// <summary>Area hit around a point; walls between the centre and a body shield it. selfHit (when not negative) is what the wielder takes instead of hit.</summary>
-        void Area(RunWeapon w,Vector3 at,float radius,float hit,float push,bool self,float selfHit=-1f){foreach(var c in Combatant.All)if(c.IsAlive&&(self||c!=player)&&(Query.Flat(c.Position-at)).magnitude<=radius+c.radius&&!WallBlocks(at,c.Position))Damage(w,c,c==player&&selfHit>=0f?selfHit:hit,push,Query.Flat(c.Position-at).normalized);Fx.Ring(at,radius,ElementCombat.ColorFor(w.element));}
+        void Area(RunWeapon w,Vector3 at,float radius,float hit,float push,bool self,float selfHit=-1f){foreach(var c in Combatant.All)if((Foe(c)||self&&c==player&&c.IsAlive)&&(Query.Flat(c.Position-at)).magnitude<=radius+c.radius&&!WallBlocks(at,c.Position))Damage(w,c,c==player&&selfHit>=0f?selfHit:hit,push,Query.Flat(c.Position-at).normalized);Fx.Ring(at,radius,ElementCombat.ColorFor(w.element));}
         /// <summary>continuous: a spray or drain hitting every tick; for element stacks it counts at most once per StatusRules.continuousStackInterval on each target.</summary>
         void Damage(RunWeapon w,Combatant c,float hit,float push,Vector3 dir,bool noLightningJump=false,bool continuous=false){var info=DamageInfo.Attack(hit,player,push<0?-dir:dir,Mathf.Abs(push)*KnockScale,HitKind.Blast);info.feel=WeaponFeel.Of(w);info.element=w.element;info.builtInElement=w.builtInElement;info.weapon=w;info.noLightningJump=noLightningJump;info.continuousSource=continuous?w:null;lastDamageAccepted=c.ReceiveDamage(info);if(lastDamageAccepted)WeaponSound(w,WeaponAudioPhase.Impact);}
         AttackActor Bolt(RunWeapon w,Vector3 dir,float hit,float push,float reach,float velocity,bool pierce=false,int ricochet=0){var a=AttackPool.Instance.Acquire();if(!a)return null;a.Configure(AttackMode.Bolt,player,w,SpawnPoint(dir,.7f),dir,hit,push*KnockScale,reach,velocity,0,reach/velocity+3);a.pierce=pierce;a.ricochets=ricochet;WeaponSound(w,w.form is WeaponForm.Knife or WeaponForm.PhaseDagger?WeaponAudioPhase.Launch:WeaponAudioPhase.Fire);return a;}
@@ -796,7 +826,7 @@ namespace AnomalyArena
                     foreach(var body in Combatant.All)
                     {
                         float distance=Query.Flat(body.Position-at).sqrMagnitude;
-                        if(body==player||!body.IsAlive||upgradeHits.Contains(body)||distance>16||WallBlocks(at,body.Position))continue;
+                        if(!Foe(body)||upgradeHits.Contains(body)||distance>16||WallBlocks(at,body.Position))continue;
                         float score=w.Has(UpgradeAxis.Twist)?Query.Flat(body.Position-player.AimPoint).sqrMagnitude:distance;
                         if(score<best){next=body;best=score;}
                     }
@@ -813,7 +843,7 @@ namespace AnomalyArena
             Combatant best=null;float nearest=float.PositiveInfinity;Vector3 aim=Query.Flat(player.AimDirection);
             foreach(var c in Combatant.All)
             {
-                if(c==player||!c.IsAlive)continue;
+                if(!Foe(c))continue;
                 Vector3 d=Query.Flat(c.Position-player.Position);float distance=d.magnitude;
                 if(distance>range+c.radius||distance>=nearest)continue;
                 if(distance>c.radius&&Vector3.Angle(aim,d)>upgrades.chainConeAngle*.5f)continue;
@@ -828,7 +858,7 @@ namespace AnomalyArena
             Combatant best=null;float nearest=range*range;
             foreach(var c in Combatant.All)
             {
-                if(c==player||!c.IsAlive)continue;
+                if(!Foe(c))continue;
                 float d=Query.Flat(c.Position-player.Position).sqrMagnitude;
                 if(d>=nearest||accept!=null&&!accept(c)||WallBlocks(player.Position,c.Position))continue;
                 best=c;nearest=d;

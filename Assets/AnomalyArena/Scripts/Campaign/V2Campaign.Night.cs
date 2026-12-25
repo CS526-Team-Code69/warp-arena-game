@@ -26,7 +26,7 @@ namespace AnomalyArena
     /// </summary>
     public sealed partial class V2Campaign
     {
-        /// <summary>VoidAlloy (since 2026-11-10): the void alloy that grows where the black hole stood once the Nash Prophet is beaten.</summary>
+        /// <summary>VoidAlloy (since 2026-11-10): the void alloy that lies out each afternoon once the Nash Prophet is beaten.</summary>
         public enum NodeKind { Ore, Dark, Core, VoidAlloy }
 
         sealed class Node
@@ -580,6 +580,7 @@ namespace AnomalyArena
             }
             Vector3 at = Query.Flat(p.Position + p.AimDirection.normalized * .8f);
             if (WorldMap.Active && (WorldMap.Active.IsWall(at, .4f) || !WorldMap.Active.Contains(at, .5f))) at = Query.Flat(p.Position);
+            if (Stage == CampaignStage.Dusk) at = SiteLampSpot(p.Position, at);
             PlaceLamp(at);
             lampStock--;
             craftedLamps = Mathf.Min(craftedLamps, lampStock); // the free lamps go first
@@ -709,34 +710,44 @@ namespace AnomalyArena
         }
 
         /// <summary>Every afternoon the day's alloy ore surfaces round the base (kills drop none): rules.AfternoonOreNodes(day) nodes,
-        /// so a day's alloy has a ceiling. They are scattered, one to each slice of the circle round the base so that every direction
-        /// holds some, between rules.nodeBaseClearance and rules.OreReachOn(day) cells out, all up from the start and none with a
-        /// marker: the player looks for them. A slice with no usable ground gives its node to open ground anywhere on the map. The
-        /// day's alloy is the table's (rules.afternoonAlloy, times the ship's afternoonOreScale), shared evenly by today's nodes with
-        /// the remainder one each to the nodes farthest from the base (ShareAfternoonAlloy). Ore not mined stays into the night (where
-        /// it needs lamp light) and is gone at dawn: nothing carries over to the next day.</summary>
+        /// so a day's alloy has a ceiling. They are scattered round the base (ScatterRoundBase), all up from the start and none with a
+        /// marker: the player looks for them. The day's alloy is the table's (rules.afternoonAlloy, times the ship's afternoonOreScale),
+        /// shared evenly by today's nodes with the remainder one each to the nodes farthest from the base (ShareAfternoonAlloy). Ore not
+        /// mined stays into the night (where it needs lamp light) and is gone at dawn: nothing carries over to the next day.</summary>
         void SpawnAfternoonOre(int day)
         {
             if (HoleCentre is Vector3 standing) trailTarget = standing;
-            int count = rules.AfternoonOreNodes(day), first = nodes.Count;
+            int first = nodes.Count;
+            ScatterRoundBase(NodeKind.Ore, rules.AfternoonOreNodes(day), day, 0);
+            // The day's alloy, with the ship's ore bonus.
+            ShareAfternoonAlloy(first, CampaignRules.AfternoonAlloyTotal(rules.afternoonAlloy, day, afternoonOreScale));
+        }
+
+        /// <summary>Lays count nodes of a kind round the base, one to each slice of the circle so that every direction holds some,
+        /// between rules.nodeBaseClearance and rules.OreReachOn(day) cells out. A slice with no usable ground gives its node to open
+        /// ground elsewhere in that ring, and anywhere on the map only once the ring has none.</summary>
+        void ScatterRoundBase(NodeKind kind, int count, int day, int amount)
+        {
             float near = rules.nodeBaseClearance, far = Mathf.Max(near + 4f, rules.OreReachOn(day));
             float turn = Random.value * Mathf.PI * 2f, slice = Mathf.PI * 2f / Mathf.Max(1, count);
             for (int i = 0; i < count; i++)
+                if (TryRingPoint(near, far, turn + i * slice, slice, out var at) || TryRingPoint(near, far, 0f, Mathf.PI * 2f, out at) || TryNodePoint(out at))
+                    AddNode(kind, at, amount);
+        }
+
+        /// <summary>A random point for a node near to far cells from the base, in the slice of the circle that begins at from and is width
+        /// wide (radians).</summary>
+        bool TryRingPoint(float near, float far, float from, float width, out Vector3 at)
+        {
+            for (int attempt = 0; attempt < OreTriesPerSlice; attempt++)
             {
-                bool placed = false;
-                for (int attempt = 0; attempt < OreTriesPerSlice && !placed; attempt++)
-                {
-                    // Uniform over the slice's area, so the nodes are no thicker near the base than further out.
-                    float a = turn + (i + Random.value) * slice, r = Mathf.Sqrt(Random.Range(near * near, far * far));
-                    Vector3 at = BaseCentre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
-                    if (!OreSpotOk(at, 1.2f)) continue;
-                    AddNode(NodeKind.Ore, at, 0);
-                    placed = true;
-                }
-                if (!placed && TryNodePoint(out var free)) AddNode(NodeKind.Ore, free, 0);
+                // Uniform over the slice's area, so the nodes are no thicker near the base than further out.
+                float a = from + Random.value * width, r = Mathf.Sqrt(Random.Range(near * near, far * far));
+                at = BaseCentre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
+                if (OreSpotOk(at, 1.2f)) return true;
             }
-            // The day's alloy, with the ship's ore bonus.
-            ShareAfternoonAlloy(first, CampaignRules.AfternoonAlloyTotal(rules.afternoonAlloy, day, afternoonOreScale));
+            at = Vector3.zero;
+            return false;
         }
 
         /// <summary>The day's alloy over the ore nodes placed from index first on: evenly, the remainder one each to the nodes farthest
@@ -1060,6 +1071,7 @@ namespace AnomalyArena
         /// <summary>Shadows the night raised, those the light has burned away included.</summary>
         public int ShadowsRaised => shadowsRaised;
         public int LampCount => lamps.Count;
+        public Vector3 LampPosition(int index) => lamps[index].position;
         public int OverrunRegions { get { int n = 0; foreach (var pair in regionShadows) if (pair.Value >= rules.overrunShadows) n++; return n; } }
         /// <summary>Nodes of a kind that can be mined now (surfaced and not mined).</summary>
         public int NodesLeft(NodeKind kind) { int n = 0; foreach (var node in nodes) if (!node.mined && !node.hidden && node.kind == kind) n++; return n; }
@@ -1188,8 +1200,9 @@ namespace AnomalyArena
         }
 
         /// <summary>GameManager asks before a dead player loses the run: a death on Day 0's walk, in the afternoon or at night is the
-        /// campaign's (NightDeath); a death in the morning or in the final battle still ends the run.</summary>
-        public bool CatchesPlayerDeath() => Running && (knockedOut || Stage is CampaignStage.Tutorial or CampaignStage.Dusk or CampaignStage.Night);
+        /// campaign's (NightDeath); a death in the morning or in the final battle still ends the run. Once the Tyrant has fallen the battle
+        /// is won, so a player who fell in the same moment, or falls on the way to the core, gets up again.</summary>
+        public bool CatchesPlayerDeath() => Running && (knockedOut || Stage is CampaignStage.Tutorial or CampaignStage.Dusk or CampaignStage.Night or CampaignStage.Core);
 
         bool CaughtNightDeath()
         {
@@ -1206,29 +1219,37 @@ namespace AnomalyArena
         /// plays, everything mined or picked up tonight is lost (the base's stock, the rooms and the ship stay), and the player wakes at the
         /// base for the dawn. In the afternoon nothing is lost: after the same pause the player gets up at the base door and the afternoon
         /// goes on. On Day 0's walk nothing is lost either: the player gets up where the step being taught began (tutWake), and that step
-        /// goes on as it stood, its spotlight, its marker and the first fight's monsters still there.</summary>
+        /// goes on as it stood, its spotlight, its marker and the first fight's monsters still there. After the Tyrant's fall the player
+        /// gets up on the spot, with the core still to be taken.</summary>
         IEnumerator NightDeath()
         {
             knockedOut = true;
             mining = null; mineProgress = 0f;
             // The afternoon can hold a fight (the black hole's side quest, the void trial behind its gate), and Day 0's walk its first fight.
-            bool afternoon = Stage == CampaignStage.Dusk, walk = Stage == CampaignStage.Tutorial;
+            bool afternoon = Stage == CampaignStage.Dusk, walk = Stage == CampaignStage.Tutorial, won = Stage == CampaignStage.Core;
             // Only what comes in after nightfall is tonight's haul (see Gain), so the afternoon loses nothing here; the walk is not touched.
-            var lost = walk ? default(CampaignCost) : LoseHaul(rules.nightDeathLoss);
+            var lost = walk || won ? default(CampaignCost) : LoseHaul(rules.nightDeathLoss);
             // Only a death at night is a night death, which the analytics count as the day's night_death. The sheet has no column for
-            // falls in the afternoon or on the walk.
-            bool night = !afternoon && !walk;
+            // falls in the afternoon, on the walk or beside the core.
+            bool night = !afternoon && !walk && !won;
             if (night) CampaignEvents.RaiseNightDeath(lost, Day);
             ui.Flash(walk
                 ? ArenaText.Pair("你倒下了，但什么都没有丢。你在这一步开始的地方醒来，教学从这里继续。",
                     "You fell, but nothing is lost. You wake where this step began, and the tutorial goes on from here.")
+                : won
+                ? ArenaText.Pair("你倒下了，但暴虐君王已经被你打败。站起来，去拿暗物质核心。",
+                    "You fell, but the Tyrant King is already beaten. Get up and take the dark matter core.")
                 : afternoon
                 ? ArenaText.Pair("你在下午倒下了。在基地醒来，什么都没丢，下午还在继续。",
                     "You fell in the afternoon. You wake at the base with nothing lost, and the afternoon goes on.")
                 : NightDeathWords(lost.alloy, lost.energy, lost.dark), 5f);
             if (night) Say(Line.K01); // its line says tonight's haul is lost, which only a death at night does
-            float until = Time.realtimeSinceStartup + rules.nightDeathSeconds;
-            while (Time.realtimeSinceStartup < until) yield return null;
+            // The pause holds this wait: the dawn that follows it starts the morning, which would close the pause menu with nobody at the keys.
+            for (float left = rules.nightDeathSeconds; left > 0f;)
+            {
+                yield return null;
+                if (gm.RunPhase != ArenaUiState.Paused) left -= Time.unscaledDeltaTime;
+            }
             var p = gm.player;
             if (p) p.ResetForSpawn(); // full HP, standing again (the death pose resets with the new spawn)
             knockedOut = false;
@@ -1236,6 +1257,11 @@ namespace AnomalyArena
             {
                 PlacePlayer(tutWake);
                 if (p) p.ProtectFor(TutorialWakeGrace);
+                yield break;
+            }
+            if (won && Stage == CampaignStage.Core)
+            {
+                if (p) PlacePlayer(p.Position); // the open ground nearest to where the player fell
                 yield break;
             }
             if (afternoon && Stage == CampaignStage.Dusk)
